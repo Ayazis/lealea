@@ -1,0 +1,25 @@
+name: PR Preview
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: preview-${{ github.ref }}
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Add a build step here if the app ever needs one; point source-dir at its output.
+
+      - name: Deploy PR preview to gh-pages/pr-preview/pr-<number>
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: site
+          # Removes the preview automatically when the PR is closed or merged.
