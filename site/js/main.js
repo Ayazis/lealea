@@ -44,7 +44,7 @@ spawnOnBeach(player);
 
 const animals = createAnimals(scene, player, hud);
 const underwater = createUnderwater(scene, player.pos, sky.dome, hud);
-const hunting = createHunting(scene, camera, player, animals, hud);
+const hunting = createHunting(scene, camera, player, animals, hud, forest.trees);
 
 // ---- controls and start screen ---------------------------------------------
 
@@ -81,4 +81,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // handy for debugging in the console
-window.game = { scene, camera, player, animals, underwater, hunting };
+window.game = { scene, camera, player, animals, underwater, hunting, forest };

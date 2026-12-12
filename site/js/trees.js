@@ -12,6 +12,7 @@ const MAX_SLOPE = 0.7;
 const LOWEST_TREE = 1.3; // metres above the sea; lower is bare beach
 const HILLS_FROM = 4.5; // palms grow below this height, leafy trees above it
 const VARIANTS = 3;
+const TREE_SINK = 0.2; // metres the foot sits below the ground, so no gap shows on slopes
 
 // `chance`: how likely a tree is at a spot, for grove = 0 (open meadow) .. 1 (middle of a grove)
 const KINDS = {
@@ -88,7 +89,7 @@ function treeMesh(geometry, material, trees, rng) {
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
   trees.forEach((tree, i) => {
-    dummy.position.set(tree.x, tree.y - 0.2, tree.z);
+    dummy.position.set(tree.x, tree.y - TREE_SINK, tree.z);
     dummy.rotation.y = tree.yaw;
     dummy.scale.setScalar(tree.scale);
     dummy.updateMatrix();
@@ -103,11 +104,25 @@ function treeMesh(geometry, material, trees, rng) {
   return mesh;
 }
 
+// Where the top of a planted tree is in the world (for trees whose model has a crown).
+function placeCrown(tree, crown) {
+  const cos = Math.cos(tree.yaw), sin = Math.sin(tree.yaw); // same turn as the instance's rotation.y
+  return {
+    x: tree.x + (crown.x * cos + crown.z * sin) * tree.scale,
+    y: tree.y - TREE_SINK + crown.y * tree.scale,
+    z: tree.z + (-crown.x * sin + crown.z * cos) * tree.scale,
+  };
+}
+
 export function createTrees() {
   const rng = mulberry32(2024);
   const shapes = Object.entries(KINDS).flatMap(([kind, { make }]) =>
     Array.from({ length: VARIANTS }, (_, variant) => ({ kind, variant, geometry: make(rng) })));
   const trees = plantTrees(rng);
+  for (const tree of trees) {
+    const { crown } = shapes.find(({ kind, variant }) => kind === tree.kind && variant === tree.variant).geometry.userData;
+    if (crown) tree.crown = placeCrown(tree, crown);
+  }
 
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide,
