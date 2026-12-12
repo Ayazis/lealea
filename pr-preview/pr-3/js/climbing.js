@@ -18,7 +18,7 @@ const WOBBLE = 0.06;
 // palms: planted trees; only those with a `trunkAt` can be climbed
 export function createClimbing(player, trees, hud, shakeDown) {
   const palms = trees.filter((tree) => tree.trunkAt);
-  let hinted = null; // the palm we last told "klik om te klimmen" about
+  let hintGiven = false;
   let climb = null; // { palm, side, t, mode: 'up' | 'top' | 'shaking' | 'down', timer }
 
   const distanceTo = (palm) => Math.hypot(palm.x - player.pos.x, palm.z - player.pos.z);
@@ -83,13 +83,10 @@ export function createClimbing(player, trees, hud, shakeDown) {
     hold();
   }
 
-  // once per palm, so it does not nag
+  // only the first time you walk up to a palm: after that you know
   function hintWhenClose() {
-    if (hinted && distanceTo(hinted) > REACH * 2) hinted = null;
-    if (hinted || player.swimming) return;
-    const palm = palms.find((candidate) => distanceTo(candidate) < REACH);
-    if (!palm) return;
-    hinted = palm;
+    if (hintGiven || player.swimming || !palmInReach()) return;
+    hintGiven = true;
     hud.hintClimb();
   }
 
