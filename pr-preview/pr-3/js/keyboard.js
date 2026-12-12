@@ -10,8 +10,8 @@ const MOVE_KEYS = {
 };
 const LOOK_SPEED = 0.0022; // radians per pixel
 
-export function setupKeyboardAndMouse(canvas, controls, { look, useHands, eat, toggleSling, befriend, toggleClimb }) {
-  const actionKeys = { KeyE: befriend, KeyF: toggleSling, KeyQ: eat, KeyC: toggleClimb };
+export function setupKeyboardAndMouse(canvas, controls, { look, useHands, eat, toggleSling, befriend, toggleClimb, toggleSound }) {
+  const actionKeys = { KeyE: befriend, KeyF: toggleSling, KeyQ: eat, KeyC: toggleClimb, KeyM: toggleSound };
   const isPlaying = () => document.pointerLockElement === canvas;
 
   addEventListener('keydown', (e) => {

@@ -56,15 +56,15 @@ function createPlaces({ pos, yaw }, trees) {
 
 function addLandAnimals(add, { start, palm }) {
   addTreeMonkey(add, palm(start(8, 1)), { name: 'Aapje Koko', hello: 'Oe oe! Hoi {naam}!' });
-  add('walker', pig(), start(11, -5), { name: 'Varkentje Knor', hello: 'Knor knor! Vriendjes!', speed: 3 });
-  add('walker', crab(), start(7, 3.5), { name: 'Krab Karel', hello: 'Mooi hoedje, hè?', speed: 2.2, size: 1.2, sideways: true, wet: true });
-  add('walker', turtle(), start(10, 5), { name: 'Schildpad Sjors', hello: 'Haaalloooo... {naam}...', speed: 1.3, size: 1.2, wet: true });
+  add('walker', pig(), start(11, -5), { name: 'Varkentje Knor', voice: 'pig', hello: 'Knor knor! Vriendjes!', speed: 3 });
+  add('walker', crab(), start(7, 3.5), { name: 'Krab Karel', voice: 'crab', hello: 'Mooi hoedje, hè?', speed: 2.2, size: 1.2, sideways: true, wet: true });
+  add('walker', turtle(), start(10, 5), { name: 'Schildpad Sjors', voice: 'turtle', hello: 'Haaalloooo... {naam}...', speed: 1.3, size: 1.2, wet: true });
 }
 
 function addFlyers(add, { start, beach }) {
-  add('flyer', bird('#e03a2c', '#2b6fd6', '#f2c230', 0.45), start(12, 0), { name: 'Papegaai Pip', hello: 'Koekje? Koekje? Hoi!', radius: 5, height: 2.6, pace: 0.5, flap: 9, size: 1.2 });
-  add('flyer', bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75), beach(-6, -4), { name: 'Meeuw Mia', hello: 'Kriii! Leuk je te zien!', radius: 13, height: 6, pace: 0.3, flap: 4 });
-  add('flyer', butterfly('#ff8a1e'), start(6, -2), { name: 'Vlinder Fien', hello: '*kriebel kriebel*', radius: 2.5, height: 1.5, pace: 0.7, flap: 16, size: 1.3 });
+  add('flyer', bird('#e03a2c', '#2b6fd6', '#f2c230', 0.45), start(12, 0), { name: 'Papegaai Pip', voice: 'parrot', hello: 'Koekje? Koekje? Hoi!', radius: 5, height: 2.6, pace: 0.5, flap: 9, size: 1.2 });
+  add('flyer', bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75), beach(-6, -4), { name: 'Meeuw Mia', voice: 'gull', hello: 'Kriii! Leuk je te zien!', radius: 13, height: 6, pace: 0.3, flap: 4 });
+  add('flyer', butterfly('#ff8a1e'), start(6, -2), { name: 'Vlinder Fien', voice: 'butterfly', hello: '*kriebel kriebel*', radius: 2.5, height: 1.5, pace: 0.7, flap: 16, size: 1.3 });
   // more butterflies, just for the view
   BUTTERFLY_COLORS.forEach((color, i) => {
     add('flyer', butterfly(color), beach(-20 + i * 13, 11), { radius: 2 + i * 0.5, height: 1.2 + i * 0.2, pace: 0.8, flap: 15 });
@@ -72,12 +72,12 @@ function addFlyers(add, { start, beach }) {
 }
 
 function addDolphin(add, { beach }) {
-  add('swimmer', dolphin(), beach(4, -17), { name: 'Dolfijn Dot', hello: 'Klik klik! Zwem je mee?', radius: 7, pace: 0.45, reach: 24 });
+  add('swimmer', dolphin(), beach(4, -17), { name: 'Dolfijn Dot', voice: 'dolphin', hello: 'Klik klik! Zwem je mee?', radius: 7, pace: 0.45, reach: 24 });
 }
 
 function addChickens(add, { start }) {
   for (let i = 0; i < CHICKENS; i++) {
-    add('chicken', chicken(), start(22 + rand(-3, 3), rand(-6, 4)), { speed: 5.2, size: 1.1 });
+    add('chicken', chicken(), start(22 + rand(-3, 3), rand(-6, 4)), { voice: 'chicken', speed: 5.2, size: 1.1 });
   }
 }
 
