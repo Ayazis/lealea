@@ -49,10 +49,11 @@ export function createHud(root) {
         ? `🫧 ${KEY.up} = omhoog · ${KEY.down} = omlaag`
         : `🤿 Houd ${KEY.down} ingedrukt om te duiken`;
     },
-    showFood({ tummy, chickenLegs, fishes }) {
+    showFood({ tummy, chickenLegs, fishes, coconuts }) {
       tummyFill.style.width = `${tummy}%`;
       tummyFill.style.background = tummy < HUNGRY_BELOW ? '#e2553d' : '#f2a01e';
-      bag.textContent = `🍗 ${chickenLegs}   🐟 ${fishes}${chickenLegs + fishes ? KEY.eat : ''}`;
+      const anything = chickenLegs + fishes + coconuts > 0;
+      bag.textContent = `🍗 ${chickenLegs}   🐟 ${fishes}   🥥 ${coconuts}${anything ? KEY.eat : ''}`;
     },
     update(dt) {
       if (messageTime <= 0) return;

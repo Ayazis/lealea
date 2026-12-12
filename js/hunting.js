@@ -1,7 +1,10 @@
-// Getting food: a slingshot for the chickens, your hands for the fish.
+// Getting food: a slingshot for the chickens, your hands for the fish and
+// for climbing palms to shake the coconuts down.
 // Nothing gory: a chicken goes "POEF!" in a cloud of feathers and turns into
 // a drumstick. Friends can never be hit.
 import * as THREE from 'three';
+import { createClimbing } from './climbing.js';
+import { createCoconuts } from './coconuts.js';
 import { createFeathers } from './hunting/feathers.js';
 import { createHands } from './hunting/hands.js';
 import { createPebbles } from './hunting/pebbles.js';
@@ -12,11 +15,13 @@ const FISH_REACH = 3.5;
 const HIT_DISTANCE = 0.7;
 const CHICKEN_MIDDLE = new THREE.Vector3(0, 0.4, 0);
 
-export function createHunting(scene, camera, player, animals, hud) {
+export function createHunting(scene, camera, player, animals, hud, trees) {
   const hands = createHands(camera);
   const feathers = createFeathers(scene);
   const pebbles = createPebbles(scene, hitChicken);
   const tummy = createTummy(hud);
+  const coconuts = createCoconuts(scene, trees, player.pos, pickCoconut);
+  const climbing = createClimbing(player, trees, hud, coconuts.shake);
   let cooldown = 0;
   let armed = true; // slingshot in hand, or put away
 
@@ -38,6 +43,11 @@ export function createHunting(scene, camera, player, animals, hud) {
     hud.tell('🐟 Spetter! Je hebt een vis gevangen!');
   }
 
+  function pickCoconut(golden) {
+    tummy.addCoconut(golden);
+    hud.tell(golden ? '✨ Een GOUDEN kokosnoot! Die is drie keer zo lekker!' : '🥥 Je hebt een kokosnoot!');
+  }
+
   // did a pebble that flew along this line hit a chicken?
   function hitChicken(path) {
     const middleOf = (chicken) => chicken.body.position.clone().add(CHICKEN_MIDDLE);
@@ -54,7 +64,7 @@ export function createHunting(scene, camera, player, animals, hud) {
   }
 
   return {
-    // one button for everything: catch a fish, shoot, or just grab
+    // one button for everything: catch a fish, climb and shake a palm, shoot, or just grab
     useHands() {
       if (cooldown > 0) return;
       cooldown = COOLDOWN;
@@ -62,7 +72,8 @@ export function createHunting(scene, camera, player, animals, hud) {
       const fish = fishInReach();
       if (fish) catchFish(fish);
       else if (player.swimming) hud.tell('Zwem dichter naar een vis toe!', 1.5);
-      else if (armed) pebbles.shoot(camera.position, lookDirection());
+      else if (climbing.active) climbing.action();
+      else if (!climbing.tryStart(lookDirection()) && armed) pebbles.shoot(camera.position, lookDirection());
     },
     toggleSling() {
       armed = !armed;
@@ -72,6 +83,8 @@ export function createHunting(scene, camera, player, animals, hud) {
     update(dt) {
       cooldown -= dt;
       tummy.update(dt);
+      coconuts.update(dt);
+      climbing.update(dt);
       hands.update(dt, { armed, swimming: player.swimming, speed: player.speed });
       pebbles.update(dt);
       feathers.update(dt);

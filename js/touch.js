@@ -1,9 +1,11 @@
 // Phone and tablet controls: a walking stick on the left, drag anywhere else to
-// look around, and big round buttons for everything the keyboard does.
+// look around (tap = use your hands), and big round buttons for everything the keyboard does.
 
 const STICK_REACH = 55; // pixels from the middle of the stick to full speed
 const RUN_PUSH = 0.95; // push the stick all the way to run
 const LOOK_SPEED = 0.005; // radians per pixel
+const TAP_MAX_MOVE = 12; // pixels: a finger that moves less than this and lifts quickly is a tap
+const TAP_MAX_MS = 300;
 
 // follow one finger from the moment it touches `el`
 function drag(el, { start, move, end }) {
@@ -50,13 +52,23 @@ export function createTouchControls(root, lookArea, controls, { look, useHands, 
     controls.setStick(null);
   }
   drag(stick, { start: pushStick, move: pushStick, end: releaseStick });
-  drag(lookArea, { move: (e, dx, dy) => look(dx * LOOK_SPEED, dy * LOOK_SPEED) });
+  // dragging looks around; a quick tap is the "click" of the mouse
+  let tap = null;
+  drag(lookArea, {
+    start: () => { tap = { moved: 0, since: performance.now() }; },
+    move: (e, dx, dy) => {
+      tap.moved += Math.hypot(dx, dy);
+      look(dx * LOOK_SPEED, dy * LOOK_SPEED);
+    },
+    end: () => {
+      if (tap.moved < TAP_MAX_MOVE && performance.now() - tap.since < TAP_MAX_MS) useHands();
+    },
+  });
 
   const button = (id, down, up) => drag(find(id), { start: down, end: up });
   const holdButton = (id, action) => button(id, () => controls.hold(id, action), () => controls.letGo(id));
   holdButton('jump', 'up');
   holdButton('dive-button', 'down');
-  button('action', useHands);
   button('eat', eat);
   button('sling', toggleSling);
   button('befriend', befriend);
