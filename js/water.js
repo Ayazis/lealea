@@ -68,6 +68,17 @@ const fragmentShader = /* glsl */`
     vec2 s = waveSlope(p, uTime) * mix(1.0, 0.3, smoothstep(30.0, 300.0, dist));
     vec3 N = normalize(vec3(-s.x, 1.0, -s.y));
 
+    // seen from below: a bright, rippling ceiling
+    if (cameraPosition.y < ${WATER_LEVEL.toFixed(1)}) {
+      float up = clamp(-V.y + (s.x + s.y) * 1.5, 0.0, 1.0);
+      vec3 under = mix(vec3(0.02, 0.3, 0.42), vec3(0.55, 0.92, 0.95), smoothstep(0.35, 0.95, up));
+      float haze = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
+      gl_FragColor = vec4(mix(under, uFogColor, haze), mix(0.8, 1.0, haze));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
+
     float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
     vec3 R = reflect(-V, N);
     vec3 refl = mix(uSkyHorizon, uSkyTop, clamp(R.y * 2.5, 0.0, 1.0));

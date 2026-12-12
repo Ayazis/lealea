@@ -2,11 +2,12 @@
 <html lang="nl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lealea – Het Verlaten Eiland</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>EilandenWorld – Het Verlaten Eiland</title>
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc4e6; font-family: system-ui, "Segoe UI", sans-serif; }
     canvas { display: block; }
+    body::after { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,30,50,.28)); }
     #overlay {
       position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: radial-gradient(ellipse at center, rgba(0,40,60,.35), rgba(0,20,40,.7)); color: #fff; cursor: pointer;
@@ -25,10 +26,57 @@
       border: 12px solid transparent; border-top-color: rgba(255,255,255,.95); border-bottom: 0;
     }
     @keyframes wiggle { 0%, 100% { transform: rotate(-1.5deg) scale(1); } 50% { transform: rotate(1.5deg) scale(1.04); } }
+    #overlay .name { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.4em; cursor: auto; }
+    #overlay .name input { font: inherit; color: #1d5a72; text-align: center; width: 10em; margin-left: .4em; padding: .3em .8em; border: 3px solid #ffb347; border-radius: 999px; background: #fff; }
     #overlay .keys { display: grid; grid-template-columns: auto auto; gap: .4em 1.2em; font-size: 1.1rem; text-align: left; margin-bottom: 2em; }
     #overlay kbd { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: .1em .5em; font-family: inherit; }
     #overlay .go { font-size: 1.4rem; padding: .6em 1.4em; border-radius: 999px; background: #ffb347; color: #3a2000; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
     #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.8); box-shadow: 0 0 3px rgba(0,0,0,.6); pointer-events: none; }
+    #friends, #hint, #party, #dive, #food, #message { position: fixed; pointer-events: none; color: #1d5a72; background: rgba(255,255,255,.93); font-weight: 700; border-radius: 999px; padding: .5em 1.1em; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+    #friends { left: 16px; top: 16px; font-size: 1.2rem; }
+    #hint { left: 50%; bottom: 12%; transform: translateX(-50%); font-size: 1.3rem; white-space: nowrap; }
+    #party { left: 50%; top: 22%; transform: translateX(-50%); font-size: 1.6rem; text-align: center; display: none; width: max-content; max-width: 90vw; }
+    #dive { right: 16px; top: 16px; }
+    #dive[hidden] { display: none; }
+    #food { left: 16px; top: 72px; border-radius: 18px; white-space: pre; }
+    #tummy { width: 11em; height: .7em; margin: .3em 0 .4em; background: #dde6ea; border-radius: 99px; overflow: hidden; }
+    #tummy-fill { height: 100%; }
+    #message { left: 50%; bottom: 21%; transform: translateX(-50%); font-size: 1.3rem; width: max-content; max-width: 90vw; text-align: center; }
+    #message[hidden] { display: none; }
+    #party.show { display: block; }
+
+    /* phone and tablet */
+    canvas, #touch { touch-action: none; }
+    body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #overlay { overflow-y: auto; justify-content: safe center; }
+    #overlay .keys.touch-only, body.touch #overlay .keys.keyboard-only { display: none; }
+    body.touch #overlay .keys.touch-only { display: grid; }
+    #touch[hidden], #touch [hidden] { display: none !important; }
+    #touch div { position: fixed; z-index: 1; touch-action: none; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); background: rgba(0,40,60,.35); box-sizing: border-box; }
+    #stick { left: calc(24px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 130px; height: 130px; }
+    #stick span { position: absolute; left: 35px; top: 35px; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.85); pointer-events: none; }
+    #touch .button { width: 62px; height: 62px; display: flex; align-items: center; justify-content: center; font-size: 28px; right: calc(var(--x) + env(safe-area-inset-right)); bottom: calc(var(--y) + env(safe-area-inset-bottom)); }
+    #action { --x: 16px; --y: 92px; }
+    #jump { --x: 88px; --y: 20px; }
+    #dive-button { --x: 16px; --y: 20px; }
+    #befriend { --x: 88px; --y: 92px; }
+    #eat { --x: 16px; --y: 164px; }
+    #sling { --x: 88px; --y: 164px; }
+    #touch #pause { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
+    body.touch:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #message) { visibility: hidden; }
+    body.touch #hint { bottom: auto; top: 30%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
+    body.touch #message { bottom: auto; top: 40%; font-size: 1rem; max-width: 80vw; }
+    body.touch #friends { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); font-size: .9rem; }
+    body.touch #food { left: calc(8px + env(safe-area-inset-left)); top: calc(52px + env(safe-area-inset-top)); font-size: .85rem; }
+    body.touch #dive { right: calc(8px + env(safe-area-inset-right)); top: calc(64px + env(safe-area-inset-top)); font-size: .85rem; }
+    body.touch #overlay .sub, body.touch #overlay .keys { margin-bottom: 1em; }
+    @media (max-height: 500px) {
+      #overlay h1 { font-size: 2rem; margin-top: .4em; }
+      #overlay .hello { font-size: 1rem; margin: 0 1em 1em; }
+      #overlay .name { margin-bottom: .6em; }
+      #overlay .keys { font-size: .9rem; gap: .1em 1em; grid-template-columns: repeat(4, auto); }
+      #overlay .go { font-size: 1.1rem; margin-bottom: .6em; }
+    }
   </style>
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
@@ -36,15 +84,46 @@
 </head>
 <body>
   <div id="crosshair"></div>
+  <div id="friends"></div>
+  <div id="food">Buik<div id="tummy"><div id="tummy-fill"></div></div><div id="bag"></div></div>
+  <div id="message" hidden></div>
+  <div id="dive" hidden></div>
+  <div id="hint" hidden></div>
+  <div id="party">🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉</div>
+  <div id="touch" hidden>
+    <div id="stick"><span></span></div>
+    <div id="action" class="button">✊</div>
+    <div id="jump" class="button">⤴️</div>
+    <div id="dive-button" class="button" hidden>⤵️</div>
+    <div id="befriend" class="button" hidden>💛</div>
+    <div id="eat" class="button">🍗</div>
+    <div id="sling" class="button">🏹</div>
+    <div id="pause" class="button">⏸️</div>
+  </div>
   <div id="overlay">
-    <h1>🏝️ Lealea</h1>
-    <div class="sub">Het verlaten eiland</div>
-    <div class="hello">Hallo Elise! Zullen we samen het eiland gaan ontdekken?!</div>
-    <div class="keys">
+    <h1>🏝️ EilandenWorld</h1>    
+    <div class="hello"></div>
+    <label class="name">Hoe heet jij? <input id="name" type="text" maxlength="16" placeholder="Typ je naam" autocomplete="off" spellcheck="false"></label>
+    <div class="keys touch-only">
+      <span>🕹️ links</span><span>lopen (ver duwen = rennen)</span>
+      <span>👆 vegen</span><span>rondkijken</span>
+      <span>⤴️</span><span>springen</span>
+      <span>⤵️ in het water</span><span>duiken</span>
+      <span>💛</span><span>vriendje worden</span>
+      <span>✊</span><span>katapult / vis vangen</span>
+      <span>🏹</span><span>katapult pakken / wegstoppen</span>
+      <span>🍗</span><span>eten</span>
+    </div>
+    <div class="keys keyboard-only">
       <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>lopen</span>
       <span>🖱️ muis</span><span>rondkijken</span>
       <span><kbd>Shift</kbd></span><span>rennen</span>
       <span><kbd>Spatie</kbd></span><span>springen</span>
+      <span><kbd>Shift</kbd> in het water</span><span>duiken</span>
+      <span><kbd>E</kbd></span><span>vriendje worden</span>
+      <span>🖱️ klik</span><span>katapult / vis vangen</span>
+      <span><kbd>F</kbd></span><span>katapult pakken / wegstoppen</span>
+      <span><kbd>Q</kbd></span><span>eten</span>
       <span><kbd>Esc</kbd></span><span>pauze</span>
     </div>
     <div class="go">Klik om te beginnen</div>
