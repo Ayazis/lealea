@@ -64,7 +64,7 @@ export function createHunting(scene, camera, player, animals, hud, trees) {
   }
 
   return {
-    // one button for everything: catch a fish, climb and shake a palm, shoot, or just grab
+    // one button for everything: catch a fish, shake a palm you sit in, shoot, or just grab
     useHands() {
       if (cooldown > 0) return;
       cooldown = COOLDOWN;
@@ -73,8 +73,11 @@ export function createHunting(scene, camera, player, animals, hud, trees) {
       if (fish) catchFish(fish);
       else if (player.swimming) hud.tell('Zwem dichter naar een vis toe!', 1.5);
       else if (climbing.active) climbing.action();
-      else if (!climbing.tryStart(lookDirection()) && armed) pebbles.shoot(camera.position, lookDirection());
+      else if (armed) pebbles.shoot(camera.position, lookDirection());
     },
+    // a button of its own, so you never climb by accident
+    toggleClimb: climbing.toggle,
+    get canClimb() { return climbing.canToggle; },
     toggleSling() {
       armed = !armed;
       hud.tell(armed ? 'Katapult gepakt!' : 'Katapult weggestopt. Kijk, je handen! 👐', 1.8);

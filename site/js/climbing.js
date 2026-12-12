@@ -1,11 +1,11 @@
-// Climbing palms: walk up to a palm and look at it, click to climb up,
-// click again at the top to shake the coconuts down, then slide down.
+// Climbing palms: walk up to a palm and press the climb button (C, or 🌴 on a
+// phone). At the top, click or tap to shake the coconuts down, then slide down
+// (the climb button slides you down at any time).
 // You can never fall: a palm is a safe, wobbly slide.
 import { clamp } from './noise.js';
 import { heightAt } from './world.js';
 
 const REACH = 2.5; // metres from the foot of the palm
-const FACING = 0.5; // cosine: how much you must look towards the palm to climb it
 const CLIMB_SPEED = 2.5; // metres per second
 const SLIDE_SPEED = 6;
 const TOP = 0.88; // share of the trunk you climb: just under the leaves
@@ -23,14 +23,12 @@ export function createClimbing(player, trees, hud, shakeDown) {
 
   const distanceTo = (palm) => Math.hypot(palm.x - player.pos.x, palm.z - player.pos.z);
 
-  // the palm right in front of you, if there is one
-  function palmInReach(look) {
+  // the closest palm within reach, if there is one
+  function palmInReach() {
     let best = null, bestDistance = REACH;
     for (const palm of palms) {
       const distance = distanceTo(palm);
-      if (distance >= bestDistance) continue;
-      const facing = (look.x * (palm.x - player.pos.x) + look.z * (palm.z - player.pos.z)) / (distance * Math.hypot(look.x, look.z) || 1);
-      if (facing > FACING) { best = palm; bestDistance = distance; }
+      if (distance < bestDistance) { best = palm; bestDistance = distance; }
     }
     return best;
   }
@@ -73,7 +71,7 @@ export function createClimbing(player, trees, hud, shakeDown) {
     climb.timer += dt;
     if (climb.mode === 'up') {
       move(dt);
-      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell('Je zit bovenin! Klik om te schudden!', 3); }
+      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell('Je zit bovenin! Klik of tik om te schudden!', 3); }
     } else if (climb.mode === 'top' && climb.timer > WAIT_AT_TOP) {
       slideDown();
     } else if (climb.mode === 'shaking' && climb.timer > SHAKE_SECONDS) {
@@ -92,16 +90,21 @@ export function createClimbing(player, trees, hud, shakeDown) {
     const palm = palms.find((candidate) => distanceTo(candidate) < REACH);
     if (!palm) return;
     hinted = palm;
-    hud.tell('🌴 Kijk naar de palm en klik om te klimmen!', 3);
+    hud.hintClimb();
   }
 
   return {
     get active() { return climb !== null; },
-    // climb the palm in front of you; returns false if there is none
-    tryStart(look) {
-      const palm = palmInReach(look);
+    // you can press the climb button: next to a palm, or already up in one
+    get canToggle() { return climb !== null || (!player.swimming && palmInReach() !== null); },
+    // climb the palm next to you, or slide down if you are already up
+    toggle() {
+      if (climb) {
+        if (climb.mode !== 'down') slideDown();
+        return;
+      }
+      const palm = !player.swimming && palmInReach();
       if (palm) start(palm);
-      return Boolean(palm);
     },
     // the click while you hold on to a palm
     action() {

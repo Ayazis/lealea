@@ -58,6 +58,7 @@ const actions = {
   eat: hunting.eat,
   toggleSling: hunting.toggleSling,
   befriend: animals.befriendNearest,
+  toggleClimb: hunting.toggleClimb,
   pause: startScreen.pause,
 };
 setupKeyboardAndMouse(canvas, controls, actions);
@@ -73,7 +74,7 @@ renderer.setAnimationLoop(() => {
   animals.update(dt, player.pos);
   hunting.update(dt);
   hud.update(dt);
-  touch?.update({ canDive: player.swimming, canBefriend: Boolean(animals.nearest) });
+  touch?.update({ canDive: player.swimming, canBefriend: Boolean(animals.nearest), canClimb: hunting.canClimb });
   sky.update(dt, camera);
   underwater.update(dt, camera, player.swimming);
   water.update(dt); // after underwater, which decides the fog
