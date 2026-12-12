@@ -107,24 +107,17 @@ function addPalmLeaves(shape, top, rng) {
   }
 }
 
-// a little bunch under the leaves
-function addCoconuts(shape, top, rng) {
-  for (let k = 0; k < 3; k++) {
-    const nut = new THREE.SphereGeometry(0.2, 6, 5);
-    const a = (k / 3) * Math.PI * 2 + rng();
-    nut.translate(top.x + Math.cos(a) * 0.3, top.y - 0.45 - rng() * 0.15, Math.sin(a) * 0.3);
-    shape.add(nut, col('#4a3320'));
-  }
-}
-
+// The coconuts are not part of this model: they hang in coconuts.js, so they
+// can be plucked. The geometry only tells where the top of the trunk is.
 export function makePalm(rng) {
   const shape = new ShapeCollector();
   const height = 6.5 + rng() * 3, bend = (rng() - 0.3) * 3.2;
   const top = new THREE.Vector3(bend, height, 0);
   addPalmTrunk(shape, height, bend);
   addPalmLeaves(shape, top, rng);
-  addCoconuts(shape, top, rng);
-  return shape.build();
+  const geometry = shape.build();
+  geometry.userData.crown = top;
+  return geometry;
 }
 
 // ---- leafy tree ------------------------------------------------------------

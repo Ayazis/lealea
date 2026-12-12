@@ -6,19 +6,22 @@ const TOO_FULL_TO_EAT = 95;
 const GROWL_BELOW = 25;
 const CHICKEN_LEG_FILLS = 30;
 const FISH_FILLS = 20;
+const COCONUT_FILLS = 12;
+const GOLDEN_COCONUT_WORTH = 3; // in normal coconuts
 
 export function createTummy(hud) {
-  let tummy = 60, chickenLegs = 0, fishes = 0;
+  let tummy = 60, chickenLegs = 0, fishes = 0, coconuts = 0;
   let sinceHungry = 0;
 
-  const show = () => hud.showFood({ tummy, chickenLegs, fishes });
+  const show = () => hud.showFood({ tummy, chickenLegs, fishes, coconuts });
   show();
 
-  // chicken first; returns how much it fills
+  // the filling food goes first; returns how much it fills and what to say
   function takeFood() {
-    if (chickenLegs) { chickenLegs--; return CHICKEN_LEG_FILLS; }
-    fishes--;
-    return FISH_FILLS;
+    if (chickenLegs) { chickenLegs--; return { fills: CHICKEN_LEG_FILLS, cheer: 'Mmm, smullen! 😋' }; }
+    if (fishes) { fishes--; return { fills: FISH_FILLS, cheer: 'Mmm, smullen! 😋' }; }
+    coconuts--;
+    return { fills: COCONUT_FILLS, cheer: 'Slurp! Lekker kokoswater! 🥥' };
   }
 
   function getHungrier() {
@@ -30,12 +33,17 @@ export function createTummy(hud) {
   return {
     addChickenLeg() { chickenLegs++; show(); },
     addFish() { fishes++; show(); },
+    addCoconut(golden) { coconuts += golden ? GOLDEN_COCONUT_WORTH : 1; show(); },
     eat() {
-      if (!chickenLegs && !fishes) { hud.tell('Je hebt nog niks te eten. Zoek een kip of een vis!'); return; }
+      if (!chickenLegs && !fishes && !coconuts) {
+        hud.tell('Je hebt nog niks te eten. Zoek een kip, een vis of een kokosnoot!');
+        return;
+      }
       if (tummy > TOO_FULL_TO_EAT) { hud.tell('Je buik zit helemaal vol!'); return; }
-      tummy = Math.min(FULL, tummy + takeFood());
+      const { fills, cheer } = takeFood();
+      tummy = Math.min(FULL, tummy + fills);
       // surprise: sometimes a very loud burp
-      hud.tell(Math.random() < 0.25 ? 'BUUURP! 😳 Oeps, pardon!' : 'Mmm, smullen! 😋');
+      hud.tell(Math.random() < 0.25 ? 'BUUURP! 😳 Oeps, pardon!' : cheer);
       show();
     },
     update(dt) {
