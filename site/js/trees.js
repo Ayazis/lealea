@@ -104,13 +104,13 @@ function treeMesh(geometry, material, trees, rng) {
   return mesh;
 }
 
-// Where the top of a planted tree is in the world (for trees whose model has a crown).
-function placeCrown(tree, crown) {
+// Where a spot of the tree model (local x/y/z) is in the world for a planted tree.
+function placeOnTree(tree, local) {
   const cos = Math.cos(tree.yaw), sin = Math.sin(tree.yaw); // same turn as the instance's rotation.y
   return {
-    x: tree.x + (crown.x * cos + crown.z * sin) * tree.scale,
-    y: tree.y - TREE_SINK + crown.y * tree.scale,
-    z: tree.z + (-crown.x * sin + crown.z * cos) * tree.scale,
+    x: tree.x + (local.x * cos + local.z * sin) * tree.scale,
+    y: tree.y - TREE_SINK + local.y * tree.scale,
+    z: tree.z + (-local.x * sin + local.z * cos) * tree.scale,
   };
 }
 
@@ -121,7 +121,10 @@ export function createTrees() {
   const trees = plantTrees(rng);
   for (const tree of trees) {
     const { crown } = shapes.find(({ kind, variant }) => kind === tree.kind && variant === tree.variant).geometry.userData;
-    if (crown) tree.crown = placeCrown(tree, crown);
+    if (!crown) continue;
+    tree.crown = placeOnTree(tree, crown);
+    // a point on the leaning trunk: t = 0 at the foot, 1 at the top (same curve as the trunk model)
+    tree.trunkAt = (t) => placeOnTree(tree, { x: crown.x * t * t, y: crown.y * t, z: 0 });
   }
 
   const material = new THREE.MeshStandardMaterial({

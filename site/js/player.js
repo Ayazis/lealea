@@ -24,6 +24,7 @@ export class Player {
     this.pitch = 0;
     this.onGround = false;
     this.swimming = false;
+    this.held = false; // see holdAt
     this.bob = 0;
     camera.rotation.order = 'YXZ';
   }
@@ -43,7 +44,20 @@ export class Player {
     this.yaw = yaw;
   }
 
+  // Someone else (the palm climber) puts you here; no walking or falling this frame.
+  holdAt(x, y, z) {
+    this.pos.set(x, y, z);
+    this.vel.set(0, 0, 0);
+    this.held = true;
+  }
+
   update(dt) {
+    if (this.held) {
+      this.held = false;
+      this.onGround = false;
+      this.#moveCamera(dt);
+      return;
+    }
     const waterDepth = WATER_LEVEL - heightAt(this.pos.x, this.pos.z);
     this.swimming = waterDepth > SWIM_DEPTH;
 

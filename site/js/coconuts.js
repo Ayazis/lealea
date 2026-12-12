@@ -1,5 +1,5 @@
-// Coconuts: they hang under the palm leaves. Shake a palm and one drops;
-// walk over it to pick it up. Plucked palms grow a new one after a while.
+// Coconuts: they hang under the palm leaves. Shake a palm and they drop;
+// walk over one to pick it up. Plucked palms grow a new one after a while.
 // Surprise: now and then a coconut is golden!
 import * as THREE from 'three';
 import { matte } from './materials.js';
@@ -10,8 +10,6 @@ import { heightAt, WATER_LEVEL } from './world.js';
 const NUTS_PER_PALM = 3;
 const NUT_RADIUS = 0.2;
 const HANG_UNDER_CROWN = 0.45; // metres
-const SHAKE_REACH = 12; // metres from your eyes to the top of the palm
-const LOOKING_AT = 0.9; // cosine of the angle between where you look and the crown
 const PICK_UP_DISTANCE = 1.4;
 const GROW_BACK_SECONDS = 60;
 const LIE_SECONDS = 90; // a forgotten coconut disappears after this
@@ -94,28 +92,12 @@ export function createCoconuts(scene, palms, playerPos, onCollect) {
     });
   }
 
-  // the palm whose top you are looking at, if it is close enough
-  function palmInSight(eye, look) {
-    let best = null, bestAim = LOOKING_AT;
-    for (const palm of palms) {
-      if (!palm.crown) continue;
-      const to = new THREE.Vector3(palm.crown.x, palm.crown.y, palm.crown.z).sub(eye);
-      const distance = to.length();
-      const aim = to.dot(look) / distance;
-      if (distance < SHAKE_REACH && aim > bestAim) { best = palm; bestAim = aim; }
-    }
-    return best;
-  }
-
   return {
-    // 'dropped': a coconut fell; 'empty': a palm is in front of you but has none left; null: no palm
-    shake(eye, look) {
-      const palm = palmInSight(eye, look);
-      if (!palm) return null;
-      const nut = nuts.find((candidate) => candidate.palm === palm && candidate.present);
-      if (!nut) return 'empty';
-      drop(nut);
-      return 'dropped';
+    // shake a palm: all its coconuts drop; returns how many
+    shake(palm) {
+      const hanging = nuts.filter((nut) => nut.palm === palm && nut.present);
+      hanging.forEach(drop);
+      return hanging.length;
     },
     update(dt) {
       for (const nut of nuts) {
