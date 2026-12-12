@@ -1,121 +1,82 @@
+// Builds all the parts of the game and wires them together.
 import * as THREE from 'three';
-import { createTouchControls, IS_TOUCH } from './touch.js';
-import { createIsland, createDepthTexture, heightAt } from './world.js';
-import { createTrees } from './trees.js';
-import { createAnimals } from './animals.js';
-import { createWater } from './water.js';
+import { IS_TOUCH } from './device.js';
+import { createStage } from './stage.js';
 import { createSky } from './sky.js';
-import { createUnderwater } from './underwater.js';
+import { createIsland } from './island.js';
+import { createTrees } from './trees.js';
+import { createWater } from './water.js';
+import { distanceToHeight, pointAt } from './world.js';
+import { createControls } from './controls.js';
+import { setupKeyboardAndMouse } from './keyboard.js';
+import { createTouchControls } from './touch.js';
 import { Player } from './player.js';
-import { setupNameField } from './name.js';
+import { createHud } from './hud.js';
+import { createAnimals } from './animals.js';
+import { createUnderwater } from './underwater.js';
 import { createHunting } from './hunting.js';
+import { createStartScreen } from './start-screen.js';
+import { setupNameField } from './name.js';
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1.5 : 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.75;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
+const SPAWN_ANGLE = 2.3; // direction from the island centre
+const MAX_STEP = 0.05; // seconds; a hiccup must not throw you through the ground
 
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 5000);
-
-const sky = createSky(scene);
-// image-based lighting: bake the sky into a soft environment so materials pick up real sky colour
-{
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene();
-  envScene.add(sky.sky.clone());
-  scene.environment = pmrem.fromScene(envScene).texture;
-  scene.environmentIntensity = 0.25;
-  pmrem.dispose();
+// start on the dry sand, looking along the beach: sea on one side and island on the other
+function spawnOnBeach(player) {
+  const { x, z } = pointAt(SPAWN_ANGLE, distanceToHeight(SPAWN_ANGLE, 1.4) - 4);
+  player.spawnAt(x, z, Math.atan2(-Math.cos(SPAWN_ANGLE), Math.sin(SPAWN_ANGLE)) + 0.6);
 }
-scene.add(createIsland());
+
+// ---- the world -------------------------------------------------------------
+
+const { renderer, scene, camera } = createStage(document.body);
+const canvas = renderer.domElement;
+const hud = createHud(document.body);
+
+const sky = createSky(scene, renderer);
+const water = createWater(scene, sky);
 const forest = createTrees();
-scene.add(forest.group);
-const water = createWater(createDepthTexture());
-scene.add(water.mesh);
+scene.add(createIsland(), forest.group);
 
-// water colours follow the sky
-water.uniforms.uSunDir.value.copy(sky.sunDir);
-water.uniforms.uSkyHorizon.value.copy(sky.horizon);
-water.uniforms.uSkyTop.value.copy(sky.top);
-water.uniforms.uFogColor.value.copy(sky.horizon);
-water.uniforms.uFogDensity.value = sky.fogDensity;
+const controls = createControls();
+const player = new Player(camera, controls, forest.trees);
+spawnOnBeach(player);
 
-// start on the beach: walk out from the middle until the sand meets the sea
-const player = new Player(camera, renderer.domElement);
-{
-  const a = 2.3; // direction from the island centre
-  let r = 0;
-  while (heightAt(Math.cos(a) * r, Math.sin(a) * r) > 1.4 && r < 400) r += 0.5;
-  const x = Math.cos(a) * (r - 4), z = Math.sin(a) * (r - 4);
-  // look along the beach, sea on one side and island on the other
-  player.spawnAt(x, z, Math.atan2(-Math.cos(a), Math.sin(a)) + 0.6);
-}
+const animals = createAnimals(scene, player, hud);
+const underwater = createUnderwater(scene, player.pos, sky.dome, hud);
+const hunting = createHunting(scene, camera, player, animals, hud);
 
-const animals = createAnimals(player.pos, player.yaw);
-scene.add(animals.group);
-const underwater = createUnderwater(scene, player.pos);
-const hunting = createHunting(scene, camera, player, animals, renderer.domElement);
+// ---- controls and start screen ---------------------------------------------
 
-player.trees = forest.trees;
-
-// start screen / pause
 const overlay = document.getElementById('overlay');
-const touchRoot = document.getElementById('touch');
-let touch = null;
+const startScreen = createStartScreen(overlay, canvas, (playing) => (playing ? touch?.show() : touch?.hide()));
+setupNameField(document.getElementById('name'), overlay.querySelector('.hello'), startScreen.play);
 
-function showPlaying(playing) {
-  overlay.classList.toggle('hidden', playing);
-  touchRoot.hidden = !playing || !IS_TOUCH;
-  if (!playing) overlay.querySelector('.go').textContent = `${IS_TOUCH ? 'Tik' : 'Klik'} om verder te spelen`;
-}
+const actions = {
+  look: (right, down) => player.look(right, down),
+  useHands: hunting.useHands,
+  eat: hunting.eat,
+  toggleSling: hunting.toggleSling,
+  befriend: animals.befriendNearest,
+  pause: startScreen.pause,
+};
+setupKeyboardAndMouse(canvas, controls, actions);
+const touch = IS_TOUCH ? createTouchControls(document.getElementById('touch'), canvas, controls, actions) : null;
+document.body.classList.toggle('touch', IS_TOUCH);
 
-// phones have no pointer lock: there the start screen simply goes away
-function play() {
-  if (!IS_TOUCH) { renderer.domElement.requestPointerLock(); return; }
-  document.documentElement.requestFullscreen?.().catch(() => {}); // fine if the browser says no
-  showPlaying(true);
-}
-
-function pause() {
-  touch.release();
-  showPlaying(false);
-}
-
-if (IS_TOUCH) {
-  document.body.classList.add('touch');
-  overlay.querySelector('.go').textContent = 'Tik om te beginnen';
-  touch = createTouchControls(touchRoot, renderer.domElement, { player, animals, hunting, pause });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !touchRoot.hidden) pause(); });
-}
-overlay.addEventListener('click', play);
-setupNameField(document.getElementById('name'), overlay.querySelector('.hello'), play);
-document.addEventListener('pointerlockchange', () => showPlaying(document.pointerLockElement === renderer.domElement));
-
-// a tall phone screen needs a wider view, or you only see a narrow strip
-function fitScreen() {
-  camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1 ? 85 : 70;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-}
-fitScreen();
-addEventListener('resize', fitScreen);
+// ---- every frame -----------------------------------------------------------
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dt = Math.min(clock.getDelta(), MAX_STEP);
   player.update(dt);
   animals.update(dt, player.pos);
   hunting.update(dt);
-  touch?.update();
+  hud.update(dt);
+  touch?.update({ canDive: player.swimming, canBefriend: Boolean(animals.nearest) });
   sky.update(dt, camera);
-  water.uniforms.uTime.value += dt;
-  underwater.update(dt, camera, player, sky, water);
+  underwater.update(dt, camera, player.swimming);
+  water.update(dt); // after underwater, which decides the fog
   renderer.render(scene, camera);
 });
 
