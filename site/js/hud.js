@@ -6,8 +6,8 @@ const PARTY_MS = 7000;
 const HUNGRY_BELOW = 25;
 
 const KEY = IS_TOUCH
-  ? { befriend: 'Tik op 💛', up: '⤴️', down: '⤵️', eat: '' }
-  : { befriend: 'Druk op E', up: 'Spatie', down: 'Shift', eat: '   (Q = eten)' };
+  ? { befriend: 'Tik op 💛', climb: 'Tik op 🌴', up: '⤴️', down: '⤵️', eat: '' }
+  : { befriend: 'Druk op E', climb: 'Druk op C', up: 'Spatie', down: 'Shift', eat: '   (Q = eten)' };
 
 export function createHud(root) {
   const find = (id) => root.querySelector(`#${id}`);
@@ -42,6 +42,9 @@ export function createHud(root) {
     showBefriendHint(name) {
       hint.textContent = name ? `${KEY.befriend}: word vriendjes met ${name}` : '';
       hint.hidden = !name;
+    },
+    hintClimb() {
+      this.tell(`🌴 ${KEY.climb} om in de palm te klimmen!`, 3);
     },
     showDiveHint({ swimming, under }) {
       dive.hidden = !swimming;

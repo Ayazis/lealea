@@ -58,6 +58,7 @@
     #touch .button { width: 62px; height: 62px; display: flex; align-items: center; justify-content: center; font-size: 28px; right: calc(var(--x) + env(safe-area-inset-right)); bottom: calc(var(--y) + env(safe-area-inset-bottom)); }
     #jump { --x: 88px; --y: 20px; }
     #dive-button { --x: 16px; --y: 20px; }
+    #climb { --x: 16px; --y: 92px; }
     #befriend { --x: 88px; --y: 92px; }
     #eat { --x: 16px; --y: 164px; }
     #sling { --x: 88px; --y: 164px; }
@@ -93,6 +94,7 @@
     <div id="stick"><span></span></div>
     <div id="jump" class="button">⤴️</div>
     <div id="dive-button" class="button" hidden>⤵️</div>
+    <div id="climb" class="button" hidden>🌴</div>
     <div id="befriend" class="button" hidden>💛</div>
     <div id="eat" class="button">🍗</div>
     <div id="sling" class="button">🏹</div>
@@ -108,7 +110,8 @@
       <span>⤴️</span><span>springen</span>
       <span>⤵️ in het water</span><span>duiken</span>
       <span>💛</span><span>vriendje worden</span>
-      <span>👆 tikken</span><span>katapult / vis vangen / in een palm klimmen en schudden</span>
+      <span>👆 tikken</span><span>katapult / vis vangen / schudden als je in een palm zit</span>
+      <span>🌴 bij een palm</span><span>klimmen (en weer naar beneden)</span>
       <span>🏹</span><span>katapult pakken / wegstoppen</span>
       <span>🍗</span><span>eten</span>
     </div>
@@ -119,7 +122,8 @@
       <span><kbd>Spatie</kbd></span><span>springen</span>
       <span><kbd>Shift</kbd> in het water</span><span>duiken</span>
       <span><kbd>E</kbd></span><span>vriendje worden</span>
-      <span>🖱️ klik</span><span>katapult / vis vangen / in een palm klimmen (kijk naar de stam) en schudden</span>
+      <span>🖱️ klik</span><span>katapult / vis vangen / schudden als je in een palm zit</span>
+      <span><kbd>C</kbd> bij een palm</span><span>klimmen (en weer naar beneden)</span>
       <span><kbd>F</kbd></span><span>katapult pakken / wegstoppen</span>
       <span><kbd>Q</kbd></span><span>eten</span>
       <span><kbd>Esc</kbd></span><span>pauze</span>

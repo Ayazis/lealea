@@ -31,12 +31,13 @@ function drag(el, { start, move, end }) {
   el.addEventListener('pointercancel', stop);
 }
 
-export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, pause }) {
+export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, toggleClimb, pause }) {
   const find = (id) => root.querySelector(`#${id}`);
   const stick = find('stick');
   const knob = stick.firstElementChild;
   const diveButton = find('dive-button');
   const befriendButton = find('befriend');
+  const climbButton = find('climb');
 
   function pushStick(e) {
     const box = stick.getBoundingClientRect();
@@ -72,6 +73,7 @@ export function createTouchControls(root, lookArea, controls, { look, useHands, 
   button('eat', eat);
   button('sling', toggleSling);
   button('befriend', befriend);
+  button('climb', toggleClimb);
   button('pause', pause);
 
   return {
@@ -82,9 +84,10 @@ export function createTouchControls(root, lookArea, controls, { look, useHands, 
       controls.letGoAll();
     },
     // only show the buttons that do something right now
-    update({ canDive, canBefriend }) {
+    update({ canDive, canBefriend, canClimb }) {
       diveButton.hidden = !canDive;
       befriendButton.hidden = !canBefriend;
+      climbButton.hidden = !canClimb;
     },
   };
 }
