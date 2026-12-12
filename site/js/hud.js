@@ -12,7 +12,6 @@ const KEY = IS_TOUCH
 export function createHud(root) {
   const find = (id) => root.querySelector(`#${id}`);
   const friends = find('friends');
-  const hint = find('hint');
   const party = find('party');
   const dive = find('dive');
   const tummyFill = find('tummy-fill');
@@ -38,11 +37,8 @@ export function createHud(root) {
     showFriends(count, total) {
       friends.textContent = `💛 Vriendjes: ${count} / ${total}`;
     },
-    // name of the animal you can befriend right now, if any
-    showBefriendHint(name) {
-      hint.textContent = name ? `${KEY.befriend}: word vriendjes met ${name}` : '';
-      hint.hidden = !name;
-    },
+    // shown next to the animal you can befriend right now
+    befriendHint: `${KEY.befriend}: vriendjes?`,
     hintClimb() {
       this.tell(`🌴 ${KEY.climb} om in de palm te klimmen!`, 3);
     },

@@ -32,9 +32,8 @@
     #overlay kbd { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: .1em .5em; font-family: inherit; }
     #overlay .go { font-size: 1.4rem; padding: .6em 1.4em; border-radius: 999px; background: #ffb347; color: #3a2000; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
     #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.8); box-shadow: 0 0 3px rgba(0,0,0,.6); pointer-events: none; }
-    #friends, #hint, #party, #dive, #food, #message { position: fixed; pointer-events: none; color: #1d5a72; background: rgba(255,255,255,.93); font-weight: 700; border-radius: 999px; padding: .5em 1.1em; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+    #friends, #party, #dive, #food, #message { position: fixed; pointer-events: none; color: #1d5a72; background: rgba(255,255,255,.93); font-weight: 700; border-radius: 999px; padding: .5em 1.1em; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
     #friends { left: 16px; top: 16px; font-size: 1.2rem; }
-    #hint { left: 50%; bottom: 12%; transform: translateX(-50%); font-size: 1.3rem; white-space: nowrap; }
     #party { left: 50%; top: 22%; transform: translateX(-50%); font-size: 1.6rem; text-align: center; display: none; width: max-content; max-width: 90vw; }
     #dive { right: 16px; top: 16px; }
     #dive[hidden] { display: none; }
@@ -63,8 +62,7 @@
     #eat { --x: 16px; --y: 164px; }
     #sling { --x: 88px; --y: 164px; }
     #touch #pause { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
-    body.touch:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #message) { visibility: hidden; }
-    body.touch #hint { bottom: auto; top: 30%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
+    body.touch:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #message) { visibility: hidden; }
     body.touch #message { bottom: auto; top: 40%; font-size: 1rem; max-width: 80vw; }
     body.touch #friends { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); font-size: .9rem; }
     body.touch #food { left: calc(8px + env(safe-area-inset-left)); top: calc(52px + env(safe-area-inset-top)); font-size: .85rem; }
@@ -88,7 +86,6 @@
   <div id="food">Buik<div id="tummy"><div id="tummy-fill"></div></div><div id="bag"></div></div>
   <div id="message" hidden></div>
   <div id="dive" hidden></div>
-  <div id="hint" hidden></div>
   <div id="party"></div>
   <div id="touch" hidden>
     <div id="stick"><span></span></div>

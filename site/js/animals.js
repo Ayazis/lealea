@@ -94,7 +94,7 @@ export function createAnimals(scene, player, hud) {
       }
       hearts.update(dt);
       nearest = findNearest(playerPos);
-      hud.showBefriendHint(nearest?.name);
+      labels.showHint(nearest, hud.befriendHint, nearest && Math.hypot(playerPos.x - nearest.x, playerPos.z - nearest.z));
     },
   };
 }
