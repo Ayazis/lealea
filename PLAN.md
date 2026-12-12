@@ -1,0 +1,76 @@
+# Plan voor later 🏝️
+
+Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
+
+## 🗺️ Meer land
+
+- [ ] Twee eilanden erbij
+- [ ] Een vasteland erbij
+
+## 🐾 Meer dieren
+
+- [ ] Meer soorten dieren
+- [ ] Sommige dieren zijn geheim: die moet je echt ontdekken
+
+## 🪽 Vliegen
+
+- [ ] Zelf vliegen met vleugels
+- [ ] De vleugels heb je gewoon (je hoeft ze niet te zoeken of te maken)
+
+## 🛖 Hutje bouwen
+
+- [ ] Houten takken verzamelen
+- [ ] Van de takken een hutje maken, tegen een boom aan
+
+## 🔥 Kampvuur
+
+- [ ] Vuur maken
+- [ ] Vuur doven
+- [ ] Vlees roosteren
+- [ ] Vis roosteren
+
+## 😴 Slapen
+
+- [ ] Kunnen slapen
+- [ ] Moe worden: dan is het slaaptijd
+
+## 🌙 Dag en nacht
+
+- [ ] De tijd van de dag verandert
+- [ ] Het wordt nacht
+- [ ] Sterren aan de hemel in de nacht
+
+## 💧 Drinken
+
+- [ ] Water drinken
+- [ ] Beekjes waar je uit kunt drinken
+
+## 🥱 Vervelen
+
+- [ ] Als je te lang geen leuke dingen doet, ga je je vervelen
+
+## 🎉 Leuke dingen
+
+- [ ] Bouwen
+- [ ] Dieren aaien
+- [ ] Zwemmen en ontdekken
+- [ ] Een schatkaart zoeken
+- [ ] Een schatkist openmaken
+- [ ] Een zandkasteel bouwen
+
+## 🐠 Onder water
+
+- [ ] Een mooiere onderwaterwereld
+- [ ] Overal rond het eiland
+
+## ✨ Verrassingen
+
+- [ ] Een pratende papegaai die woorden nazegt en een geheim verklapt
+- [ ] Meezwemmen met een dolfijn, op zijn rug
+- [ ] Flessenpost op het strand, met een raadsel erin
+- [ ] Een grot achter een waterval, met glimmende kristallen
+- [ ] Na de regen een regenboog, met een verrassing aan het eind
+
+## 💡 Nieuwe ideeën
+
+- [ ] …
