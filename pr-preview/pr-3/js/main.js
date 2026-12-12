@@ -42,7 +42,7 @@ const controls = createControls();
 const player = new Player(camera, controls, forest.trees);
 spawnOnBeach(player);
 
-const animals = createAnimals(scene, player, hud);
+const animals = createAnimals(scene, player, hud, forest.trees);
 const underwater = createUnderwater(scene, player.pos, sky.dome, hud);
 const hunting = createHunting(scene, camera, player, animals, hud, forest.trees);
 

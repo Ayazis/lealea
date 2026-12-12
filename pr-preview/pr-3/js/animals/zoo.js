@@ -1,8 +1,8 @@
 // Who lives on the island, and where. Add a new animal here.
 import { rand } from '../noise.js';
 import { distanceToHeight, heightAt, ISLAND, pointAt, WATER_LEVEL } from '../world.js';
-import { bird, butterfly, chicken, crab, dolphin, fish, monkey, pig, turtle } from './models.js';
-import { addWildlife } from './wildlife.js';
+import { bird, butterfly, chicken, crab, dolphin, fish, pig, turtle } from './models.js';
+import { addTreeMonkey, addWildlife } from './wildlife.js';
 
 const BUTTERFLY_COLORS = ['#ffd21e', '#b45cf0', '#30b8f0', '#ff5fa0'];
 const FISH_COLORS = ['#ff8c1a', '#ffd21e', '#3ad0c8', '#ff5a5a'];
@@ -11,8 +11,10 @@ const FISH_SCHOOLS = 5;
 const FISH_PER_SCHOOL = 6;
 const LAND_TRIES = 300;
 
+const distanceBetween = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
 // Places around the stretch of beach where the player starts.
-function createPlaces({ pos, yaw }) {
+function createPlaces({ pos, yaw }, trees) {
   const spawnAngle = Math.atan2(pos.z, pos.x);
   const spawnDistance = Math.hypot(pos.x, pos.z);
   // `inland` metres from the shore in direction `angle` (negative = out at sea)
@@ -25,7 +27,17 @@ function createPlaces({ pos, yaw }) {
     while (heightAt(x, z) < 0.4) { x += (pos.x - x) * 0.1; z += (pos.z - z) * 0.1; }
     return { x, z };
   }
+  // each palm holds at most one monkey; picks the free palm closest to `near`, or any free one
+  const freePalms = trees.filter((tree) => tree.crown);
+  function palm(near) {
+    const pick = near
+      ? freePalms.reduce((best, tree) => (distanceBetween(tree, near) < distanceBetween(best, near) ? tree : best))
+      : freePalms[Math.floor(Math.random() * freePalms.length)];
+    freePalms.splice(freePalms.indexOf(pick), 1);
+    return pick;
+  }
   return {
+    palm,
     shore,
     start,
     // `along` metres along the beach where the player starts
@@ -42,8 +54,8 @@ function createPlaces({ pos, yaw }) {
   };
 }
 
-function addLandAnimals(add, { start }) {
-  add('walker', monkey(), start(8, 1), { name: 'Aapje Koko', hello: 'Oe oe! Hoi {naam}!', speed: 3.6, size: 1.2 });
+function addLandAnimals(add, { start, palm }) {
+  addTreeMonkey(add, palm(start(8, 1)), { name: 'Aapje Koko', hello: 'Oe oe! Hoi {naam}!' });
   add('walker', pig(), start(11, -5), { name: 'Varkentje Knor', hello: 'Knor knor! Vriendjes!', speed: 3 });
   add('walker', crab(), start(7, 3.5), { name: 'Krab Karel', hello: 'Mooi hoedje, hè?', speed: 2.2, size: 1.2, sideways: true, wet: true });
   add('walker', turtle(), start(10, 5), { name: 'Schildpad Sjors', hello: 'Haaalloooo... {naam}...', speed: 1.3, size: 1.2, wet: true });
@@ -82,7 +94,7 @@ function addFish(add, { beach }) {
 
 // add(type, model, home, options): `type` picks the behaviour (behaviours.js);
 // an animal with a `name` can become a friend
-export function populate(add, player) {
-  const places = createPlaces(player);
+export function populate(add, player, trees) {
+  const places = createPlaces(player, trees);
   for (const addSome of [addLandAnimals, addFlyers, addDolphin, addChickens, addFish, addWildlife]) addSome(add, places);
 }

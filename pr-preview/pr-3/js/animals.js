@@ -14,7 +14,7 @@ import { populate } from './animals/zoo.js';
 const GONE_SECONDS = 25; // after catching one, until a new one shows up
 const REACH = 4; // metres from which you can befriend an animal
 
-export function createAnimals(scene, player, hud) {
+export function createAnimals(scene, player, hud, trees) {
   const group = new THREE.Group();
   scene.add(group);
   const labels = createLabels(group);
@@ -32,7 +32,7 @@ export function createAnimals(scene, player, hud) {
     group.add(animal.body);
     list.push(animal);
   }
-  populate(add, player);
+  populate(add, player, trees);
 
   const befriendable = list.filter((animal) => animal.name);
   hud.showFriends(friendCount, befriendable.length);
