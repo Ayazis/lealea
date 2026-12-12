@@ -1,8 +1,6 @@
 // Phone and tablet controls: a walking stick on the left, drag anywhere else to
 // look around, and big round buttons for everything the keyboard does.
 
-export const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
-
 const STICK_REACH = 55; // pixels from the middle of the stick to full speed
 const RUN_PUSH = 0.95; // push the stick all the way to run
 const LOOK_SPEED = 0.005; // radians per pixel
@@ -31,46 +29,50 @@ function drag(el, { start, move, end }) {
   el.addEventListener('pointercancel', stop);
 }
 
-export function createTouchControls(root, lookArea, { player, animals, hunting, pause }) {
-  const stick = root.querySelector('#stick');
+export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, pause }) {
+  const find = (id) => root.querySelector(`#${id}`);
+  const stick = find('stick');
   const knob = stick.firstElementChild;
+  const diveButton = find('dive-button');
+  const befriendButton = find('befriend');
 
-  function push(e) {
+  function pushStick(e) {
     const box = stick.getBoundingClientRect();
     let x = (e.clientX - box.left - box.width / 2) / STICK_REACH;
     let y = (e.clientY - box.top - box.height / 2) / STICK_REACH;
     const length = Math.max(1, Math.hypot(x, y));
     x /= length; y /= length;
     knob.style.transform = `translate(${x * STICK_REACH}px, ${y * STICK_REACH}px)`;
-    player.stick = { fwd: -y, side: x, run: Math.hypot(x, y) > RUN_PUSH };
+    controls.setStick({ forward: -y, side: x, run: Math.hypot(x, y) > RUN_PUSH });
   }
-  function release() {
+  function releaseStick() {
     knob.style.transform = '';
-    player.stick = null;
+    controls.setStick(null);
   }
-  drag(stick, { start: push, move: push, end: release });
-  drag(lookArea, { move: (e, dx, dy) => player.look(dx * LOOK_SPEED, dy * LOOK_SPEED) });
+  drag(stick, { start: pushStick, move: pushStick, end: releaseStick });
+  drag(lookArea, { move: (e, dx, dy) => look(dx * LOOK_SPEED, dy * LOOK_SPEED) });
 
-  const button = (id, down, up) => drag(root.querySelector(id), { start: down, end: up });
-  const hold = (id, code) => button(id, () => player.keys.add(code), () => player.keys.delete(code));
-  hold('#jump', 'Space');
-  hold('#dive-button', 'ShiftLeft');
-  button('#action', hunting.click);
-  button('#eat', hunting.eat);
-  button('#sling', hunting.toggle);
-  button('#befriend', animals.interact);
-  button('#pause', pause);
+  const button = (id, down, up) => drag(find(id), { start: down, end: up });
+  const holdButton = (id, action) => button(id, () => controls.hold(id, action), () => controls.letGo(id));
+  holdButton('jump', 'up');
+  holdButton('dive-button', 'down');
+  button('action', useHands);
+  button('eat', eat);
+  button('sling', toggleSling);
+  button('befriend', befriend);
+  button('pause', pause);
 
-  const diveButton = root.querySelector('#dive-button');
-  const befriendButton = root.querySelector('#befriend');
   return {
-    update() {
-      diveButton.hidden = !player.swimming;
-      befriendButton.hidden = !animals.near;
+    show() { root.hidden = false; },
+    hide() {
+      root.hidden = true;
+      releaseStick();
+      controls.letGoAll();
     },
-    release() {
-      release();
-      player.keys.clear();
+    // only show the buttons that do something right now
+    update({ canDive, canBefriend }) {
+      diveButton.hidden = !canDive;
+      befriendButton.hidden = !canBefriend;
     },
   };
 }

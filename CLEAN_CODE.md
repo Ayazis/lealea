@@ -8,18 +8,18 @@ Guidelines for code in `site/js/`. Keep it small and readable: this is a family 
 - **Small functions, one job.** Split when you need a comment to mark "the next part".
 - **Comments explain why**, not what.
 - **No magic numbers** for shared values: export a constant (like `WATER_LEVEL`).
-- **Don't repeat yourself**: reuse helpers (`noise.js` for random, noise, clamp, lerp). Extract on the second real use, not before.
+- **Don't repeat yourself**: reuse helpers (`noise.js` for random, noise, clamp, lerp; `world.js` for places; `materials.js`; `particles.js`). Extract on the second real use, not before.
 - **Delete dead code.** No commented-out blocks.
 
 ## SOLID, translated to this game
 
 | Principle | Here it means |
 |---|---|
-| **S**ingle responsibility | One module per topic (`water.js`, `sky.js`, `name.js`). Split a file that grows a second topic, e.g. models vs. behaviour in `animals.js`. |
-| **O**pen/closed | Add a new animal or feature by adding an entry or module (like the `add(...)` list and the `update[type]` table), not by adding `if` branches all over. |
+| **S**ingle responsibility | One module per topic (`water.js`, `sky.js`, `name.js`). Split a file that grows a second topic, e.g. `animals/models.js` (looks) vs. `animals/behaviours.js` (moves). Parts of one topic go in a folder with its name. |
+| **O**pen/closed | Add a new animal or feature by adding an entry or module (like `animals/zoo.js` and the `behaviours` table), not by adding `if` branches all over. |
 | **L**iskov substitution | Things used the same way behave the same way: every `update(dt, ...)` can be called each frame without special cases. |
 | **I**nterface segregation | Pass only what is needed (`player.pos`, not the whole game). |
-| **D**ependency inversion | Modules receive `scene`, `camera` or DOM elements as arguments. `main.js` does the wiring; avoid new globals. |
+| **D**ependency inversion | Modules receive `scene`, `camera` or DOM elements as arguments. `main.js` does the wiring; avoid new globals. Texts on screen go through `hud.js`; keys and buttons through `keyboard.js` / `touch.js`, which only set `controls` or call an action. |
 
 ## Module shape
 

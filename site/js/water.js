@@ -1,7 +1,13 @@
 // The sea: one big plane with a shader that knows the depth under it
 // (turquoise in the shallows, deep blue further out, foam on the beach).
 import * as THREE from 'three';
-import { WATER_LEVEL, SEA_FLOOR } from './world.js';
+import { clamp } from './noise.js';
+import { VALUE_NOISE } from './shader-noise.js';
+import { heightAt, WATER_LEVEL, SEA_FLOOR } from './world.js';
+
+const DEPTH_MAP_SIZE = 600; // metres covered by the depth map
+const DEPTH_MAP_PIXELS = 512;
+const DEPTH_MAP_RANGE = 40; // metres of height that fit in one colour channel, from the sea floor up
 
 const vertexShader = /* glsl */`
   uniform float uTime;
@@ -28,13 +34,7 @@ const fragmentShader = /* glsl */`
   uniform float uSeaFloor;
   varying vec3 vWorld;
 
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float vnoise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-  }
-
+  ${VALUE_NOISE}
   // slope of the wave surface (sum of travelling waves)
   vec2 waveSlope(vec2 p, float t) {
     vec2 g = vec2(0.0);
@@ -60,7 +60,7 @@ const fragmentShader = /* glsl */`
     vec2 uv = p / uDepthExtent + 0.5;
     float ground = uSeaFloor;
     if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
-      ground = texture2D(uDepthTex, uv).r * 40.0 + uSeaFloor;
+      ground = texture2D(uDepthTex, uv).r * ${DEPTH_MAP_RANGE.toFixed(1)} + uSeaFloor;
     }
     float depth = max(${WATER_LEVEL.toFixed(1)} - ground, 0.0);
 
@@ -99,9 +99,9 @@ const fragmentShader = /* glsl */`
     col += uSunColor * spec;
 
     // foam where waves wash onto the beach
-    float wash = sin(uTime * 1.1 - depth * 3.0 + vnoise(p * 0.15) * 4.0) * 0.5 + 0.5;
+    float wash = sin(uTime * 1.1 - depth * 3.0 + valueNoise(p * 0.15) * 4.0) * 0.5 + 0.5;
     float foamBand = 1.0 - smoothstep(0.0, 0.25 + 0.45 * wash, depth);
-    float foamTex = smoothstep(0.35, 0.75, vnoise(p * 1.6 + uTime * 0.3) * 0.6 + vnoise(p * 4.0 - uTime * 0.2) * 0.4);
+    float foamTex = smoothstep(0.35, 0.75, valueNoise(p * 1.6 + uTime * 0.3) * 0.6 + valueNoise(p * 4.0 - uTime * 0.2) * 0.4);
     float foam = clamp(foamBand * (0.4 + 0.8 * foamTex), 0.0, 1.0) * step(0.001, depth);
     col = mix(col, vec3(0.95, 0.97, 0.97), foam * 0.85);
 
@@ -120,26 +120,55 @@ const fragmentShader = /* glsl */`
   }
 `;
 
-export function createWater(depth) {
+// Terrain height baked into a texture, so the shader knows how deep the water is.
+function createDepthMap() {
+  const size = DEPTH_MAP_PIXELS;
+  const toMetres = (pixel) => (pixel / (size - 1) - 0.5) * DEPTH_MAP_SIZE;
+  const data = new Uint8Array(size * size * 4);
+  for (let row = 0; row < size; row++) {
+    for (let column = 0; column < size; column++) {
+      const height = heightAt(toMetres(column), toMetres(row));
+      const value = clamp((height - SEA_FLOOR) / DEPTH_MAP_RANGE, 0, 1) * 255;
+      data.set([value, value, value, 255], (row * size + column) * 4);
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// the water mirrors the sky: `sunDir`, and the colours `horizon` and `top`
+export function createWater(scene, { sunDir, horizon, top }) {
   const uniforms = {
     uTime: { value: 0 },
-    uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+    uSunDir: { value: sunDir.clone() },
     uSunColor: { value: new THREE.Color(1, 0.95, 0.85) },
-    uSkyHorizon: { value: new THREE.Color('#bfdcef') },
-    uSkyTop: { value: new THREE.Color('#4f8fd0') },
-    uFogColor: { value: new THREE.Color('#bfdcef') },
-    uFogDensity: { value: 0.002 },
-    uDepthTex: { value: depth.texture },
-    uDepthExtent: { value: depth.extent },
+    uSkyHorizon: { value: horizon.clone() },
+    uSkyTop: { value: top.clone() },
+    uFogColor: { value: new THREE.Color() },
+    uFogDensity: { value: 0 },
+    uDepthTex: { value: createDepthMap() },
+    uDepthExtent: { value: DEPTH_MAP_SIZE },
     uSeaFloor: { value: SEA_FLOOR },
   };
-  const mat = new THREE.ShaderMaterial({
+  const material = new THREE.ShaderMaterial({
     uniforms, vertexShader, fragmentShader,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
-  const geo = new THREE.PlaneGeometry(6000, 6000, 200, 200).rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000, 200, 200).rotateX(-Math.PI / 2), material);
   mesh.position.y = WATER_LEVEL;
   mesh.renderOrder = 1;
-  return { mesh, uniforms };
+  scene.add(mesh);
+
+  return {
+    update(dt) {
+      uniforms.uTime.value += dt;
+      // our own shader does not get the scene's fog by itself
+      uniforms.uFogColor.value.copy(scene.fog.color);
+      uniforms.uFogDensity.value = scene.fog.density;
+    },
+  };
 }
