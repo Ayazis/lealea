@@ -20,3 +20,4 @@ A first-person survival game on an abandoned tropical island, built by a parent 
 
 - Three.js is vendored in `site/vendor/` and loaded through an import map in `site/index.html`, so it works offline and on GitHub Pages.
 - Hosting: `.github/workflows/deploy.yml` publishes `site/` from `main` to the `gh-pages` branch; `.github/workflows/pr-preview.yml` publishes each PR to `pr-preview/pr-<number>/`.
+- Code style: follow [CLEAN_CODE.md](CLEAN_CODE.md) (clean code and SOLID).
