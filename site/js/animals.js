@@ -13,8 +13,9 @@ import { populate } from './animals/zoo.js';
 
 const GONE_SECONDS = 25; // after catching one, until a new one shows up
 const REACH = 4; // metres from which you can befriend an animal
+const EARSHOT = 25; // metres
 
-export function createAnimals(scene, player, hud, trees) {
+export function createAnimals(scene, player, hud, sound, trees) {
   const group = new THREE.Group();
   scene.add(group);
   const labels = createLabels(group);
@@ -22,6 +23,7 @@ export function createAnimals(scene, player, hud, trees) {
   const list = [];
   let friendCount = 0;
   let nearest = null; // closest animal that can become a friend right now
+  let nextCall = 4; // seconds until some animal nearby makes a noise
 
   function add(type, model, home, { size = 1, ...options } = {}) {
     const animal = {
@@ -46,6 +48,8 @@ export function createAnimals(scene, player, hud, trees) {
     friendCount++;
     hud.showFriends(friendCount, befriendable.length);
     labels.say(animal, animal.hello, 4);
+    sound.play('friend');
+    sound.say(animal.voice);
     hearts.burst(animal.body.position);
     labels.addNameTag(animal);
     if (friendCount === befriendable.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
@@ -59,6 +63,17 @@ export function createAnimals(scene, player, hud, trees) {
       if (!animal.friend && closeness < closest) { closest = closeness; found = animal; }
     }
     return found;
+  }
+
+  // now and then one of the animals around you calls out
+  function chatter(dt, pos) {
+    nextCall -= dt;
+    if (nextCall > 0) return;
+    nextCall = rand(3, 8);
+    const distanceTo = (animal) => Math.hypot(pos.x - animal.x, pos.z - animal.z);
+    const near = list.filter((animal) => animal.voice && animal.gone <= 0 && distanceTo(animal) < EARSHOT);
+    const animal = near[Math.floor(rand(0, near.length))];
+    if (animal) sound.say(animal.voice, 1 - distanceTo(animal) / EARSHOT);
   }
 
   function comeBack(animal) {
@@ -92,6 +107,7 @@ export function createAnimals(scene, player, hud, trees) {
         behaviours[animal.type](animal, dt, playerPos, labels.say);
         labels.follow(animal, dt);
       }
+      chatter(dt, playerPos);
       hearts.update(dt);
       nearest = findNearest(playerPos);
       labels.showHint(nearest, hud.befriendHint, nearest && Math.hypot(playerPos.x - nearest.x, playerPos.z - nearest.z));

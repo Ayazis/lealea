@@ -15,6 +15,7 @@ import { createHud } from './hud.js';
 import { createAnimals } from './animals.js';
 import { createUnderwater } from './underwater.js';
 import { createHunting } from './hunting.js';
+import { createSound } from './sound.js';
 import { createStartScreen } from './start-screen.js';
 import { setupNameField } from './name.js';
 
@@ -31,7 +32,6 @@ function spawnOnBeach(player) {
 
 const { renderer, scene, camera } = createStage(document.body);
 const canvas = renderer.domElement;
-const hud = createHud(document.body);
 
 const sky = createSky(scene, renderer);
 const water = createWater(scene, sky);
@@ -42,14 +42,18 @@ const controls = createControls();
 const player = new Player(camera, controls, forest.trees);
 spawnOnBeach(player);
 
-const animals = createAnimals(scene, player, hud, forest.trees);
+const sound = createSound(player);
+const hud = createHud(document.body, () => sound.play('fanfare'));
+const animals = createAnimals(scene, player, hud, sound, forest.trees);
 const underwater = createUnderwater(scene, player.pos, sky.dome, hud);
-const hunting = createHunting(scene, camera, player, animals, hud, forest.trees);
+const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees);
 
 // ---- controls and start screen ---------------------------------------------
 
 const overlay = document.getElementById('overlay');
-const startScreen = createStartScreen(overlay, canvas, (playing) => (playing ? touch?.show() : touch?.hide()));
+const startScreen = createStartScreen(overlay, canvas, (playing) => {
+  if (playing) { sound.resume(); touch?.show(); } else { sound.pause(); touch?.hide(); }
+});
 setupNameField(document.getElementById('name'), overlay.querySelector('.hello'), startScreen.play);
 
 const actions = {
@@ -60,6 +64,7 @@ const actions = {
   befriend: animals.befriendNearest,
   toggleClimb: hunting.toggleClimb,
   pause: startScreen.pause,
+  toggleSound: () => hud.tell(sound.toggleMute() ? '🔇 Geluid uit' : '🔊 Geluid aan', 1.5),
 };
 setupKeyboardAndMouse(canvas, controls, actions);
 const touch = IS_TOUCH ? createTouchControls(document.getElementById('touch'), canvas, controls, actions) : null;
@@ -74,6 +79,7 @@ renderer.setAnimationLoop(() => {
   animals.update(dt, player.pos);
   hunting.update(dt);
   hud.update(dt);
+  sound.update(dt, camera);
   touch?.update({ canDive: player.swimming, canBefriend: Boolean(animals.nearest), canClimb: hunting.canClimb });
   sky.update(dt, camera);
   underwater.update(dt, camera, player.swimming);

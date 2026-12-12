@@ -9,7 +9,7 @@ const FISH_FILLS = 20;
 const COCONUT_FILLS = 12;
 const GOLDEN_COCONUT_WORTH = 3; // in normal coconuts
 
-export function createTummy(hud) {
+export function createTummy(hud, sound) {
   let tummy = 60, chickenLegs = 0, fishes = 0, coconuts = 0;
   let sinceHungry = 0;
 
@@ -26,7 +26,10 @@ export function createTummy(hud) {
 
   function getHungrier() {
     tummy = Math.max(0, tummy - 1);
-    if (tummy < GROWL_BELOW && tummy % 8 === 0) hud.tell('Grrr... je buik knort!');
+    if (tummy < GROWL_BELOW && tummy % 8 === 0) {
+      sound.play('growl');
+      hud.tell('Grrr... je buik knort!');
+    }
     show();
   }
 
@@ -43,7 +46,9 @@ export function createTummy(hud) {
       const { fills, cheer } = takeFood();
       tummy = Math.min(FULL, tummy + fills);
       // surprise: sometimes a very loud burp
-      hud.tell(Math.random() < 0.25 ? 'BUUURP! 😳 Oeps, pardon!' : cheer);
+      const burps = Math.random() < 0.25;
+      sound.play(burps ? 'burp' : 'eat');
+      hud.tell(burps ? 'BUUURP! 😳 Oeps, pardon!' : cheer);
       show();
     },
     update(dt) {
