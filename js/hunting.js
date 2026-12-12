@@ -15,11 +15,11 @@ const FISH_REACH = 3.5;
 const HIT_DISTANCE = 0.7;
 const CHICKEN_MIDDLE = new THREE.Vector3(0, 0.4, 0);
 
-export function createHunting(scene, camera, player, animals, hud, trees) {
+export function createHunting(scene, camera, player, animals, hud, sound, trees) {
   const hands = createHands(camera);
   const feathers = createFeathers(scene);
   const pebbles = createPebbles(scene, hitChicken);
-  const tummy = createTummy(hud);
+  const tummy = createTummy(hud, sound);
   const coconuts = createCoconuts(scene, trees, player.pos, pickCoconut);
   const climbing = createClimbing(player, trees, hud, coconuts.shake);
   let cooldown = 0;
@@ -40,11 +40,13 @@ export function createHunting(scene, camera, player, animals, hud, trees) {
   function catchFish(fish) {
     animals.take(fish);
     tummy.addFish();
+    sound.play('caught');
     hud.tell('🐟 Spetter! Je hebt een vis gevangen!');
   }
 
   function pickCoconut(golden) {
     tummy.addCoconut(golden);
+    sound.play('caught');
     hud.tell(golden ? '✨ Een GOUDEN kokosnoot! Die is drie keer zo lekker!' : '🥥 Je hebt een kokosnoot!');
   }
 
@@ -59,6 +61,7 @@ export function createHunting(scene, camera, player, animals, hud, trees) {
     feathers.poof(middleOf(chicken));
     animals.take(chicken);
     tummy.addChickenLeg();
+    sound.play('poof');
     hud.tell('POEF! 🍗 Een lekker kippenboutje!');
     return true;
   }
@@ -70,6 +73,7 @@ export function createHunting(scene, camera, player, animals, hud, trees) {
       cooldown = COOLDOWN;
       hands.grab();
       const fish = fishInReach();
+      sound.play(!fish && armed && !player.swimming ? 'sling' : 'grab');
       if (fish) catchFish(fish);
       else if (player.swimming) hud.tell('Zwem dichter naar een vis toe!', 1.5);
       else if (climbing.active) climbing.action();

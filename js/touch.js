@@ -31,7 +31,7 @@ function drag(el, { start, move, end }) {
   el.addEventListener('pointercancel', stop);
 }
 
-export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, pause }) {
+export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, pause, toggleSound }) {
   const find = (id) => root.querySelector(`#${id}`);
   const stick = find('stick');
   const knob = stick.firstElementChild;
@@ -73,6 +73,7 @@ export function createTouchControls(root, lookArea, controls, { look, useHands, 
   button('sling', toggleSling);
   button('befriend', befriend);
   button('pause', pause);
+  button('sound', toggleSound);
 
   return {
     show() { root.hidden = false; },

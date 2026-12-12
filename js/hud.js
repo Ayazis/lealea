@@ -9,7 +9,7 @@ const KEY = IS_TOUCH
   ? { befriend: 'Tik op 💛', up: '⤴️', down: '⤵️', eat: '' }
   : { befriend: 'Druk op E', up: 'Spatie', down: 'Shift', eat: '   (Q = eten)' };
 
-export function createHud(root) {
+export function createHud(root, onCelebrate) {
   const find = (id) => root.querySelector(`#${id}`);
   const friends = find('friends');
   const hint = find('hint');
@@ -30,6 +30,7 @@ export function createHud(root) {
     },
     // a big banner for something really special
     celebrate(text) {
+      onCelebrate();
       party.textContent = text;
       party.classList.add('show');
       clearTimeout(partyTimer);

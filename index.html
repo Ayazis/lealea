@@ -62,6 +62,7 @@
     #eat { --x: 16px; --y: 164px; }
     #sling { --x: 88px; --y: 164px; }
     #touch #pause { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
+    #touch #sound { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(64px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
     body.touch:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #message) { visibility: hidden; }
     body.touch #hint { bottom: auto; top: 30%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #message { bottom: auto; top: 40%; font-size: 1rem; max-width: 80vw; }
@@ -97,6 +98,7 @@
     <div id="eat" class="button">🍗</div>
     <div id="sling" class="button">🏹</div>
     <div id="pause" class="button">⏸️</div>
+    <div id="sound" class="button">🔊</div>
   </div>
   <div id="overlay">
     <h1>🏝️ EilandenWorld</h1>    
@@ -111,6 +113,7 @@
       <span>👆 tikken</span><span>katapult / vis vangen / in een palm klimmen en schudden</span>
       <span>🏹</span><span>katapult pakken / wegstoppen</span>
       <span>🍗</span><span>eten</span>
+      <span>🔊</span><span>geluid aan / uit</span>
     </div>
     <div class="keys keyboard-only">
       <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>lopen</span>
@@ -122,6 +125,7 @@
       <span>🖱️ klik</span><span>katapult / vis vangen / in een palm klimmen (kijk naar de stam) en schudden</span>
       <span><kbd>F</kbd></span><span>katapult pakken / wegstoppen</span>
       <span><kbd>Q</kbd></span><span>eten</span>
+      <span><kbd>M</kbd></span><span>geluid aan / uit</span>
       <span><kbd>Esc</kbd></span><span>pauze</span>
     </div>
     <div class="go">Klik om te beginnen</div>
