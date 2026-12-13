@@ -13,6 +13,10 @@ const LIFT = 0.07; // the water lies this far above the ground
 const REACH = 1.6; // how close you must be to drink
 const MIN_LENGTH = 12; // points; shorter streams are just puddles
 const THIRST_FILLS = 45;
+const SLIDE_SPEED = 5; // metres per second
+const SIT_DEPTH = 0.9; // you sit low, so your eyes are near the water
+const TURN_TO_FLOW = 2;
+const SLIDE_FUN = 1.5;
 
 const TURNS = [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9]; // radians the stream may bend at each step
 const LOOK_AHEAD = 1.5; // steps
@@ -110,34 +114,64 @@ export function createStreams(scene, player, hud, sound, needs) {
     streams.push(points);
   }
 
-  // how far you are from the nearest bit of water
-  function distanceToWater() {
-    let best = Infinity;
-    for (const points of streams) {
-      for (const point of points) {
-        const d = Math.hypot(point.x - player.pos.x, point.z - player.pos.z);
-        if (d < best && Math.abs(point.y - player.pos.y) < 1.5) best = d;
-      }
+  // the stream point closest to you: { path, index, distance }
+  function nearestPoint() {
+    let best = { distance: Infinity };
+    for (const path of streams) {
+      path.forEach((point, index) => {
+        const distance = Math.hypot(point.x - player.pos.x, point.z - player.pos.z);
+        if (distance < best.distance && Math.abs(point.y - player.pos.y) < 1.5) best = { path, index, distance };
+      });
     }
     return best;
   }
 
   let nearWater = false;
+  let slide = null; // { path, position } while you sit in the stream; position counts points along it
+
+  function startSliding({ path, index }) {
+    slide = { path, position: index };
+    needs.add('thirst', THIRST_FILLS); // sitting in the water you drink a little too
+    sound.play('splash');
+    hud.tell('🛝 Wheee! Je glijdt met het water mee! Druk op E om op te staan.', 4);
+  }
+
+  function stopSliding(message) {
+    const point = slide.path[Math.min(Math.floor(slide.position), slide.path.length - 1)];
+    player.pos.set(point.x, point.y, point.z);
+    slide = null;
+    sound.play('splash');
+    hud.tell(message, 3);
+  }
+
+  function glide(dt) {
+    slide.position += (SLIDE_SPEED / STEP) * dt;
+    const last = slide.path.length - 1;
+    if (slide.position >= last) { stopSliding('💦 Plons! Wat een leuke glijbaan!'); return; }
+    const a = slide.path[Math.floor(slide.position)], b = slide.path[Math.floor(slide.position) + 1];
+    const t = slide.position % 1;
+    const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, y = a.y + (b.y - a.y) * t;
+    player.holdAt(x, y - SIT_DEPTH, z);
+    // look downstream, but you may still look around a little
+    const downstream = Math.atan2(-(b.x - a.x), -(b.z - a.z));
+    const turn = Math.atan2(Math.sin(downstream - player.yaw), Math.cos(downstream - player.yaw));
+    player.yaw += turn * Math.min(1, TURN_TO_FLOW * dt);
+    needs.delight(SLIDE_FUN * dt);
+  }
+
   return {
     paths: streams,
     update(dt) {
       texture.offset.y -= dt * 0.6;
-      nearWater = !player.swimming && distanceToWater() < REACH;
+      if (slide) { glide(dt); return; }
+      nearWater = !player.swimming && nearestPoint().distance < REACH;
     },
-    // the action button
+    // the action button: sit down in the water and slide along
     source: {
-      prompt: () => (nearWater ? 'drinken uit het beekje 💧' : null),
+      prompt: () => (slide ? 'opstaan' : nearWater ? 'in het beekje gaan zitten en glijden 🛝' : null),
       act() {
-        if (needs.level('thirst') > 96) { hud.tell('Je dorst is helemaal weg!'); return; }
-        needs.add('thirst', THIRST_FILLS);
-        needs.delight(2);
-        sound.play('drink');
-        hud.tell('💧 Slurp! Wat een lekker koel water!');
+        if (slide) { stopSliding('Je staat weer op je voetjes!'); return; }
+        startSliding(nearestPoint());
       },
     },
   };
