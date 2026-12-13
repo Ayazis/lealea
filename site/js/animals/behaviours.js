@@ -65,7 +65,8 @@ function followPlayer(a, dt, p, minGround) {
   // everyone has their own spot around you, at a polite distance, so they don't pile up
   const spot = { x: p.x + Math.cos(a.slot) * FRIEND_DISTANCE, z: p.z + Math.sin(a.slot) * FRIEND_DISTANCE };
   const speed = distance > 8 ? a.speed * 2.2 : a.speed;
-  const moving = distanceTo(a, spot) > 1.2 && step(a, spot, speed, dt, minGround);
+  // a friend that is close enough stays put, so you can walk up to it for a cuddle
+  const moving = distance > FRIEND_DISTANCE + 2 && step(a, spot, speed, dt, minGround);
   if (!moving) lookAt(a, p);
   return moving;
 }
