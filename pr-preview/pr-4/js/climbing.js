@@ -18,7 +18,6 @@ const WOBBLE = 0.06;
 // palms: planted trees; only those with a `trunkAt` can be climbed
 export function createClimbing(player, trees, hud, shakeDown) {
   const palms = trees.filter((tree) => tree.trunkAt);
-  let hinted = null; // the palm we last told "klik om te klimmen" about
   let climb = null; // { palm, side, t, mode: 'up' | 'top' | 'shaking' | 'down', timer }
 
   const distanceTo = (palm) => Math.hypot(palm.x - player.pos.x, palm.z - player.pos.z);
@@ -69,11 +68,11 @@ export function createClimbing(player, trees, hud, shakeDown) {
   }
 
   function update(dt) {
-    if (!climb) { hintWhenClose(); return; }
+    if (!climb) return;
     climb.timer += dt;
     if (climb.mode === 'up') {
       move(dt);
-      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell('Je zit bovenin! Klik om te schudden!', 3); }
+      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell('Je zit bovenin! Druk op G om te schudden!', 3); }
     } else if (climb.mode === 'top' && climb.timer > WAIT_AT_TOP) {
       slideDown();
     } else if (climb.mode === 'shaking' && climb.timer > SHAKE_SECONDS) {
@@ -85,17 +84,10 @@ export function createClimbing(player, trees, hud, shakeDown) {
     hold();
   }
 
-  // once per palm, so it does not nag
-  function hintWhenClose() {
-    if (hinted && distanceTo(hinted) > REACH * 2) hinted = null;
-    if (hinted || player.swimming) return;
-    const palm = palms.find((candidate) => distanceTo(candidate) < REACH);
-    if (!palm) return;
-    hinted = palm;
-  }
-
   return {
     get active() { return climb !== null; },
+    get atTop() { return climb?.mode === 'top'; },
+    palmAhead: (look) => palmInReach(look) !== null,
     // climb the palm in front of you; returns false if there is none
     tryStart(look) {
       const palm = palmInReach(look);

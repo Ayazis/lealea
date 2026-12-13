@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { matte } from '../materials.js';
 
-const RIDGE_HEIGHT = 1.35;
-const LENGTH = 2.8;
-const HALF_WIDTH = 1.25;
+const RIDGE_HEIGHT = 2.5; // high enough to walk in
+const LENGTH = 3.6;
+const HALF_WIDTH = 1.9;
 
 function pole(from, to, radius, material) {
   const length = from.distanceTo(to);
@@ -41,8 +41,8 @@ export function createHutModel() {
   hut.add(pole(new THREE.Vector3(0.1, RIDGE_HEIGHT, 0), new THREE.Vector3(LENGTH, RIDGE_HEIGHT, 0), 0.05, wood));
   hut.add(pole(new THREE.Vector3(LENGTH, 0, 0), new THREE.Vector3(LENGTH, RIDGE_HEIGHT + 0.1, 0), 0.05, wood));
   hut.add(roofSide(1, wood, leaves), roofSide(-1, wood, leaves));
-  const bed = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8).scale(1.1, 0.12, 0.8), matte('#7fb85a'));
-  bed.position.set(1.3, 0.07, 0);
+  const bed = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8).scale(1.4, 0.12, 1.1), matte('#7fb85a'));
+  bed.position.set(1.8, 0.07, 0);
   bed.receiveShadow = true;
   hut.add(bed);
   return hut;

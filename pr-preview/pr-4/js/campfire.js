@@ -136,7 +136,7 @@ export function createCampfires(scene, player, inventory, tummy, hud, sound, nee
     },
     // the building button
     buildSource: {
-      prompt: () => (!nearestFire() && canBuild() ? `een kampvuur maken (${BUILD_COST} 🪵)` : null),
+      prompt: () => (!nearestFire() && canBuild() ? `hier een KAMPVUUR maken (${BUILD_COST} 🪵)` : null),
       act: build,
     },
     // a hut or a warm fire nearby makes sleeping better

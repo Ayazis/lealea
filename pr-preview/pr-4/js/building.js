@@ -7,7 +7,8 @@ import { heightAt } from './world.js';
 const HUT_COST = 8;
 const MAX_HUTS = 3;
 const TREE_REACH = 3.2; // metres from the trunk to start a hut
-const HUT_SHELTER = 2.4; // metres from the middle of the hut that count as inside
+const HUT_SHELTER = 3;
+const HUTS_APART = 15; // one hut per spot // metres from the middle of the hut that count as inside
 const MAX_CASTLES = 5;
 const CASTLE_SPACE = 3;
 const BEACH = [0.3, 1.4]; // metres above the sea where the sand is good for castles
@@ -20,7 +21,7 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
   function treeInReach() {
-    return trees.find((tree) => distance(tree, player.pos) < TREE_REACH + tree.radius && huts.every((hut) => distance(hut.tree, tree) > 1));
+    return trees.find((tree) => distance(tree, player.pos) < TREE_REACH + tree.radius && huts.every((hut) => distance(hut, player.pos) > HUTS_APART));
   }
 
   function buildHut() {
@@ -31,11 +32,11 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
     model.position.set(tree.x, heightAt(tree.x + Math.cos(facing) * 1.4, tree.z + Math.sin(facing) * 1.4) - 0.05, tree.z);
     model.rotation.y = -facing;
     scene.add(model);
-    huts.push({ tree, x: tree.x + Math.cos(facing) * 1.4, z: tree.z + Math.sin(facing) * 1.4 });
+    huts.push({ tree, x: tree.x + Math.cos(facing) * 1.8, z: tree.z + Math.sin(facing) * 1.8 });
     sound.play('build');
     sound.play('fanfare');
     needs.delight(30);
-    hud.tell('🛖 Je hutje is klaar! Wat gezellig!', 3.5);
+    hud.tell('🛖 Je hutje is klaar! Loop erin om te slapen (Z). Een kampvuur maak je buiten met 3 takken (B).', 6);
   }
 
   function buildSandcastle() {
@@ -59,7 +60,7 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
     // the action button: a hut needs sticks and a tree, a castle needs sand
     sources: [
       {
-        prompt: () => (inventory.sticks >= HUT_COST && huts.length < MAX_HUTS && !player.swimming && treeInReach() ? `een hutje bouwen (${HUT_COST} 🪵)` : null),
+        prompt: () => (inventory.sticks >= HUT_COST && huts.length < MAX_HUTS && !player.swimming && treeInReach() ? `hier een HUTJE bouwen (${HUT_COST} 🪵)` : null),
         act: buildHut,
       },
       {
