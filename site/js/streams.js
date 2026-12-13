@@ -131,9 +131,8 @@ export function createStreams(scene, player, hud, sound, needs) {
 
   function startSliding({ path, index }) {
     slide = { path, position: index };
-    needs.add('thirst', THIRST_FILLS); // sitting in the water you drink a little too
     sound.play('splash');
-    hud.tell('🛝 Wheee! Je glijdt met het water mee! Druk op E om op te staan.', 4);
+    hud.tell('🛝 Wheee! Je glijdt met het water mee! Druk op G om op te staan.', 4);
   }
 
   function stopSliding(message) {
@@ -166,8 +165,19 @@ export function createStreams(scene, player, hud, sound, needs) {
       if (slide) { glide(dt); return; }
       nearWater = !player.swimming && nearestPoint().distance < REACH;
     },
-    // the action button: sit down in the water and slide along
+    // the action button: drink
     source: {
+      prompt: () => (!slide && nearWater ? 'drinken uit het beekje 💧' : null),
+      act() {
+        if (needs.level('thirst') > 96) { hud.tell('Je dorst is helemaal weg!'); return; }
+        needs.add('thirst', THIRST_FILLS);
+        needs.delight(2);
+        sound.play('drink');
+        hud.tell('💧 Slurp! Wat een lekker koel water!');
+      },
+    },
+    // the play button: sit down in the water and slide along
+    playSource: {
       prompt: () => (slide ? 'opstaan' : nearWater ? 'in het beekje gaan zitten en glijden 🛝' : null),
       act() {
         if (slide) { stopSliding('Je staat weer op je voetjes!'); return; }

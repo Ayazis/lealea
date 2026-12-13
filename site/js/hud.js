@@ -6,8 +6,8 @@ const PARTY_MS = 7000;
 const HUNGRY_BELOW = 25;
 
 const KEY = IS_TOUCH
-  ? { interact: 'Tik op 💛', build: 'Tik op 🔨', up: '⤴️', down: '⤵️', eat: '' }
-  : { interact: 'Druk op E', build: 'Druk op B', up: 'Spatie', down: 'Shift', eat: '   (Q = eten)' };
+  ? { interact: 'Tik op 💛', build: 'Tik op 🔨', play: 'Tik op 🎮', up: '⤴️', down: '⤵️', eat: '' }
+  : { interact: 'Druk op E', build: 'Druk op B', play: 'Druk op G', up: 'Spatie', down: 'Shift', eat: '   (Q = eten)' };
 
 const NEEDS = [
   { key: 'sleep', label: '😴 Slaap', color: '#7b6fd6' },
@@ -49,7 +49,7 @@ export function createHud(root, onCelebrate) {
   const speech = find('speech');
   const dark = find('dark');
   const bars = Object.fromEntries(NEEDS.map((need) => [need.key, createBar(find('needs'), need)]));
-  let buildText = null;
+  const secondary = { build: null, play: null }; // the second kind of hint: building, or playing
   let hasDived = false; // the dive tip is only for the first time
   let messageTime = 0;
   let speechTime = 0;
@@ -58,8 +58,9 @@ export function createHud(root, onCelebrate) {
 
   // only one hint at a time: the action hint wins, and no hint while a message is up
   function applyBuildHint() {
-    const show = buildText && hint.hidden && message.hidden;
-    buildHint.textContent = show ? `${KEY.build}: ${buildText}` : '';
+    const kind = ['play', 'build'].find((name) => secondary[name]);
+    const show = kind && hint.hidden && message.hidden;
+    buildHint.textContent = show ? `${KEY[kind]}: ${secondary[kind]}` : '';
     buildHint.hidden = !show;
   }
 
@@ -103,7 +104,11 @@ export function createHud(root, onCelebrate) {
     },
     // what the building button would build right now, if anything
     showBuildHint(text) {
-      buildText = text;
+      secondary.build = text;
+      applyBuildHint();
+    },
+    showPlayHint(text) {
+      secondary.play = text;
       applyBuildHint();
     },
     // how full each meter is (0..100): sleep, fun and thirst

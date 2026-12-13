@@ -94,14 +94,21 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
       sound.play(!fish && armed && !player.swimming ? 'sling' : 'grab');
       if (fish) catchFish(fish);
       else if (player.swimming) hud.tell('Zwem dichter naar een vis toe!', 1.5);
-      else if (climbing.active) climbing.action();
-      else if (!climbing.tryStart(lookDirection()) && armed) pebbles.shoot(camera.position, aimedDirection());
+      else if (armed && !climbing.active) pebbles.shoot(camera.position, aimedDirection());
     },
     toggleSling() {
       armed = !armed;
       hud.tell(armed ? 'Katapult gepakt!' : 'Katapult weggestopt. Kijk, je handen! 👐', 1.8);
     },
     eat: tummy.eat,
+    // the play button (G): climb a palm you look at, and shake it at the top
+    climbSource: {
+      prompt() {
+        if (climbing.active) return climbing.atTop ? 'de palm schudden 🥥' : null;
+        return !player.swimming && !player.flying && climbing.palmAhead(lookDirection()) ? 'in de palm klimmen 🌴' : null;
+      },
+      act() { if (climbing.active) climbing.action(); else climbing.tryStart(lookDirection()); },
+    },
     tummy,
     update(dt) {
       cooldown -= dt;

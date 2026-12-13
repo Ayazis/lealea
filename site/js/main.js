@@ -132,6 +132,9 @@ interactions.add(campfires.source);
 interactions.add(streams.source);
 interactions.add(petting.source);
 interactions.add(sleep.source);
+const plays = createInteractions(hud.showPlayHint, { delay: 0.4 });
+plays.add(hunting.climbSource);
+plays.add(streams.playSource);
 const builds = createInteractions(hud.showBuildHint, { hintSeconds: 6, delay: 1.5, calm: () => player.speed < 0.5 });
 for (const source of [...building.sources, campfires.buildSource]) {
   builds.add({ prompt: () => guide.has('build') && source.prompt(), act: source.act });
@@ -151,6 +154,7 @@ const actions = {
   eat: hunting.eat,
   toggleSling: hunting.toggleSling,
   befriend: interactions.act,
+  play: plays.act,
   build: () => (guide.has('build') ? builds.act() : hud.tell(LOCKED_TEXT.build, 3)),
   toggleFly: () => (guide.has('fly') ? flight.toggle() : hud.tell(LOCKED_TEXT.fly, 3)),
   toggleMap,
@@ -192,9 +196,10 @@ renderer.setAnimationLoop(() => {
   autoBefriend(dt);
   interactions.update(dt);
   builds.update(dt);
+  plays.update(dt);
   hud.update(dt);
   sound.update(dt, camera);
-  touch?.update({ canDive: player.swimming || player.flying, canBefriend: interactions.available, canBuild: builds.available, hasMap: inventory.hasMap, canSleep: sleep.canSleep() });
+  touch?.update({ canDive: player.swimming || player.flying, canBefriend: interactions.available, canBuild: builds.available, canPlay: plays.available, hasMap: inventory.hasMap, canSleep: sleep.canSleep() });
   sky.update(dt, camera);
   underwater.update(dt, camera, player.swimming);
   water.update(dt); // after underwater, which decides the fog

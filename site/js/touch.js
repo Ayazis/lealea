@@ -31,13 +31,14 @@ function drag(el, { start, move, end }) {
   el.addEventListener('pointercancel', stop);
 }
 
-export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, build, toggleFly, toggleMap, sleep, pause, toggleSound }) {
+export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, build, play, toggleFly, toggleMap, sleep, pause, toggleSound }) {
   const find = (id) => root.querySelector(`#${id}`);
   const stick = find('stick');
   const knob = stick.firstElementChild;
   const diveButton = find('dive-button');
   const befriendButton = find('befriend');
   const buildButton = find('build');
+  const playButton = find('play');
   const mapButton = find('map-button');
   const sleepButton = find('sleep-button');
 
@@ -76,6 +77,7 @@ export function createTouchControls(root, lookArea, controls, { look, useHands, 
   button('sling', toggleSling);
   button('befriend', befriend);
   button('build', build);
+  button('play', play);
   button('fly', toggleFly);
   button('sleep-button', sleep);
   button('map-button', toggleMap);
@@ -90,10 +92,11 @@ export function createTouchControls(root, lookArea, controls, { look, useHands, 
       controls.letGoAll();
     },
     // only show the buttons that do something right now
-    update({ canDive, canBefriend, canBuild, hasMap, canSleep }) {
+    update({ canDive, canBefriend, canBuild, canPlay, hasMap, canSleep }) {
       diveButton.hidden = !canDive;
       befriendButton.hidden = !canBefriend;
       buildButton.hidden = !canBuild;
+      playButton.hidden = !canPlay;
       mapButton.hidden = !hasMap;
       sleepButton.hidden = !canSleep;
     },
