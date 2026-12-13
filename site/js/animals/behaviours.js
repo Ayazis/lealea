@@ -54,16 +54,18 @@ function swingLegs(a, moving, dt) {
 
 // ---- walker ----------------------------------------------------------------
 
+const FRIEND_DISTANCE = 6; // metres a friend keeps from you
+
 function followPlayer(a, dt, p, minGround) {
   const distance = distanceTo(a, p);
   if (distance > 30) { // lost you: hop over to just behind you
     const x = p.x + rand(-4, 4), z = p.z + rand(-4, 4);
     if (heightAt(x, z) > minGround) { a.x = x; a.z = z; }
   }
-  // everyone has their own spot around you, so they don't pile up
-  const spot = { x: p.x + Math.cos(a.slot) * 2.8, z: p.z + Math.sin(a.slot) * 2.8 };
+  // everyone has their own spot around you, at a polite distance, so they don't pile up
+  const spot = { x: p.x + Math.cos(a.slot) * FRIEND_DISTANCE, z: p.z + Math.sin(a.slot) * FRIEND_DISTANCE };
   const speed = distance > 8 ? a.speed * 2.2 : a.speed;
-  const moving = distanceTo(a, spot) > 0.6 && step(a, spot, speed, dt, minGround);
+  const moving = distanceTo(a, spot) > 1.2 && step(a, spot, speed, dt, minGround);
   if (!moving) lookAt(a, p);
   return moving;
 }
@@ -89,7 +91,7 @@ function walker(a, dt, p) {
 // a spot on the circle it flies: around home, or close around a friend
 function flyerGoal(a, p) {
   const centre = a.friend ? p : a.home;
-  const radius = a.friend ? Math.min(a.radius, 2.4) : a.radius;
+  const radius = a.friend ? Math.min(a.radius, FRIEND_DISTANCE - 1.5) : a.radius;
   const height = a.friend ? 1.7 : a.height;
   const angle = a.time * a.pace;
   return new THREE.Vector3(
