@@ -106,7 +106,7 @@ function comfortAt(pos) {
 const sleep = createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach: () => spawnOnBeach(player) });
 
 // the action button (E) and the building button (B)
-const interactions = createInteractions(hud.showHint);
+const interactions = createInteractions(hud.showHint, { delay: 0.4 });
 interactions.add({ prompt: () => animals.nearest && `word vriendjes met ${animals.nearest.name}`, act: animals.befriendNearest });
 interactions.add(dolphinRide.source);
 interactions.add(rainbow.source);
@@ -116,7 +116,7 @@ interactions.add(campfires.source);
 interactions.add(streams.source);
 interactions.add(petting.source);
 interactions.add(sleep.source);
-const builds = createInteractions(hud.showBuildHint, 6);
+const builds = createInteractions(hud.showBuildHint, { hintSeconds: 6, delay: 1.5, calm: () => player.speed < 0.5 });
 for (const source of [...building.sources, campfires.buildSource]) builds.add(source);
 
 // ---- controls and start screen ---------------------------------------------
@@ -136,7 +136,7 @@ const actions = {
   build: builds.act,
   toggleFly: flight.toggle,
   toggleMap,
-  sleep: () => (sleep.source.prompt() ? sleep.source.act() : hud.tell('Je bent nog niet moe! Eerst even spelen. 😊')),
+  sleep: () => (sleep.canSleep() ? sleep.source.act() : hud.tell('Je bent nog niet moe! Eerst even spelen. 😊')),
   pause: startScreen.pause,
   toggleSound: () => hud.tell(sound.toggleMute() ? '🔇 Geluid uit' : '🔊 Geluid aan', 1.5),
 };
@@ -174,7 +174,7 @@ renderer.setAnimationLoop(() => {
   builds.update(dt);
   hud.update(dt);
   sound.update(dt, camera);
-  touch?.update({ canDive: player.swimming || player.flying, canBefriend: interactions.available, canBuild: builds.available, hasMap: inventory.hasMap, canSleep: sleep.source.prompt() !== null });
+  touch?.update({ canDive: player.swimming || player.flying, canBefriend: interactions.available, canBuild: builds.available, hasMap: inventory.hasMap, canSleep: sleep.canSleep() });
   sky.update(dt, camera);
   underwater.update(dt, camera, player.swimming);
   water.update(dt); // after underwater, which decides the fog

@@ -5,7 +5,8 @@
 // A source is { prompt(): text or null, act() }.
 
 // `hintSeconds`: how long a hint stays on screen (Infinity = as long as it applies)
-export function createInteractions(showHint, hintSeconds = Infinity) {
+// `delay`: seconds something must be possible before its hint shows; `calm()`: the hint waits until it is true (e.g. you stand still)
+export function createInteractions(showHint, { hintSeconds = Infinity, delay = 0.5, calm = () => true } = {}) {
   const sources = [];
   let current = null;
   let shownText = null;
@@ -18,9 +19,11 @@ export function createInteractions(showHint, hintSeconds = Infinity) {
       let text = null;
       current = sources.find((source) => (text = source.prompt())) ?? null;
       if (!current) text = null;
-      shownFor = text === shownText ? shownFor + dt : 0;
+      if (text !== shownText) shownFor = 0;
+      else if (calm()) shownFor += dt;
       shownText = text;
-      showHint(shownFor < hintSeconds ? text : null);
+      const wanted = text && calm() && shownFor >= delay && shownFor < delay + hintSeconds;
+      showHint(wanted ? text : null);
     },
   };
 }

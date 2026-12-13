@@ -6,7 +6,8 @@ const FADE_SECONDS = 0.8;
 const SLEEP_SECONDS = 5;
 const NAP = 0.1; // share of a day you skip when sleeping in daylight
 const REST_PER_DAY = 250; // sleep points you get back per whole day that passes
-const NOT_TIRED = 70;
+const NOT_TIRED = 40; // below this the sleep hint shows (the Z key works whenever it is dark or you are tired)
+const CAN_SLEEP = 70;
 const FAINT_WATER = 60;
 const FAINT_RESTS = { tired: 55, thirsty: 40 };
 const FAINT_STORY = {
@@ -74,10 +75,12 @@ export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToB
   return {
     get asleep() { return session !== null; },
     // the action button
+    // sleeping is possible when you are tired or it is dark
+    canSleep: () => (needs.level('sleep') < CAN_SLEEP || cycle.isNight) && !player.swimming,
     source: {
       prompt() {
         const sleepy = needs.level('sleep') < NOT_TIRED;
-        return (sleepy || cycle.isNight) && !player.swimming ? 'slapen 😴' : null;
+        return sleepy && !player.swimming ? 'slapen 😴' : null;
       },
       act() {
         const comfort = comfortAt(player.pos);
