@@ -37,6 +37,7 @@ import { createTreasureChest, findTreasureSpot } from './surprises/treasure-ches
 import { createMapScreen } from './surprises/map-screen.js';
 import { createCave } from './surprises/cave.js';
 import { createArrival } from './arrival.js';
+import { createGuide, LOCKED_TEXT } from './guide.js';
 import { createFlight } from './flight.js';
 import { createDolphinRide } from './surprises/dolphin-ride.js';
 
@@ -92,6 +93,11 @@ const mapScreen = createMapScreen(document.getElementById('map'), player, () => 
 ]);
 
 const arrival = createArrival(player, hud, sound, needs);
+const guide = createGuide(hud, () => ({
+  hunger: hunting.tummy.level, thirst: needs.level('thirst'), fun: needs.level('fun'), sleep: needs.level('sleep'),
+  night: cycle.isNight, sticks: inventory.sticks, fires: campfires.count, raw: hunting.tummy.hasRaw,
+  friends: animals.friendCount, hasMap: inventory.hasMap,
+}));
 const flight = createFlight({ player, camera, controls, hud, sound, needs, busy: () => dolphinRide.riding || sleep.asleep || player.held });
 
 function toggleMap() {
@@ -117,7 +123,9 @@ interactions.add(streams.source);
 interactions.add(petting.source);
 interactions.add(sleep.source);
 const builds = createInteractions(hud.showBuildHint, { hintSeconds: 6, delay: 1.5, calm: () => player.speed < 0.5 });
-for (const source of [...building.sources, campfires.buildSource]) builds.add(source);
+for (const source of [...building.sources, campfires.buildSource]) {
+  builds.add({ prompt: () => guide.has('build') && source.prompt(), act: source.act });
+}
 
 // ---- controls and start screen ---------------------------------------------
 
@@ -133,8 +141,8 @@ const actions = {
   eat: hunting.eat,
   toggleSling: hunting.toggleSling,
   befriend: interactions.act,
-  build: builds.act,
-  toggleFly: flight.toggle,
+  build: () => (guide.has('build') ? builds.act() : hud.tell(LOCKED_TEXT.build, 3)),
+  toggleFly: () => (guide.has('fly') ? flight.toggle() : hud.tell(LOCKED_TEXT.fly, 3)),
   toggleMap,
   sleep: () => (sleep.canSleep() ? sleep.source.act() : hud.tell('Je bent nog niet moe! Eerst even spelen. 😊')),
   pause: startScreen.pause,
@@ -167,6 +175,7 @@ renderer.setAnimationLoop(() => {
   cave.update(dt);
   mapScreen.update(dt);
   flight.update(dt);
+  guide.update(dt, { busy: () => sleep.asleep || dolphinRide.riding });
   arrival.update();
   if (!sleep.asleep) needs.update(dt, { night: cycle.isNight, swimming: player.swimming });
   sleep.update(dt);
@@ -182,4 +191,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // handy for debugging in the console
-window.game = { streams, actions, weather, rainbow, bottle, chest, cave, dolphinRide, hud, interactions, sound, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };
+window.game = { guide, streams, actions, weather, rainbow, bottle, chest, cave, dolphinRide, hud, interactions, sound, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };

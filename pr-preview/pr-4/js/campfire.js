@@ -129,6 +129,7 @@ export function createCampfires(scene, player, inventory, tummy, hud, sound, nee
 
   let nextCrackle = 0;
   return {
+    get count() { return fires.length; },
     source: {
       prompt: () => choice()?.text ?? null,
       act() { const picked = choice(); picked?.act(picked.fire); },
