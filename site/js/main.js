@@ -37,6 +37,7 @@ import { createTreasureChest, findTreasureSpot } from './surprises/treasure-ches
 import { createMapScreen } from './surprises/map-screen.js';
 import { createCave } from './surprises/cave.js';
 import { createArrival } from './arrival.js';
+import { createBuildMenu } from './build-menu.js';
 import { createGuide, LOCKED_TEXT } from './guide.js';
 import { createFlight } from './flight.js';
 import { createDolphinRide } from './surprises/dolphin-ride.js';
@@ -136,9 +137,14 @@ const plays = createInteractions(hud.showPlayHint, { delay: 0.4 });
 plays.add(hunting.climbSource);
 plays.add(streams.playSource);
 const builds = createInteractions(hud.showBuildHint, { hintSeconds: 6, delay: 1.5, calm: () => player.speed < 0.5 });
-for (const source of [...building.sources, campfires.buildSource]) {
-  builds.add({ prompt: () => guide.has('build') && source.prompt(), act: source.act });
-}
+const [hutSource, castleSource] = building.sources;
+const buildMenu = createBuildMenu(document.getElementById('build-menu'), [
+  { label: '🛖 Hutje', cost: '8 🪵', missing: 'Je hebt 8 takken nodig en een boom vlakbij.', can: () => Boolean(hutSource.prompt()), build: hutSource.act },
+  { label: '🏰 Zandkasteel', cost: 'gratis', missing: 'Ga op het strand (het zand) staan.', can: () => Boolean(castleSource.prompt()), build: castleSource.act },
+  { label: '🔥 Kampvuur', cost: '3 🪵', missing: 'Je hebt 3 takken nodig en droog land, niet te dicht bij een ander vuur.', can: () => Boolean(campfires.buildSource.prompt()), build: campfires.buildSource.act },
+], hud);
+// the hint only says that you can build; the menu says what
+builds.add({ prompt: () => guide.has('build') && buildMenu.options.some((option) => option.can()) && 'bouwen 🔨', act: buildMenu.toggle });
 
 // ---- controls and start screen ---------------------------------------------
 
@@ -155,7 +161,8 @@ const actions = {
   toggleSling: hunting.toggleSling,
   befriend: interactions.act,
   play: plays.act,
-  build: () => (guide.has('build') ? builds.act() : hud.tell(LOCKED_TEXT.build, 3)),
+  build: () => (guide.has('build') ? buildMenu.toggle() : hud.tell(LOCKED_TEXT.build, 3)),
+  choose: (number) => buildMenu.choose(number - 1),
   toggleFly: () => (guide.has('fly') ? flight.toggle() : hud.tell(LOCKED_TEXT.fly, 3)),
   toggleMap,
   sleep: () => (sleep.canSleep() ? sleep.source.act() : hud.tell('Je bent nog niet moe! Eerst even spelen. 😊')),
@@ -196,6 +203,7 @@ renderer.setAnimationLoop(() => {
   autoBefriend(dt);
   interactions.update(dt);
   builds.update(dt);
+  buildMenu.update();
   plays.update(dt);
   hud.update(dt);
   sound.update(dt, camera);

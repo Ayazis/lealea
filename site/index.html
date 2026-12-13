@@ -49,6 +49,11 @@
     #map[hidden] { display: none; }
     #map canvas { display: block; width: min(240px, 38vw); height: min(240px, 38vw); border-radius: 8px; margin-top: 4px; }
     body.touch #map { top: calc(120px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
+    #build-menu { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); background: rgba(255,244,214,.97); color: #5a3a14; border-radius: 22px; padding: 14px 18px; box-shadow: 0 8px 28px rgba(0,0,0,.4); z-index: 3; font-size: 1.2rem; }
+    #build-menu[hidden] { display: none; }
+    #build-menu b { display: block; margin-bottom: 8px; }
+    #build-menu .choice { padding: .5em .8em; margin: 4px 0; border-radius: 14px; background: #fff; font-weight: 700; cursor: pointer; }
+    #build-menu .choice.off { opacity: .5; font-weight: 400; }
     #wood { margin-top: .2em; }
     #speech { left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 1.5rem; width: max-content; max-width: 80vw; text-align: center; white-space: pre-line; border-radius: 28px; line-height: 1.35; }
     #speech[hidden] { display: none; }
@@ -111,6 +116,7 @@
   <div id="hint" hidden></div>
   <div id="build-hint" hidden></div>
   <div id="speech" hidden></div>
+  <div id="build-menu" hidden></div>
   <div id="map" hidden><b>🗺️ Schatkaart</b><canvas></canvas></div>
   <div id="dark"></div>
   <div id="party"></div>
