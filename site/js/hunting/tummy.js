@@ -7,20 +7,26 @@ const GROWL_BELOW = 25;
 const CHICKEN_LEG_FILLS = 30;
 const FISH_FILLS = 20;
 const COCONUT_FILLS = 12;
+const ROASTED_LEG_FILLS = 50;
+const ROASTED_FISH_FILLS = 35;
+const COCONUT_WATER = 25; // the coconut milk is good against thirst too
 const GOLDEN_COCONUT_WORTH = 3; // in normal coconuts
 
-export function createTummy(hud, sound) {
-  let tummy = 60, chickenLegs = 0, fishes = 0, coconuts = 0;
+export function createTummy(hud, sound, needs) {
+  let tummy = 60, chickenLegs = 0, fishes = 0, coconuts = 0, roastedLegs = 0, roastedFishes = 0;
   let sinceHungry = 0;
 
-  const show = () => hud.showFood({ tummy, chickenLegs, fishes, coconuts });
+  const show = () => hud.showFood({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes });
   show();
 
   // the filling food goes first; returns how much it fills and what to say
   function takeFood() {
+    if (roastedLegs) { roastedLegs--; return { fills: ROASTED_LEG_FILLS, cheer: 'Mmm, een heerlijk gebraden kippenboutje! 😋' }; }
+    if (roastedFishes) { roastedFishes--; return { fills: ROASTED_FISH_FILLS, cheer: 'Mmm, heerlijke gegrilde vis! 😋' }; }
     if (chickenLegs) { chickenLegs--; return { fills: CHICKEN_LEG_FILLS, cheer: 'Mmm, smullen! 😋' }; }
     if (fishes) { fishes--; return { fills: FISH_FILLS, cheer: 'Mmm, smullen! 😋' }; }
     coconuts--;
+    needs.add('thirst', COCONUT_WATER);
     return { fills: COCONUT_FILLS, cheer: 'Slurp! Lekker kokoswater! 🥥' };
   }
 
@@ -36,9 +42,21 @@ export function createTummy(hud, sound) {
   return {
     addChickenLeg() { chickenLegs++; show(); },
     addFish() { fishes++; show(); },
+    // raw food that can go on the fire: a drumstick first, then a fish; null if there is none
+    takeRaw() {
+      const kind = chickenLegs ? 'leg' : fishes ? 'fish' : null;
+      if (kind === 'leg') chickenLegs--; else if (kind === 'fish') fishes--;
+      show();
+      return kind;
+    },
+    addRoasted(kind) {
+      if (kind === 'leg') roastedLegs++; else roastedFishes++;
+      show();
+    },
+    get hasRaw() { return chickenLegs + fishes > 0; },
     addCoconut(golden) { coconuts += golden ? GOLDEN_COCONUT_WORTH : 1; show(); },
     eat() {
-      if (!chickenLegs && !fishes && !coconuts) {
+      if (!chickenLegs && !fishes && !coconuts && !roastedLegs && !roastedFishes) {
         hud.tell('Je hebt nog niks te eten. Zoek een kip, een vis of een kokosnoot!');
         return;
       }

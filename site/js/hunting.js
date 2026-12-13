@@ -15,11 +15,11 @@ const FISH_REACH = 3.5;
 const HIT_DISTANCE = 0.7;
 const CHICKEN_MIDDLE = new THREE.Vector3(0, 0.4, 0);
 
-export function createHunting(scene, camera, player, animals, hud, sound, trees) {
+export function createHunting(scene, camera, player, animals, hud, sound, trees, needs) {
   const hands = createHands(camera);
   const feathers = createFeathers(scene);
   const pebbles = createPebbles(scene, hitChicken);
-  const tummy = createTummy(hud, sound);
+  const tummy = createTummy(hud, sound, needs);
   const coconuts = createCoconuts(scene, trees, player.pos, pickCoconut);
   const climbing = createClimbing(player, trees, hud, coconuts.shake);
   let cooldown = 0;
@@ -84,6 +84,7 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees)
       hud.tell(armed ? 'Katapult gepakt!' : 'Katapult weggestopt. Kijk, je handen! 👐', 1.8);
     },
     eat: tummy.eat,
+    tummy,
     update(dt) {
       cooldown -= dt;
       tummy.update(dt);

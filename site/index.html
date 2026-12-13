@@ -32,13 +32,23 @@
     #overlay kbd { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: .1em .5em; font-family: inherit; }
     #overlay .go { font-size: 1.4rem; padding: .6em 1.4em; border-radius: 999px; background: #ffb347; color: #3a2000; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
     #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.8); box-shadow: 0 0 3px rgba(0,0,0,.6); pointer-events: none; }
-    #friends, #hint, #party, #dive, #food, #message { position: fixed; pointer-events: none; color: #1d5a72; background: rgba(255,255,255,.93); font-weight: 700; border-radius: 999px; padding: .5em 1.1em; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+    #friends, #hint, #build-hint, #party, #dive, #food, #message, #speech { position: fixed; pointer-events: none; color: #1d5a72; background: rgba(255,255,255,.93); font-weight: 700; border-radius: 999px; padding: .5em 1.1em; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
     #friends { left: 16px; top: 16px; font-size: 1.2rem; }
+    #build-hint { left: 50%; bottom: 6%; transform: translateX(-50%); font-size: 1.15rem; white-space: nowrap; background: rgba(255,244,214,.93); }
+    #build-hint[hidden] { display: none; }
     #hint { left: 50%; bottom: 12%; transform: translateX(-50%); font-size: 1.3rem; white-space: nowrap; }
     #party { left: 50%; top: 22%; transform: translateX(-50%); font-size: 1.6rem; text-align: center; display: none; width: max-content; max-width: 90vw; }
     #dive { right: 16px; top: 16px; }
     #dive[hidden] { display: none; }
     #food { left: 16px; top: 72px; border-radius: 18px; white-space: pre; }
+    #needs { margin-top: .3em; font-size: .85em; }
+    .need { display: flex; align-items: center; justify-content: space-between; gap: .6em; }
+    .need .track { width: 7em; height: .55em; background: #dde6ea; border-radius: 99px; overflow: hidden; }
+    .need .track div { height: 100%; }
+    #wood { margin-top: .2em; }
+    #speech { left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 1.5rem; width: max-content; max-width: 80vw; text-align: center; white-space: pre-line; border-radius: 28px; line-height: 1.35; }
+    #speech[hidden] { display: none; }
+    #dark { position: fixed; inset: 0; background: #050a1c; opacity: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; color: #cfd8ff; font-size: 2.4rem; font-weight: 700; transition: opacity .6s; z-index: 5; }
     #tummy { width: 11em; height: .7em; margin: .3em 0 .4em; background: #dde6ea; border-radius: 99px; overflow: hidden; }
     #tummy-fill { height: 100%; }
     #message { left: 50%; bottom: 21%; transform: translateX(-50%); font-size: 1.3rem; width: max-content; max-width: 90vw; text-align: center; }
@@ -61,9 +71,13 @@
     #befriend { --x: 88px; --y: 92px; }
     #eat { --x: 16px; --y: 164px; }
     #sling { --x: 88px; --y: 164px; }
+    #build { --x: 16px; --y: 92px; }
+    #fly { --x: 16px; --y: 236px; }
+    #map-button { --x: 88px; --y: 236px; }
     #touch #pause { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
     #touch #sound { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(64px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
-    body.touch:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #message) { visibility: hidden; }
+    body.touch:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #build-hint, #message) { visibility: hidden; }
+    body.touch #build-hint { bottom: auto; top: 36%; font-size: .95rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #hint { bottom: auto; top: 30%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #message { bottom: auto; top: 40%; font-size: 1rem; max-width: 80vw; }
     body.touch #friends { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); font-size: .9rem; }
@@ -85,16 +99,22 @@
 <body>
   <div id="crosshair"></div>
   <div id="friends"></div>
-  <div id="food">Buik<div id="tummy"><div id="tummy-fill"></div></div><div id="bag"></div></div>
+  <div id="food">Buik<div id="tummy"><div id="tummy-fill"></div></div><div id="bag"></div><div id="wood"></div><div id="needs"></div></div>
   <div id="message" hidden></div>
   <div id="dive" hidden></div>
   <div id="hint" hidden></div>
+  <div id="build-hint" hidden></div>
+  <div id="speech" hidden></div>
+  <div id="dark"></div>
   <div id="party"></div>
   <div id="touch" hidden>
     <div id="stick"><span></span></div>
     <div id="jump" class="button">⤴️</div>
     <div id="dive-button" class="button" hidden>⤵️</div>
     <div id="befriend" class="button" hidden>💛</div>
+    <div id="build" class="button" hidden>🔨</div>
+    <div id="fly" class="button">🪽</div>
+    <div id="map-button" class="button" hidden>🗺️</div>
     <div id="eat" class="button">🍗</div>
     <div id="sling" class="button">🏹</div>
     <div id="pause" class="button">⏸️</div>

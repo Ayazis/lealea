@@ -25,6 +25,7 @@ const fragmentShader = /* glsl */`
   uniform float uTime;
   uniform vec3 uSunDir;
   uniform vec3 uSunColor;
+  uniform float uDaylight;
   uniform vec3 uSkyHorizon;
   uniform vec3 uSkyTop;
   uniform vec3 uFogColor;
@@ -89,14 +90,14 @@ const fragmentShader = /* glsl */`
     vec3 body = mix(shallow, mid, smoothstep(0.3, 3.5, depth));
     body = mix(body, deep, smoothstep(3.5, 13.0, depth));
     // sunlit water is brighter
-    body *= 0.55 + 0.45 * max(uSunDir.y, 0.0) + 0.15 * max(dot(N, uSunDir), 0.0);
+    body *= mix(0.1, 0.55 + 0.45 * max(uSunDir.y, 0.0) + 0.15 * max(dot(N, uSunDir), 0.0), uDaylight);
 
     vec3 col = mix(body, refl, fres * 0.85);
 
     // sun glitter
     float spec = pow(max(dot(reflect(-uSunDir, N), V), 0.0), 400.0) * 6.0
                + pow(max(dot(reflect(-uSunDir, N), V), 0.0), 40.0) * 0.12;
-    col += uSunColor * spec;
+    col += uSunColor * spec * uDaylight;
 
     // foam where waves wash onto the beach
     float wash = sin(uTime * 1.1 - depth * 3.0 + valueNoise(p * 0.15) * 4.0) * 0.5 + 0.5;
@@ -140,14 +141,15 @@ function createDepthMap() {
   return texture;
 }
 
-// the water mirrors the sky: `sunDir`, and the colours `horizon` and `top`
-export function createWater(scene, { sunDir, horizon, top }) {
+// the water mirrors the sky: its `sunDir` and the colours `horizon` and `top`, which change all day
+export function createWater(scene, sky) {
   const uniforms = {
     uTime: { value: 0 },
-    uSunDir: { value: sunDir.clone() },
+    uSunDir: { value: sky.sunDir },
     uSunColor: { value: new THREE.Color(1, 0.95, 0.85) },
-    uSkyHorizon: { value: horizon.clone() },
-    uSkyTop: { value: top.clone() },
+    uDaylight: { value: 1 },
+    uSkyHorizon: { value: sky.horizon },
+    uSkyTop: { value: sky.top },
     uFogColor: { value: new THREE.Color() },
     uFogDensity: { value: 0 },
     uDepthTex: { value: createDepthMap() },
@@ -166,6 +168,7 @@ export function createWater(scene, { sunDir, horizon, top }) {
   return {
     update(dt) {
       uniforms.uTime.value += dt;
+      uniforms.uDaylight.value = sky.daylight;
       // our own shader does not get the scene's fog by itself
       uniforms.uFogColor.value.copy(scene.fog.color);
       uniforms.uFogDensity.value = scene.fog.density;

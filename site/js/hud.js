@@ -6,24 +6,58 @@ const PARTY_MS = 7000;
 const HUNGRY_BELOW = 25;
 
 const KEY = IS_TOUCH
-  ? { befriend: 'Tik op 💛', up: '⤴️', down: '⤵️', eat: '' }
-  : { befriend: 'Druk op E', up: 'Spatie', down: 'Shift', eat: '   (Q = eten)' };
+  ? { interact: 'Tik op 💛', build: 'Tik op 🔨', up: '⤴️', down: '⤵️', eat: '' }
+  : { interact: 'Druk op E', build: 'Druk op B', up: 'Spatie', down: 'Shift', eat: '   (Q = eten)' };
+
+const NEEDS = [
+  { key: 'sleep', label: '😴 Slaap', color: '#7b6fd6' },
+  { key: 'fun', label: '🎉 Plezier', color: '#e86aa6' },
+  { key: 'thirst', label: '💧 Dorst', color: '#2fa8e0' },
+];
+const LOW_NEED = 25;
+
+// one meter: a label and a coloured bar that turns red when nearly empty
+function createBar(parent, { label, color }) {
+  const row = document.createElement('div');
+  row.className = 'need';
+  row.textContent = label;
+  const track = document.createElement('div');
+  track.className = 'track';
+  const fill = document.createElement('div');
+  track.append(fill);
+  row.append(track);
+  parent.append(row);
+  return {
+    show(level) {
+      fill.style.width = `${level}%`;
+      fill.style.background = level < LOW_NEED ? '#e2553d' : color;
+    },
+  };
+}
 
 export function createHud(root, onCelebrate) {
   const find = (id) => root.querySelector(`#${id}`);
   const friends = find('friends');
   const hint = find('hint');
+  const buildHint = find('build-hint');
   const party = find('party');
   const dive = find('dive');
   const tummyFill = find('tummy-fill');
   const bag = find('bag');
   const message = find('message');
+  const wood = find('wood');
+  const speech = find('speech');
+  const dark = find('dark');
+  const bars = Object.fromEntries(NEEDS.map((need) => [need.key, createBar(find('needs'), need)]));
   let messageTime = 0;
+  let speechTime = 0;
+  let lastTold = { text: '', age: Infinity };
   let partyTimer = null;
 
   return {
     // a short message that goes away by itself
     tell(text, seconds = 2.5) {
+      lastTold = { text, age: 0 };
       message.textContent = text;
       message.hidden = false;
       messageTime = seconds;
@@ -36,13 +70,38 @@ export function createHud(root, onCelebrate) {
       clearTimeout(partyTimer);
       partyTimer = setTimeout(() => party.classList.remove('show'), PARTY_MS);
     },
+    // what the last short message said, if it was said recently (the parrot repeats it)
+    recentlyTold(seconds) { return lastTold.age < seconds ? lastTold.text : ''; },
+    // a longer text in a big box: riddles, secrets, what a parrot says
+    speak(text, seconds = 7) {
+      speech.textContent = text;
+      speech.hidden = false;
+      speechTime = seconds;
+    },
+    // 0 = see-through, 1 = all black, with an optional text in the middle
+    shade(opacity, text = '') {
+      dark.style.opacity = opacity;
+      dark.textContent = text;
+    },
     showFriends(count, total) {
       friends.textContent = `💛 Vriendjes: ${count} / ${total}`;
     },
-    // name of the animal you can befriend right now, if any
-    showBefriendHint(name) {
-      hint.textContent = name ? `${KEY.befriend}: word vriendjes met ${name}` : '';
-      hint.hidden = !name;
+    // what the action button does right now, if anything
+    showHint(text) {
+      hint.textContent = text ? `${KEY.interact}: ${text}` : '';
+      hint.hidden = !text;
+    },
+    // what the building button would build right now, if anything
+    showBuildHint(text) {
+      buildHint.textContent = text ? `${KEY.build}: ${text}` : '';
+      buildHint.hidden = !text;
+    },
+    // how full each meter is (0..100): sleep, fun and thirst
+    showNeeds(levels) {
+      for (const { key } of NEEDS) bars[key].show(levels[key]);
+    },
+    showWood(sticks) {
+      wood.textContent = `🪵 ${sticks}`;
     },
     showDiveHint({ swimming, under }) {
       dive.hidden = !swimming;
@@ -50,16 +109,22 @@ export function createHud(root, onCelebrate) {
         ? `🫧 ${KEY.up} = omhoog · ${KEY.down} = omlaag`
         : `🤿 Houd ${KEY.down} ingedrukt om te duiken`;
     },
-    showFood({ tummy, chickenLegs, fishes, coconuts }) {
+    showFood({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes }) {
       tummyFill.style.width = `${tummy}%`;
       tummyFill.style.background = tummy < HUNGRY_BELOW ? '#e2553d' : '#f2a01e';
-      const anything = chickenLegs + fishes + coconuts > 0;
-      bag.textContent = `🍗 ${chickenLegs}   🐟 ${fishes}   🥥 ${coconuts}${anything ? KEY.eat : ''}`;
+      const anything = chickenLegs + fishes + coconuts + roastedLegs + roastedFishes > 0;
+      bag.textContent = `🍗 ${chickenLegs}   🐟 ${fishes}   🥥 ${coconuts}${anything ? KEY.eat : ''}\n🍖 ${roastedLegs}   🍤 ${roastedFishes}   (gebraden)`;
     },
     update(dt) {
-      if (messageTime <= 0) return;
-      messageTime -= dt;
-      if (messageTime <= 0) message.hidden = true;
+      lastTold.age += dt;
+      if (messageTime > 0) {
+        messageTime -= dt;
+        if (messageTime <= 0) message.hidden = true;
+      }
+      if (speechTime > 0) {
+        speechTime -= dt;
+        if (speechTime <= 0) speech.hidden = true;
+      }
     },
   };
 }

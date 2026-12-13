@@ -14,8 +14,10 @@ import { populate } from './animals/zoo.js';
 const GONE_SECONDS = 25; // after catching one, until a new one shows up
 const REACH = 4; // metres from which you can befriend an animal
 const EARSHOT = 25; // metres
+const BEFRIEND_JOY = 18;
+const NEAR_FRIEND = 2.6; // metres from which you can pet a friend
 
-export function createAnimals(scene, player, hud, sound) {
+export function createAnimals(scene, player, hud, sound, needs) {
   const group = new THREE.Group();
   scene.add(group);
   const labels = createLabels(group);
@@ -52,6 +54,7 @@ export function createAnimals(scene, player, hud, sound) {
     sound.say(animal.voice);
     hearts.burst(animal.body.position);
     labels.addNameTag(animal);
+    needs.delight(BEFRIEND_JOY);
     if (friendCount === befriendable.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
   }
 
@@ -87,6 +90,13 @@ export function createAnimals(scene, player, hud, sound) {
     list,
     befriendNearest,
     get nearest() { return nearest; },
+    say: labels.say,
+    // a happy burst of hearts around a friend
+    cheer(animal) { hearts.burst(animal.body.position); },
+    // the friend standing closest to `pos`, if one is within petting distance
+    friendNear(pos) {
+      return list.find((animal) => animal.friend && animal.gone <= 0 && Math.hypot(pos.x - animal.x, pos.z - animal.z) < NEAR_FRIEND);
+    },
     // first animal of this type that is around and passes the test
     find(type, test) {
       return list.find((animal) => animal.type === type && animal.gone <= 0 && test(animal));
@@ -110,7 +120,6 @@ export function createAnimals(scene, player, hud, sound) {
       chatter(dt, playerPos);
       hearts.update(dt);
       nearest = findNearest(playerPos);
-      hud.showBefriendHint(nearest?.name);
     },
   };
 }

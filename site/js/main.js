@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { IS_TOUCH } from './device.js';
 import { createStage } from './stage.js';
+import { createDayCycle } from './daycycle.js';
 import { createSky } from './sky.js';
 import { createIsland } from './island.js';
 import { createTrees } from './trees.js';
@@ -18,6 +19,16 @@ import { createHunting } from './hunting.js';
 import { createSound } from './sound.js';
 import { createStartScreen } from './start-screen.js';
 import { setupNameField } from './name.js';
+import { createNeeds } from './needs.js';
+import { createInteractions } from './interactions.js';
+import { createInventory } from './inventory.js';
+import { createSleep } from './sleep.js';
+import { createStreams } from './streams.js';
+import { createSticks } from './sticks.js';
+import { createCampfires } from './campfire.js';
+import { createBuilding } from './building.js';
+import { createPetting } from './petting.js';
+import { createParrot } from './parrot.js';
 
 const SPAWN_ANGLE = 2.3; // direction from the island centre
 const MAX_STEP = 0.05; // seconds; a hiccup must not throw you through the ground
@@ -33,7 +44,8 @@ function spawnOnBeach(player) {
 const { renderer, scene, camera } = createStage(document.body);
 const canvas = renderer.domElement;
 
-const sky = createSky(scene, renderer);
+const cycle = createDayCycle();
+const sky = createSky(scene, renderer, cycle);
 const water = createWater(scene, sky);
 const forest = createTrees();
 scene.add(createIsland(), forest.group);
@@ -44,9 +56,33 @@ spawnOnBeach(player);
 
 const sound = createSound(player);
 const hud = createHud(document.body, () => sound.play('fanfare'));
-const animals = createAnimals(scene, player, hud, sound);
-const underwater = createUnderwater(scene, player.pos, sky.dome, hud);
-const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees);
+const needs = createNeeds(hud, sound, (reason) => sleep.faint(reason));
+const inventory = createInventory(hud);
+const animals = createAnimals(scene, player, hud, sound, needs);
+const underwater = createUnderwater(scene, player.pos, sky, hud);
+const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees, needs);
+const streams = createStreams(scene, player, hud, sound, needs);
+const sticks = createSticks(scene, forest.trees, player, inventory, hud, sound);
+const campfires = createCampfires(scene, player, inventory, hunting.tummy, hud, sound, needs);
+const building = createBuilding(scene, player, forest.trees, inventory, hud, sound, needs);
+const parrot = createParrot(animals, player, hud, sound);
+const petting = createPetting(animals, player, sound, needs, hud, parrot.talkTo);
+
+function comfortAt(pos) {
+  const options = [campfires.comfortAt(pos), building.comfortAt(pos)];
+  return { bonus: options.reduce((sum, { bonus }) => sum + bonus, 0), text: options.map(({ text }) => text).filter(Boolean).join(' ') };
+}
+const sleep = createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach: () => spawnOnBeach(player) });
+
+// the action button (E) and the building button (B)
+const interactions = createInteractions(hud.showHint);
+interactions.add({ prompt: () => animals.nearest && `word vriendjes met ${animals.nearest.name}`, act: animals.befriendNearest });
+interactions.add(campfires.source);
+interactions.add(streams.source);
+interactions.add(petting.source);
+interactions.add(sleep.source);
+const builds = createInteractions(hud.showBuildHint);
+for (const source of [...building.sources, campfires.buildSource]) builds.add(source);
 
 // ---- controls and start screen ---------------------------------------------
 
@@ -61,7 +97,10 @@ const actions = {
   useHands: hunting.useHands,
   eat: hunting.eat,
   toggleSling: hunting.toggleSling,
-  befriend: animals.befriendNearest,
+  befriend: interactions.act,
+  build: builds.act,
+  toggleFly: () => {},
+  toggleMap: () => {},
   pause: startScreen.pause,
   toggleSound: () => hud.tell(sound.toggleMute() ? '🔇 Geluid uit' : '🔊 Geluid aan', 1.5),
 };
@@ -74,12 +113,23 @@ document.body.classList.toggle('touch', IS_TOUCH);
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), MAX_STEP);
+  if (!sleep.asleep) cycle.advance(dt);
   player.update(dt);
   animals.update(dt, player.pos);
   hunting.update(dt);
+  streams.update(dt);
+  sticks.update(dt);
+  campfires.update(dt);
+  building.update(dt);
+  petting.update(dt);
+  parrot.update(dt);
+  if (!sleep.asleep) needs.update(dt, { night: cycle.isNight, swimming: player.swimming });
+  sleep.update(dt);
+  interactions.update();
+  builds.update();
   hud.update(dt);
   sound.update(dt, camera);
-  touch?.update({ canDive: player.swimming, canBefriend: Boolean(animals.nearest) });
+  touch?.update({ canDive: player.swimming, canBefriend: interactions.available, canBuild: builds.available, hasMap: inventory.hasMap });
   sky.update(dt, camera);
   underwater.update(dt, camera, player.swimming);
   water.update(dt); // after underwater, which decides the fog
@@ -87,4 +137,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // handy for debugging in the console
-window.game = { scene, camera, player, animals, underwater, hunting, forest };
+window.game = { actions, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };
