@@ -11,8 +11,8 @@ import { createPebbles } from './hunting/pebbles.js';
 import { createTummy } from './hunting/tummy.js';
 
 const COOLDOWN = 0.5; // seconds between two clicks
-const FISH_REACH = 3.5;
-const HIT_DISTANCE = 0.7;
+const FISH_REACH = 7; // generous: easy for small hands
+const HIT_DISTANCE = 1.8; // a pebble that flies near a chicken hits it
 const CHICKEN_MIDDLE = new THREE.Vector3(0, 0.4, 0);
 
 export function createHunting(scene, camera, player, animals, hud, sound, trees, needs) {
@@ -33,7 +33,7 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
     return animals.find('fish', ({ body }) => {
       const to = body.position.clone().sub(camera.position);
       const distance = to.length();
-      return distance < FISH_REACH && to.dot(look) / distance > 0.6;
+      return distance < FISH_REACH && to.dot(look) / distance > 0.3;
     });
   }
 
