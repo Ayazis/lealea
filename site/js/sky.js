@@ -13,6 +13,8 @@ const SUN_POWER = 2.0, SKY_LIGHT_POWER = 0.5, SKY_GLOW = 0.25;
 const MOON_POWER = 0.45, MOON_COLOR = '#8fa8ff';
 const NIGHT_SKY_LIGHT = 0.16, NIGHT_GLOW = 0.04;
 const DAY_EXPOSURE = 0.75, NIGHT_EXPOSURE = 1.25;
+const CLEAR_CLOUDS = 0.35;
+const RAIN_GREY = new THREE.Color('#8a96a0');
 
 function createDome(sunDir) {
   const dome = new Sky();
@@ -67,15 +69,17 @@ export function createSky(scene, renderer, cycle) {
   const texel = (2 * SHADOW_REACH) / SHADOW_PIXELS;
   const snap = (v) => Math.round(v / texel) * texel;
 
-  function shine({ sunDir, daylight, night, sunColor, horizon }) {
+  // `gloom` 0..1 is how overcast it is: the weather sets it
+  function shine({ sunDir, daylight, night, sunColor, horizon }, gloom) {
     dome.material.uniforms.sunPosition.value.copy(sunDir);
+    dome.material.uniforms.cloudCoverage.value = lerp(CLEAR_CLOUDS, 0.95, gloom);
     sun.color.copy(sunColor);
-    sun.intensity = SUN_POWER * daylight;
+    sun.intensity = SUN_POWER * daylight * (1 - 0.75 * gloom);
     moon.intensity = MOON_POWER * night;
     skyLight.intensity = lerp(NIGHT_SKY_LIGHT, SKY_LIGHT_POWER, daylight);
     scene.environmentIntensity = lerp(NIGHT_GLOW, SKY_GLOW, daylight);
     renderer.toneMappingExposure = lerp(NIGHT_EXPOSURE, DAY_EXPOSURE, daylight);
-    scene.fog.color.copy(horizon);
+    scene.fog.color.copy(horizon).lerp(RAIN_GREY, gloom * 0.7 * daylight);
     stars.update(night, sunDir);
   }
 
@@ -83,11 +87,12 @@ export function createSky(scene, renderer, cycle) {
     dome,
     sunDir: cycle.sunDir, horizon: cycle.horizon, top: cycle.top, // the water mirrors these
     fogDensity: FOG_DENSITY, // the weather can make this thicker
+    gloom: 0,
     get daylight() { return cycle.daylight; },
     // keep the sky around the camera and the shadow box around the player
     update(dt, { position }) {
-      shine(cycle);
-      scene.fog.density = this.fogDensity;
+      shine(cycle, this.gloom);
+      scene.fog.density = this.fogDensity * (1 + 2.5 * this.gloom);
       dome.material.uniforms.time.value += dt;
       dome.position.copy(position);
       sun.target.position.set(snap(position.x), snap(position.y), snap(position.z));

@@ -45,6 +45,10 @@
     .need { display: flex; align-items: center; justify-content: space-between; gap: .6em; }
     .need .track { width: 7em; height: .55em; background: #dde6ea; border-radius: 99px; overflow: hidden; }
     .need .track div { height: 100%; }
+    #map { position: fixed; right: 16px; top: 64px; padding: 8px 10px 10px; background: #f3e2b3; border: 5px solid #8a5a2b; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.4); color: #5a3a14; text-align: center; pointer-events: none; z-index: 2; }
+    #map[hidden] { display: none; }
+    #map canvas { display: block; width: min(240px, 38vw); height: min(240px, 38vw); border-radius: 8px; margin-top: 4px; }
+    body.touch #map { top: calc(120px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
     #wood { margin-top: .2em; }
     #speech { left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 1.5rem; width: max-content; max-width: 80vw; text-align: center; white-space: pre-line; border-radius: 28px; line-height: 1.35; }
     #speech[hidden] { display: none; }
@@ -105,6 +109,7 @@
   <div id="hint" hidden></div>
   <div id="build-hint" hidden></div>
   <div id="speech" hidden></div>
+  <div id="map" hidden><b>🗺️ Schatkaart</b><canvas></canvas></div>
   <div id="dark"></div>
   <div id="party"></div>
   <div id="touch" hidden>

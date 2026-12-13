@@ -39,23 +39,26 @@ export function createAnimals(scene, player, hud, sound, needs) {
   populate(add, player);
 
   const befriendable = list.filter((animal) => animal.name);
-  hud.showFriends(friendCount, befriendable.length);
+  const regular = befriendable.filter((animal) => !animal.secret); // secret animals are a surprise: they are not counted
+  let secretsFound = 0;
+  hud.showFriends(friendCount, regular.length, secretsFound);
 
   function befriendNearest() {
     if (!nearest) return;
     const animal = nearest;
     nearest = null;
     animal.friend = true;
-    animal.slot = friendCount * 1.7;
-    friendCount++;
-    hud.showFriends(friendCount, befriendable.length);
+    animal.slot = (friendCount + secretsFound) * 1.7;
+    if (animal.secret) secretsFound++; else friendCount++;
+    hud.showFriends(friendCount, regular.length, secretsFound);
+    if (animal.secret) hud.celebrate(`⭐ Wauw! Je hebt een GEHEIM dier gevonden: ${animal.name}! ⭐`);
     labels.say(animal, animal.hello, 4);
     sound.play('friend');
     sound.say(animal.voice);
     hearts.burst(animal.body.position);
     labels.addNameTag(animal);
     needs.delight(BEFRIEND_JOY);
-    if (friendCount === befriendable.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
+    if (!animal.secret && friendCount === regular.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
   }
 
   function findNearest(pos) {
@@ -63,7 +66,7 @@ export function createAnimals(scene, player, hud, sound, needs) {
     let found = null;
     for (const animal of befriendable) {
       const closeness = Math.hypot(pos.x - animal.x, pos.z - animal.z) / animal.reach;
-      if (!animal.friend && closeness < closest) { closest = closeness; found = animal; }
+      if (!animal.friend && animal.present && closeness < closest) { closest = closeness; found = animal; }
     }
     return found;
   }
@@ -109,6 +112,10 @@ export function createAnimals(scene, player, hud, sound, needs) {
     },
     update(dt, playerPos) {
       for (const animal of list) {
+        // secret animals only show up at the right moment (at night, after the rain...)
+        animal.present = !animal.appears || animal.appears();
+        animal.body.visible = animal.present && animal.gone <= 0;
+        if (!animal.present || animal.ridden) continue;
         if (animal.gone > 0) {
           animal.gone -= dt;
           if (animal.gone > 0) continue;

@@ -29,6 +29,14 @@ import { createCampfires } from './campfire.js';
 import { createBuilding } from './building.js';
 import { createPetting } from './petting.js';
 import { createParrot } from './parrot.js';
+import { createSecretAnimals } from './secret-animals.js';
+import { createWeather } from './surprises/weather.js';
+import { createRainbow } from './surprises/rainbow.js';
+import { createBottleMessage } from './surprises/bottle.js';
+import { createTreasureChest, findTreasureSpot } from './surprises/treasure-chest.js';
+import { createMapScreen } from './surprises/map-screen.js';
+import { createCave } from './surprises/cave.js';
+import { createDolphinRide } from './surprises/dolphin-ride.js';
 
 const SPAWN_ANGLE = 2.3; // direction from the island centre
 const MAX_STEP = 0.05; // seconds; a hiccup must not throw you through the ground
@@ -51,7 +59,8 @@ const forest = createTrees();
 scene.add(createIsland(), forest.group);
 
 const controls = createControls();
-const player = new Player(camera, controls, forest.trees);
+const solids = [...forest.trees]; // everything you bump into: trunks, and later rocks
+const player = new Player(camera, controls, solids);
 spawnOnBeach(player);
 
 const sound = createSound(player);
@@ -68,6 +77,23 @@ const building = createBuilding(scene, player, forest.trees, inventory, hud, sou
 const parrot = createParrot(animals, player, hud, sound);
 const petting = createPetting(animals, player, sound, needs, hud, parrot.talkTo);
 
+createSecretAnimals(animals, cycle);
+const rainbow = createRainbow({ scene, player, cycle, animals, hud, sound, needs, tummy: hunting.tummy, inventory });
+const weather = createWeather(scene, camera, sky, cycle, sound, hud, rainbow.start);
+const bottle = createBottleMessage({ scene, player, hud, inventory, sound, needs });
+const chest = createTreasureChest({ scene, player, hud, sound, needs, tummy: hunting.tummy, spot: findTreasureSpot(player.pos) });
+const cave = createCave({ scene, player, solids, trees: forest.trees, hud, sound, needs });
+const dolphinRide = createDolphinRide(player, animals, hud, sound, needs);
+const mapScreen = createMapScreen(document.getElementById('map'), player, () => [
+  ...(chest.found ? [] : [{ ...chest.spot, symbol: '❌' }]),
+  ...(cave.found ? [{ x: cave.site.x, z: cave.site.z, symbol: '💎' }] : []),
+]);
+
+function toggleMap() {
+  if (inventory.hasMap) mapScreen.toggle();
+  else hud.tell('Je hebt nog geen schatkaart. Zoek de flessenpost op het strand! 🍾', 3);
+}
+
 function comfortAt(pos) {
   const options = [campfires.comfortAt(pos), building.comfortAt(pos)];
   return { bonus: options.reduce((sum, { bonus }) => sum + bonus, 0), text: options.map(({ text }) => text).filter(Boolean).join(' ') };
@@ -77,6 +103,10 @@ const sleep = createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBea
 // the action button (E) and the building button (B)
 const interactions = createInteractions(hud.showHint);
 interactions.add({ prompt: () => animals.nearest && `word vriendjes met ${animals.nearest.name}`, act: animals.befriendNearest });
+interactions.add(dolphinRide.source);
+interactions.add(rainbow.source);
+interactions.add(chest.source);
+interactions.add(bottle.source);
 interactions.add(campfires.source);
 interactions.add(streams.source);
 interactions.add(petting.source);
@@ -100,7 +130,7 @@ const actions = {
   befriend: interactions.act,
   build: builds.act,
   toggleFly: () => {},
-  toggleMap: () => {},
+  toggleMap,
   pause: startScreen.pause,
   toggleSound: () => hud.tell(sound.toggleMute() ? '🔇 Geluid uit' : '🔊 Geluid aan', 1.5),
 };
@@ -114,6 +144,7 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), MAX_STEP);
   if (!sleep.asleep) cycle.advance(dt);
+  dolphinRide.update(dt);
   player.update(dt);
   animals.update(dt, player.pos);
   hunting.update(dt);
@@ -123,6 +154,12 @@ renderer.setAnimationLoop(() => {
   building.update(dt);
   petting.update(dt);
   parrot.update(dt);
+  weather.update(dt);
+  rainbow.update(dt);
+  bottle.update(dt);
+  chest.update(dt);
+  cave.update(dt);
+  mapScreen.update(dt);
   if (!sleep.asleep) needs.update(dt, { night: cycle.isNight, swimming: player.swimming });
   sleep.update(dt);
   interactions.update();
@@ -137,4 +174,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // handy for debugging in the console
-window.game = { actions, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };
+window.game = { actions, weather, rainbow, bottle, chest, cave, dolphinRide, hud, interactions, sound, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };

@@ -83,8 +83,8 @@ export function createHud(root, onCelebrate) {
       dark.style.opacity = opacity;
       dark.textContent = text;
     },
-    showFriends(count, total) {
-      friends.textContent = `💛 Vriendjes: ${count} / ${total}`;
+    showFriends(count, total, secrets = 0) {
+      friends.textContent = `💛 Vriendjes: ${count} / ${total}${secrets ? `   ⭐ ${secrets}` : ''}`;
     },
     // what the action button does right now, if anything
     showHint(text) {
