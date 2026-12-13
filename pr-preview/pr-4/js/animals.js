@@ -12,7 +12,7 @@ import { createLabels } from './animals/labels.js';
 import { populate } from './animals/zoo.js';
 
 const GONE_SECONDS = 25; // after catching one, until a new one shows up
-const REACH = 4; // metres from which you can befriend an animal
+const REACH = 6; // metres from which you can befriend an animal
 const EARSHOT = 25; // metres
 const BEFRIEND_JOY = 18;
 const NEAR_FRIEND = 2.6; // metres from which you can pet a friend

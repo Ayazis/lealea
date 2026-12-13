@@ -146,7 +146,7 @@ function swimmer(a, dt, p) {
 function moveChicken(a, dt, p, say) {
   const minGround = 0.4;
   const wasScared = a.scared;
-  a.scared = distanceTo(a, p) < 5;
+  a.scared = distanceTo(a, p) < 3;
   if (!a.scared) return wander(a, dt, { centre: a, range: 3, speed: 1.2, minGround, rest: [0.5, 3] });
   if (!wasScared && Math.random() < 0.5) say(a, 'TOK TOK TOOOK!', 1.5);
   a.target = null;
@@ -163,7 +163,7 @@ function chicken(a, dt, p, say) {
 
 function fish(a, dt, p) {
   a.time += dt;
-  const scared = distanceTo(a, p) < 4;
+  const scared = distanceTo(a, p) < 2;
   const fled = scared && flee(a, p, dt, { turns: [0, 1.4, -1.4], minGround: ANY_DEPTH, maxGround: FISH_MAX_GROUND });
   if (!fled) {
     const circle = { x: a.home.x + Math.cos(a.time * 0.5) * 2.5, z: a.home.z + Math.sin(a.time * 0.5) * 2.5 };
