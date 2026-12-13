@@ -3,7 +3,7 @@
 
 const STICK_REACH = 55; // pixels from the middle of the stick to full speed
 const RUN_PUSH = 0.95; // push the stick all the way to run
-const LOOK_SPEED = 0.005; // radians per pixel
+const LOOK_SPEED = 0.0038; // radians per pixel
 const TAP_MAX_MOVE = 12; // pixels: a finger that moves less than this and lifts quickly is a tap
 const TAP_MAX_MS = 300;
 

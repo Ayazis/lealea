@@ -12,6 +12,8 @@ import { createTummy } from './hunting/tummy.js';
 
 const COOLDOWN = 0.5; // seconds between two clicks
 const FISH_REACH = 7; // generous: easy for small hands
+const AIM_CONE = 0.7; // cosine: a chicken this close to where you look gets aimed at
+const AIM_RANGE = 30;
 const HIT_DISTANCE = 1.8; // a pebble that flies near a chicken hits it
 const CHICKEN_MIDDLE = new THREE.Vector3(0, 0.4, 0);
 
@@ -27,14 +29,30 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
 
   const lookDirection = () => camera.getWorldDirection(new THREE.Vector3());
 
-  // a fish close by, in the direction you are looking
+  // the closest fish in reach, whichever way you look: you never have to aim
   function fishInReach() {
+    let best = null, bestDistance = FISH_REACH;
+    for (const animal of animals.list) {
+      if (animal.type !== 'fish' || animal.gone > 0) continue;
+      const distance = animal.body.position.distanceTo(camera.position);
+      if (distance < bestDistance) { best = animal; bestDistance = distance; }
+    }
+    return best;
+  }
+
+  // the chicken closest to where you look, if there is one in front of you: the slingshot aims by itself
+  function aimedDirection() {
     const look = lookDirection();
-    return animals.find('fish', ({ body }) => {
-      const to = body.position.clone().sub(camera.position);
+    let best = null, bestScore = AIM_CONE;
+    for (const chicken of animals.list) {
+      if (chicken.type !== 'chicken' || chicken.gone > 0) continue;
+      const to = chicken.body.position.clone().add(CHICKEN_MIDDLE).sub(camera.position);
       const distance = to.length();
-      return distance < FISH_REACH && to.dot(look) / distance > 0.3;
-    });
+      if (distance > AIM_RANGE) continue;
+      const score = to.dot(look) / distance;
+      if (score > bestScore) { best = to.divideScalar(distance); bestScore = score; }
+    }
+    return best ?? look;
   }
 
   function catchFish(fish) {
@@ -77,7 +95,7 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
       if (fish) catchFish(fish);
       else if (player.swimming) hud.tell('Zwem dichter naar een vis toe!', 1.5);
       else if (climbing.active) climbing.action();
-      else if (!climbing.tryStart(lookDirection()) && armed) pebbles.shoot(camera.position, lookDirection());
+      else if (!climbing.tryStart(lookDirection()) && armed) pebbles.shoot(camera.position, aimedDirection());
     },
     toggleSling() {
       armed = !armed;

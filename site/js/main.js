@@ -111,6 +111,16 @@ function comfortAt(pos) {
 }
 const sleep = createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach: () => spawnOnBeach(player) });
 
+// stand still next to an animal for a moment and it becomes your friend by itself
+const BEFRIEND_AFTER = 1.2;
+let waitedNear = 0;
+function autoBefriend(dt) {
+  waitedNear = animals.nearest && player.speed < 0.5 ? waitedNear + dt : 0;
+  if (waitedNear < BEFRIEND_AFTER) return;
+  waitedNear = 0;
+  animals.befriendNearest();
+}
+
 // the action button (E) and the building button (B)
 const interactions = createInteractions(hud.showHint, { delay: 0.4 });
 interactions.add({ prompt: () => animals.nearest && `word vriendjes met ${animals.nearest.name}`, act: animals.befriendNearest });
@@ -179,6 +189,7 @@ renderer.setAnimationLoop(() => {
   arrival.update();
   if (!sleep.asleep) needs.update(dt, { night: cycle.isNight, swimming: player.swimming });
   sleep.update(dt);
+  autoBefriend(dt);
   interactions.update(dt);
   builds.update(dt);
   hud.update(dt);
