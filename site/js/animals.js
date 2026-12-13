@@ -16,6 +16,7 @@ const REACH = 4; // metres from which you can befriend an animal
 const EARSHOT = 25; // metres
 const BEFRIEND_JOY = 18;
 const NEAR_FRIEND = 2.6; // metres from which you can pet a friend
+const ACTIVE_RANGE = 170; // animals further away than this sleep: they are not drawn or moved
 
 export function createAnimals(scene, player, hud, sound, needs) {
   const group = new THREE.Group();
@@ -30,7 +31,7 @@ export function createAnimals(scene, player, hud, sound, needs) {
   function add(type, model, home, { size = 1, ...options } = {}) {
     const animal = {
       type, ...model, home, x: home.x, z: home.z, heading: rand(0, 7), time: rand(0, 100),
-      target: null, wait: 0, gone: 0, friend: false, reach: REACH, ...options,
+      target: null, wait: 0, gone: 0, friend: false, asleep: false, reach: REACH, ...options,
     };
     animal.body.scale.setScalar(size);
     group.add(animal.body);
@@ -82,6 +83,8 @@ export function createAnimals(scene, player, hud, sound, needs) {
     if (animal) sound.say(animal.voice, 1 - distanceTo(animal) / EARSHOT);
   }
 
+  const isFarAway = (animal, pos) => !animal.friend && Math.hypot(animal.x - pos.x, animal.z - pos.z) > ACTIVE_RANGE;
+
   function comeBack(animal) {
     animal.x = animal.home.x;
     animal.z = animal.home.z;
@@ -116,6 +119,11 @@ export function createAnimals(scene, player, hud, sound, needs) {
         animal.present = !animal.appears || animal.appears();
         animal.body.visible = animal.present && animal.gone <= 0;
         if (!animal.present || animal.ridden) continue;
+        if (isFarAway(animal, playerPos) !== animal.asleep) {
+          animal.asleep = !animal.asleep;
+          if (animal.asleep) group.remove(animal.body); else group.add(animal.body);
+        }
+        if (animal.asleep) continue;
         if (animal.gone > 0) {
           animal.gone -= dt;
           if (animal.gone > 0) continue;

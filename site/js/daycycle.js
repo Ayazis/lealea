@@ -36,20 +36,25 @@ export function createDayCycle() {
   }
   recompute();
 
-  return Object.assign(state, {
-    get time() { return time; },
-    get isNight() { return state.daylight < 0.25; },
+  // (not Object.assign: that would copy the current value of the getters instead of keeping them)
+  return Object.defineProperties(state, {
+    time: { get: () => time },
+    isNight: { get: () => state.daylight < 0.25 },
     // a day fraction (0..1) from now until the clock shows `target`
-    until(target) { return (target - time + 1) % 1; },
-    advance(dt) { this.advanceBy(dt / DAY_SECONDS); },
-    advanceBy(fraction) {
-      time = (time + fraction) % 1;
-      recompute();
+    until: { value: (target) => (target - time + 1) % 1 },
+    advance: { value: (dt) => state.advanceBy(dt / DAY_SECONDS) },
+    advanceBy: {
+      value(fraction) {
+        time = (time + fraction) % 1;
+        recompute();
+      },
     },
     // "07:30"
-    clockText() {
-      const minutes = Math.floor(clamp(time, 0, 0.9999) * 24 * 60);
-      return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    clockText: {
+      value() {
+        const minutes = Math.floor(clamp(time, 0, 0.9999) * 24 * 60);
+        return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+      },
     },
   });
 }

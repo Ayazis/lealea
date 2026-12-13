@@ -18,47 +18,59 @@ const FISH_PER_SCHOOL = 5;
 const DOLPHINS = 2;
 const DOLPHIN_OFFSHORE = -17; // negative = out at sea
 
+// a bigger or smaller island has more or fewer animals
+const scaled = (places, count) => Math.max(1, Math.round(count * (places.scale ?? 1)));
 const around = (count, i) => (i / count) * Math.PI * 2 + rand(-0.2, 0.2); // evenly spread directions
 
-function addHillAndMeadowWalkers(add, { land }) {
-  for (let i = 0; i < COUNTS.monkeys; i++) add('walker', monkey(), land(...HILLS), { speed: 3.6, size: 1.2 });
-  for (let i = 0; i < COUNTS.pigs; i++) add('walker', pig(), land(...MEADOWS), { speed: 3 });
-  for (let i = 0; i < COUNTS.chickens; i++) add('chicken', chicken(), land(...MEADOWS), { voice: 'chicken', speed: 5.2, size: 1.1 });
+function addHillAndMeadowWalkers(add, places) {
+  const { land } = places;
+  const count = (key) => scaled(places, COUNTS[key]);
+  for (let i = 0; i < count('monkeys'); i++) add('walker', monkey(), land(...HILLS), { speed: 3.6, size: 1.2 });
+  for (let i = 0; i < count('pigs'); i++) add('walker', pig(), land(...MEADOWS), { speed: 3 });
+  for (let i = 0; i < count('chickens'); i++) add('chicken', chicken(), land(...MEADOWS), { voice: 'chicken', speed: 5.2, size: 1.1 });
 }
 
 // frogs by the water, flamingos in the shallows, snails in the meadows
-function addNewSpecies(add, { land, shore }) {
-  for (let i = 0; i < COUNTS.frogs; i++) add('walker', frog(), land(1.2, 4), { speed: 2.4, size: 1.3, wet: true });
-  for (let i = 0; i < COUNTS.flamingos; i++) add('walker', flamingo(), shore(around(COUNTS.flamingos, i) + 0.8, rand(-0.4, 0.8)), { speed: 1.6, wet: true });
-  for (let i = 0; i < COUNTS.snails; i++) add('walker', snail(), land(...MEADOWS), { speed: 0.35, size: 1.4 });
+function addNewSpecies(add, places) {
+  const { land, shore } = places;
+  const count = (key) => scaled(places, COUNTS[key]);
+  for (let i = 0; i < count('frogs'); i++) add('walker', frog(), land(1.2, 4), { speed: 2.4, size: 1.3, wet: true });
+  for (let i = 0; i < count('flamingos'); i++) add('walker', flamingo(), shore(around(count('flamingos'), i) + 0.8, rand(-0.4, 0.8)), { speed: 1.6, wet: true });
+  for (let i = 0; i < count('snails'); i++) add('walker', snail(), land(...MEADOWS), { speed: 0.35, size: 1.4 });
 }
 
-function addBeachWalkers(add, { shore }) {
-  for (let i = 0; i < COUNTS.crabs; i++) {
-    add('walker', crab(), shore(around(COUNTS.crabs, i), rand(0.5, 3)), { speed: 2.2, size: 1.2, sideways: true, wet: true });
+function addBeachWalkers(add, places) {
+  const { shore } = places;
+  const count = (key) => scaled(places, COUNTS[key]);
+  for (let i = 0; i < count('crabs'); i++) {
+    add('walker', crab(), shore(around(count('crabs'), i), rand(0.5, 3)), { speed: 2.2, size: 1.2, sideways: true, wet: true });
   }
-  for (let i = 0; i < COUNTS.turtles; i++) {
-    add('walker', turtle(), shore(around(COUNTS.turtles, i) + 0.4, rand(0, 2)), { speed: 1.3, size: 1.2, wet: true });
+  for (let i = 0; i < count('turtles'); i++) {
+    add('walker', turtle(), shore(around(count('turtles'), i) + 0.4, rand(0, 2)), { speed: 1.3, size: 1.2, wet: true });
   }
 }
 
-function addBirdsAndButterflies(add, { land, shore }) {
-  for (let i = 0; i < COUNTS.parrots; i++) {
+function addBirdsAndButterflies(add, places) {
+  const { land, shore } = places;
+  const count = (key) => scaled(places, COUNTS[key]);
+  for (let i = 0; i < count('parrots'); i++) {
     const [body, wing] = PARROT_COLORS[i % PARROT_COLORS.length];
     add('flyer', bird(body, wing, '#f2c230', 0.45), land(...HILLS), { radius: rand(4, 8), height: rand(3, 6), pace: 0.5, flap: 9, size: 1.2 });
   }
-  for (let i = 0; i < COUNTS.gulls; i++) {
-    add('flyer', bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75), shore(around(COUNTS.gulls, i), -rand(2, 8)), { radius: rand(10, 16), height: rand(5, 8), pace: 0.3, flap: 4 });
+  for (let i = 0; i < count('gulls'); i++) {
+    add('flyer', bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75), shore(around(count('gulls'), i), -rand(2, 8)), { radius: rand(10, 16), height: rand(5, 8), pace: 0.3, flap: 4 });
   }
-  for (let i = 0; i < COUNTS.butterflies; i++) {
+  for (let i = 0; i < count('butterflies'); i++) {
     add('flyer', butterfly(BUTTERFLY_COLORS[i % BUTTERFLY_COLORS.length]), land(...MEADOWS), { radius: rand(1.5, 3.5), height: rand(1, 2), pace: 0.8, flap: 15 });
   }
 }
 
-function addSeaLife(add, { shore }) {
-  for (let school = 0; school < COUNTS.schools; school++) {
+function addSeaLife(add, places) {
+  const { shore } = places;
+  const count = (key) => scaled(places, COUNTS[key]);
+  for (let school = 0; school < count('schools'); school++) {
     const color = FISH_COLORS[school % FISH_COLORS.length];
-    const middle = shore(around(COUNTS.schools, school), -rand(4, 8));
+    const middle = shore(around(count('schools'), school), -rand(4, 8));
     for (let i = 0; i < FISH_PER_SCHOOL; i++) {
       add('fish', fish(color), { x: middle.x + rand(-2, 2), z: middle.z + rand(-2, 2) }, { speed: 2, depth: rand(0, 2.5) });
     }
@@ -87,8 +99,18 @@ function addSecretAnimals(add, { land }) {
   add('walker', unicorn(), land(2, 8), { name: 'Eenhoorn Ella', voice: 'unicorn', hello: 'Ik kom van de regenboog! Hoi {naam}!', speed: 3.5, size: 1.1, secret: 'unicorn' });
 }
 
-export function addWildlife(add, places) {
-  for (const addSome of [addHillAndMeadowWalkers, addNewSpecies, addSecretAnimals, addBeachWalkers, addBirdsAndButterflies, addSeaLife, addFarAwayFriends]) {
-    addSome(add, places);
+// The named friends of the other islands. `places.friends` says who lives there.
+function addIslandFriends(add, { land, shore, friends }) {
+  const where = { hills: () => land(...HILLS), meadow: () => land(...MEADOWS), beach: () => shore(rand(0, 7), rand(0, 2)), sea: () => shore(rand(0, 7), DOLPHIN_OFFSHORE) };
+  const models = { monkey, pig, crab, turtle, frog, flamingo, snail, dolphin, parrot: () => bird('#e8742c', '#2fa8d6', '#222222', 0.45), gull: () => bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75) };
+  for (const { model, place, name, voice, hello, ...options } of friends) {
+    const type = model === 'dolphin' ? 'swimmer' : model === 'parrot' || model === 'gull' ? 'flyer' : 'walker';
+    add(type, models[model](), where[place](), { name, voice, hello, ...options });
   }
+}
+
+export function addWildlife(add, places) {
+  const everywhere = [addHillAndMeadowWalkers, addNewSpecies, addBeachWalkers, addBirdsAndButterflies, addSeaLife];
+  const only = places.friends ? [addIslandFriends] : [addSecretAnimals, addFarAwayFriends];
+  for (const addSome of [...everywhere, ...only]) addSome(add, places);
 }

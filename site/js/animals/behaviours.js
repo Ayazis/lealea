@@ -2,7 +2,7 @@
 // the animal, the time step, the player's position and say(animal, text, seconds).
 import * as THREE from 'three';
 import { rand } from '../noise.js';
-import { distanceToHeight, heightAt, pointAt } from '../world.js';
+import { distanceToHeight, heightAt, islandAt, pointAt } from '../world.js';
 
 const ANY_DEPTH = -30; // "the ground may be this low": the whole sea
 const FISH_MAX_GROUND = -0.4; // higher ground than this, and the fish lies on the beach
@@ -119,9 +119,10 @@ function flyer(a, dt, p) {
 
 // a friend follows you, but stays in water that is deep enough
 function followAlongCoast(a, dt, p) {
-  const angle = Math.atan2(p.z, p.x);
-  const edge = distanceToHeight(angle, -2, { from: Math.hypot(p.x, p.z), step: 1 });
-  const target = pointAt(angle, edge + a.radius);
+  const island = islandAt(p.x, p.z);
+  const angle = Math.atan2(p.z - island.z, p.x - island.x);
+  const edge = distanceToHeight(angle, -2, { from: Math.hypot(p.x - island.x, p.z - island.z), step: 1, island });
+  const target = pointAt(angle, edge + a.radius, island);
   const blend = Math.min(1, dt * 0.3);
   a.home.x += (target.x - a.home.x) * blend;
   a.home.z += (target.z - a.home.z) * blend;

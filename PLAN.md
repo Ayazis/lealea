@@ -1,75 +1,75 @@
 # Plan voor later 🏝️
 
-Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
+Alles hieronder is gemaakt! ✅ Nieuwe ideeën kunnen onderaan.
 
 ## 🗺️ Meer land
 
-- [ ] Twee eilanden erbij
-- [ ] Een vasteland erbij
+- [x] Twee eilanden erbij
+- [x] Een vasteland erbij
 
 ## 🐾 Meer dieren
 
-- [ ] Meer soorten dieren
-- [ ] Sommige dieren zijn geheim: die moet je echt ontdekken
+- [x] Meer soorten dieren
+- [x] Sommige dieren zijn geheim: die moet je echt ontdekken
 
 ## 🪽 Vliegen
 
-- [ ] Zelf vliegen met vleugels
-- [ ] De vleugels heb je gewoon (je hoeft ze niet te zoeken of te maken)
+- [x] Zelf vliegen met vleugels
+- [x] De vleugels heb je gewoon (je hoeft ze niet te zoeken of te maken)
 
 ## 🛖 Hutje bouwen
 
-- [ ] Houten takken verzamelen
-- [ ] Van de takken een hutje maken, tegen een boom aan
+- [x] Houten takken verzamelen
+- [x] Van de takken een hutje maken, tegen een boom aan
 
 ## 🔥 Kampvuur
 
-- [ ] Vuur maken
-- [ ] Vuur doven
-- [ ] Vlees roosteren
-- [ ] Vis roosteren
+- [x] Vuur maken
+- [x] Vuur doven
+- [x] Vlees roosteren
+- [x] Vis roosteren
 
 ## 😴 Slapen
 
-- [ ] Kunnen slapen
-- [ ] Moe worden: dan is het slaaptijd
+- [x] Kunnen slapen
+- [x] Moe worden: dan is het slaaptijd
 
 ## 🌙 Dag en nacht
 
-- [ ] De tijd van de dag verandert
-- [ ] Het wordt nacht
-- [ ] Sterren aan de hemel in de nacht
+- [x] De tijd van de dag verandert
+- [x] Het wordt nacht
+- [x] Sterren aan de hemel in de nacht
 
 ## 💧 Drinken
 
-- [ ] Water drinken
-- [ ] Beekjes waar je uit kunt drinken
+- [x] Water drinken
+- [x] Beekjes waar je uit kunt drinken
 
 ## 🥱 Vervelen
 
-- [ ] Als je te lang geen leuke dingen doet, ga je je vervelen
+- [x] Als je te lang geen leuke dingen doet, ga je je vervelen
 
 ## 🎉 Leuke dingen
 
-- [ ] Bouwen
-- [ ] Dieren aaien
-- [ ] Zwemmen en ontdekken
-- [ ] Een schatkaart zoeken
-- [ ] Een schatkist openmaken
-- [ ] Een zandkasteel bouwen
+- [x] Bouwen
+- [x] Dieren aaien
+- [x] Zwemmen en ontdekken
+- [x] Een schatkaart zoeken
+- [x] Een schatkist openmaken
+- [x] Een zandkasteel bouwen
 
 ## 🐠 Onder water
 
-- [ ] Een mooiere onderwaterwereld
-- [ ] Overal rond het eiland
+- [x] Een mooiere onderwaterwereld
+- [x] Overal rond het eiland
 
 ## ✨ Verrassingen
 
-- [ ] Een pratende papegaai die woorden nazegt en een geheim verklapt
-- [ ] Meezwemmen met een dolfijn, op zijn rug
-- [ ] Flessenpost op het strand, met een raadsel erin
-- [ ] Een grot achter een waterval, met glimmende kristallen
-- [ ] Na de regen een regenboog, met een verrassing aan het eind
+- [x] Een pratende papegaai die woorden nazegt en een geheim verklapt
+- [x] Meezwemmen met een dolfijn, op zijn rug
+- [x] Flessenpost op het strand, met een raadsel erin
+- [x] Een grot achter een waterval, met glimmende kristallen
+- [x] Na de regen een regenboog, met een verrassing aan het eind
 
 ## 💡 Nieuwe ideeën
 

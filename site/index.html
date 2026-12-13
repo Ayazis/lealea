@@ -78,14 +78,15 @@
     #build { --x: 16px; --y: 92px; }
     #fly { --x: 16px; --y: 236px; }
     #map-button { --x: 88px; --y: 236px; }
+    #sleep-button { --x: 160px; --y: 20px; }
     #touch #pause { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
     #touch #sound { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(64px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
     body.touch:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #build-hint, #message) { visibility: hidden; }
-    body.touch #build-hint { bottom: auto; top: 36%; font-size: .95rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
-    body.touch #hint { bottom: auto; top: 30%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
-    body.touch #message { bottom: auto; top: 40%; font-size: 1rem; max-width: 80vw; }
+    body.touch #build-hint { bottom: auto; top: 34%; font-size: .95rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
+    body.touch #hint { bottom: auto; top: 24%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
+    body.touch #message { bottom: auto; top: 44%; font-size: 1rem; max-width: 80vw; }
     body.touch #friends { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); font-size: .9rem; }
-    body.touch #food { left: calc(8px + env(safe-area-inset-left)); top: calc(52px + env(safe-area-inset-top)); font-size: .85rem; }
+    body.touch #food { left: calc(8px + env(safe-area-inset-left)); top: calc(52px + env(safe-area-inset-top)); font-size: .7rem; padding: .35em .8em; }
     body.touch #dive { right: calc(8px + env(safe-area-inset-right)); top: calc(64px + env(safe-area-inset-top)); font-size: .85rem; }
     body.touch #overlay .sub, body.touch #overlay .keys { margin-bottom: 1em; }
     @media (max-height: 500px) {
@@ -120,6 +121,7 @@
     <div id="build" class="button" hidden>🔨</div>
     <div id="fly" class="button">🪽</div>
     <div id="map-button" class="button" hidden>🗺️</div>
+    <div id="sleep-button" class="button" hidden>😴</div>
     <div id="eat" class="button">🍗</div>
     <div id="sling" class="button">🏹</div>
     <div id="pause" class="button">⏸️</div>
@@ -134,7 +136,11 @@
       <span>👆 vegen</span><span>rondkijken</span>
       <span>⤴️</span><span>springen</span>
       <span>⤵️ in het water</span><span>duiken</span>
-      <span>💛</span><span>vriendje worden</span>
+      <span>💛</span><span>vriendje worden, aaien, drinken, openmaken</span>
+      <span>🔨</span><span>bouwen: kampvuur, hutje, zandkasteel</span>
+      <span>🪽</span><span>vliegen (⤴️ omhoog, ⤵️ omlaag)</span>
+      <span>🗺️</span><span>schatkaart</span>
+      <span>😴</span><span>slapen</span>
       <span>👆 tikken</span><span>katapult / vis vangen / in een palm klimmen en schudden</span>
       <span>🏹</span><span>katapult pakken / wegstoppen</span>
       <span>🍗</span><span>eten</span>
@@ -146,7 +152,11 @@
       <span><kbd>Shift</kbd></span><span>rennen</span>
       <span><kbd>Spatie</kbd></span><span>springen</span>
       <span><kbd>Shift</kbd> in het water</span><span>duiken</span>
-      <span><kbd>E</kbd></span><span>vriendje worden</span>
+      <span><kbd>E</kbd></span><span>vriendje worden, aaien, drinken, openmaken</span>
+      <span><kbd>B</kbd></span><span>bouwen: kampvuur, hutje, zandkasteel</span>
+      <span><kbd>V</kbd></span><span>vliegen (Spatie omhoog, Shift omlaag)</span>
+      <span><kbd>K</kbd></span><span>schatkaart</span>
+      <span><kbd>Z</kbd></span><span>slapen</span>
       <span>🖱️ klik</span><span>katapult / vis vangen / in een palm klimmen (kijk naar de stam) en schudden</span>
       <span><kbd>F</kbd></span><span>katapult pakken / wegstoppen</span>
       <span><kbd>Q</kbd></span><span>eten</span>

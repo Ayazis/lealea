@@ -32,7 +32,7 @@ export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToB
 
   function begin(extra) {
     frozenAt.copy(player.pos);
-    session = { phase: 'dim', time: 0, ...extra };
+    session = { phase: 'dim', time: 0, night: cycle.isNight, ...extra };
     hud.shade(1, session.faint ? '💤' : '💤 Zzz...');
     sound.play('lullaby');
   }
@@ -43,12 +43,12 @@ export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToB
 
   function wakeUp() {
     hud.shade(0);
-    const { faint, restored } = session;
+    const { faint, restored, night } = session;
     session = null;
     needs.add('sleep', restored);
     if (faint?.reason === 'thirsty') needs.add('thirst', FAINT_WATER);
     if (faint) hud.tell(FAINT_STORY[faint.reason], 6);
-    else hud.tell(cycle.isNight ? '🌙 Je hebt even geslapen. Lekker!' : '☀️ Wat een heerlijk dutje!', 3.5);
+    else hud.tell(night ? '🌅 Goedemorgen! Wat heb je lekker geslapen!' : '☀️ Wat een heerlijk dutje!', 3.5);
     sound.play('chime');
   }
 

@@ -1,9 +1,10 @@
 // Little streams that run from the hills down to the sea. You can drink from them.
 import * as THREE from 'three';
-import { mulberry32, clamp } from './noise.js';
+import { mulberry32 } from './noise.js';
 import { heightAt, ISLAND } from './world.js';
 
 const STREAMS = 5;
+const TRIES = 16; // sources to try; some water gets stuck in a hollow and is skipped
 const SOURCE_HEIGHT = [8, 18]; // where a stream starts, metres above the sea
 const STEP = 2; // metres between two points of a stream
 const MAX_POINTS = 160;
@@ -13,22 +14,32 @@ const REACH = 1.6; // how close you must be to drink
 const MIN_LENGTH = 12; // points; shorter streams are just puddles
 const THIRST_FILLS = 45;
 
-// follow the slope downhill, a little lazily, so the stream bends
+const TURNS = [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9]; // radians the stream may bend at each step
+const LOOK_AHEAD = 1.5; // steps
+const STUCK_AFTER = 10; // steps without getting lower: the water is stuck in a hollow
+const SEA_REACHED = 1.2;
+
+// follow the slope downhill, always choosing the way that goes lowest, so the stream bends but never circles
 function flowDownhill(x, z, rng) {
   const points = [];
   let heading = null;
+  let lowest = Infinity, stuck = 0;
   for (let i = 0; i < MAX_POINTS; i++) {
     const y = heightAt(x, z);
     points.push({ x, y, z });
     if (y < 0.3) break;
-    const downX = heightAt(x - 0.5, z) - heightAt(x + 0.5, z);
-    const downZ = heightAt(x, z - 0.5) - heightAt(x, z + 0.5);
-    const wanted = Math.atan2(downZ, downX) + (rng() - 0.5) * 0.5;
-    heading = heading === null ? wanted : heading + Math.atan2(Math.sin(wanted - heading), Math.cos(wanted - heading)) * 0.45;
+    if (y < lowest - 0.05) { lowest = y; stuck = 0; } else if (++stuck > STUCK_AFTER) break;
+    heading ??= Math.atan2(heightAt(x, z - 0.5) - heightAt(x, z + 0.5), heightAt(x - 0.5, z) - heightAt(x + 0.5, z));
+    const wobble = () => (rng() - 0.5) * 0.12;
+    const lowestTurn = TURNS.map((turn) => ({
+      turn,
+      low: heightAt(x + Math.cos(heading + turn) * STEP * LOOK_AHEAD, z + Math.sin(heading + turn) * STEP * LOOK_AHEAD) + Math.abs(turn) * 0.08 + wobble(),
+    })).sort((a, b) => a.low - b.low)[0].turn;
+    heading += lowestTurn;
     x += Math.cos(heading) * STEP;
     z += Math.sin(heading) * STEP;
   }
-  return points;
+  return points[points.length - 1].y < SEA_REACHED ? points : null;
 }
 
 function findSource(rng) {
@@ -89,7 +100,7 @@ export function createStreams(scene, player, hud, sound, needs) {
     polygonOffset: true, polygonOffsetFactor: -2,
   });
   const streams = [];
-  for (let i = 0; i < STREAMS; i++) {
+  for (let attempt = 0; attempt < TRIES && streams.length < STREAMS; attempt++) {
     const source = findSource(rng);
     const points = source && flowDownhill(source.x, source.z, rng);
     if (!points || points.length < MIN_LENGTH) continue;
@@ -113,6 +124,7 @@ export function createStreams(scene, player, hud, sound, needs) {
 
   let nearWater = false;
   return {
+    paths: streams,
     update(dt) {
       texture.offset.y -= dt * 0.6;
       nearWater = !player.swimming && distanceToWater() < REACH;

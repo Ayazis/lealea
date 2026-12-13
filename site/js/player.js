@@ -9,8 +9,11 @@ const GRAVITY = 22, JUMP = 7.5;
 const SWIM_DEPTH = 1.3; // water deeper than this: you float instead of walk
 const WADE_DEPTH = 0.25; // water deeper than this slows you down
 const BODY_RADIUS = 0.25;
-const WORLD_RADIUS = 1200;
+const WORLD_RADIUS = 2600;
 const MAX_PITCH = 1.5;
+const FLY_SPEED = 16, FLY_CLIMB = 7, FLY_CEILING = 160, FLY_BLEND = 3;
+const FLY_ABOVE_GROUND = 0.15;
+const SAFE_FROM_TREES = 9; // metres above the ground where you fly over the treetops
 
 export class Player {
   // trees: solid trunks { x, z, radius }
@@ -24,6 +27,7 @@ export class Player {
     this.pitch = 0;
     this.onGround = false;
     this.swimming = false;
+    this.flying = false;
     this.held = false; // see holdAt
     this.bob = 0;
     camera.rotation.order = 'YXZ';
@@ -36,6 +40,14 @@ export class Player {
   look(right, down) {
     this.yaw -= right;
     this.pitch = clamp(this.pitch - down, -MAX_PITCH, MAX_PITCH);
+  }
+
+  // wings out or away; returns true when you fly now
+  toggleFlying() {
+    this.flying = !this.flying;
+    this.vel.set(0, 0, 0);
+    if (this.flying) this.onGround = false;
+    return this.flying;
   }
 
   spawnAt(x, z, yaw = 0) {
@@ -58,6 +70,10 @@ export class Player {
       this.#moveCamera(dt);
       return;
     }
+    if (this.flying) {
+      this.#fly(dt);
+      return;
+    }
     const waterDepth = WATER_LEVEL - heightAt(this.pos.x, this.pos.z);
     this.swimming = waterDepth > SWIM_DEPTH;
 
@@ -68,6 +84,30 @@ export class Player {
 
     this.#slideAroundTrees();
     this.#stayOnGround();
+    this.#stayInWorld();
+    this.#moveCamera(dt);
+  }
+
+  // flying: swim through the air in the direction you look
+  #fly(dt) {
+    const { forward, side, up, down } = this.controls;
+    const cosPitch = Math.cos(this.pitch);
+    const look = new THREE.Vector3(-Math.sin(this.yaw) * cosPitch, Math.sin(this.pitch), -Math.cos(this.yaw) * cosPitch);
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const wish = look.multiplyScalar(forward).addScaledVector(right, side).clampLength(0, 1).multiplyScalar(FLY_SPEED);
+    wish.y += ((up ? 1 : 0) - (down ? 1 : 0)) * FLY_CLIMB;
+    this.vel.lerp(wish, Math.min(1, FLY_BLEND * dt));
+    this.pos.addScaledVector(this.vel, dt);
+    this.swimming = false;
+
+    const ground = Math.max(heightAt(this.pos.x, this.pos.z), WATER_LEVEL);
+    if (this.pos.y - ground < SAFE_FROM_TREES) this.#slideAroundTrees();
+    if (this.pos.y <= ground + FLY_ABOVE_GROUND) {
+      this.pos.y = ground + FLY_ABOVE_GROUND;
+      if (down) this.flying = false; // pushing down on the ground: you land
+    }
+    this.pos.y = Math.min(this.pos.y, FLY_CEILING);
+    this.onGround = false;
     this.#stayInWorld();
     this.#moveCamera(dt);
   }

@@ -36,6 +36,8 @@ import { createBottleMessage } from './surprises/bottle.js';
 import { createTreasureChest, findTreasureSpot } from './surprises/treasure-chest.js';
 import { createMapScreen } from './surprises/map-screen.js';
 import { createCave } from './surprises/cave.js';
+import { createArrival } from './arrival.js';
+import { createFlight } from './flight.js';
 import { createDolphinRide } from './surprises/dolphin-ride.js';
 
 const SPAWN_ANGLE = 2.3; // direction from the island centre
@@ -89,6 +91,9 @@ const mapScreen = createMapScreen(document.getElementById('map'), player, () => 
   ...(cave.found ? [{ x: cave.site.x, z: cave.site.z, symbol: '💎' }] : []),
 ]);
 
+const arrival = createArrival(player, hud, sound, needs);
+const flight = createFlight({ player, camera, controls, hud, sound, needs, busy: () => dolphinRide.riding || sleep.asleep || player.held });
+
 function toggleMap() {
   if (inventory.hasMap) mapScreen.toggle();
   else hud.tell('Je hebt nog geen schatkaart. Zoek de flessenpost op het strand! 🍾', 3);
@@ -129,8 +134,9 @@ const actions = {
   toggleSling: hunting.toggleSling,
   befriend: interactions.act,
   build: builds.act,
-  toggleFly: () => {},
+  toggleFly: flight.toggle,
   toggleMap,
+  sleep: () => (sleep.source.prompt() ? sleep.source.act() : hud.tell('Je bent nog niet moe! Eerst even spelen. 😊')),
   pause: startScreen.pause,
   toggleSound: () => hud.tell(sound.toggleMute() ? '🔇 Geluid uit' : '🔊 Geluid aan', 1.5),
 };
@@ -160,13 +166,15 @@ renderer.setAnimationLoop(() => {
   chest.update(dt);
   cave.update(dt);
   mapScreen.update(dt);
+  flight.update(dt);
+  arrival.update();
   if (!sleep.asleep) needs.update(dt, { night: cycle.isNight, swimming: player.swimming });
   sleep.update(dt);
   interactions.update();
   builds.update();
   hud.update(dt);
   sound.update(dt, camera);
-  touch?.update({ canDive: player.swimming, canBefriend: interactions.available, canBuild: builds.available, hasMap: inventory.hasMap });
+  touch?.update({ canDive: player.swimming || player.flying, canBefriend: interactions.available, canBuild: builds.available, hasMap: inventory.hasMap, canSleep: sleep.source.prompt() !== null });
   sky.update(dt, camera);
   underwater.update(dt, camera, player.swimming);
   water.update(dt); // after underwater, which decides the fog
@@ -174,4 +182,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // handy for debugging in the console
-window.game = { actions, weather, rainbow, bottle, chest, cave, dolphinRide, hud, interactions, sound, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };
+window.game = { streams, actions, weather, rainbow, bottle, chest, cave, dolphinRide, hud, interactions, sound, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };

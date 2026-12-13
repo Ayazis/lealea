@@ -12,10 +12,10 @@ const NIGHT_BRIGHTNESS = 0.12;
 
 export function createUnderwater(scene, spawn, sky, hud) {
   const spawnAngle = Math.atan2(spawn.z, spawn.x);
-  const seabed = createSeabed(spawnAngle);
+  const seabed = createSeabed();
   const treasure = createTreasure(spawnAngle, hud);
   const bubbles = createBubbles();
-  scene.add(seabed, treasure.chest, bubbles.points);
+  scene.add(seabed.group, treasure.chest, bubbles.points);
 
   const blue = new THREE.Color();
   function setHaze(under) {
@@ -34,6 +34,7 @@ export function createUnderwater(scene, spawn, sky, hud) {
     update(dt, camera, swimming) {
       const under = camera.position.y < WATER_LEVEL;
       setHaze(under);
+      seabed.update(camera.position);
       bubbles.points.visible = under;
       if (under) {
         bubbles.update(dt, camera.position);

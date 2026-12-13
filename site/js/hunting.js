@@ -69,7 +69,7 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
   return {
     // one button for everything: catch a fish, climb and shake a palm, shoot, or just grab
     useHands() {
-      if (cooldown > 0) return;
+      if (cooldown > 0 || player.flying) return;
       cooldown = COOLDOWN;
       hands.grab();
       const fish = fishInReach();
@@ -90,7 +90,7 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
       tummy.update(dt);
       coconuts.update(dt);
       climbing.update(dt);
-      hands.update(dt, { armed, swimming: player.swimming, speed: player.speed });
+      hands.update(dt, { armed, swimming: player.swimming, speed: player.speed, flying: player.flying });
       pebbles.update(dt);
       feathers.update(dt);
     },
