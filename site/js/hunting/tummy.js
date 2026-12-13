@@ -53,6 +53,7 @@ export function createTummy(hud, sound, needs) {
       if (kind === 'leg') roastedLegs++; else roastedFishes++;
       show();
     },
+    get level() { return tummy; },
     get hasRaw() { return chickenLegs + fishes > 0; },
     addCoconut(golden) { coconuts += golden ? GOLDEN_COCONUT_WORTH : 1; show(); },
     eat() {

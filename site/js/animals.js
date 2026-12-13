@@ -96,6 +96,7 @@ export function createAnimals(scene, player, hud, sound, needs) {
     list,
     befriendNearest,
     get nearest() { return nearest; },
+    get friendCount() { return friendCount + secretsFound; },
     say: labels.say,
     // a happy burst of hearts around a friend
     cheer(animal) { hearts.burst(animal.body.position); },
