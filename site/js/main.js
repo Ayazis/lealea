@@ -116,7 +116,7 @@ interactions.add(campfires.source);
 interactions.add(streams.source);
 interactions.add(petting.source);
 interactions.add(sleep.source);
-const builds = createInteractions(hud.showBuildHint);
+const builds = createInteractions(hud.showBuildHint, 6);
 for (const source of [...building.sources, campfires.buildSource]) builds.add(source);
 
 // ---- controls and start screen ---------------------------------------------
@@ -170,8 +170,8 @@ renderer.setAnimationLoop(() => {
   arrival.update();
   if (!sleep.asleep) needs.update(dt, { night: cycle.isNight, swimming: player.swimming });
   sleep.update(dt);
-  interactions.update();
-  builds.update();
+  interactions.update(dt);
+  builds.update(dt);
   hud.update(dt);
   sound.update(dt, camera);
   touch?.update({ canDive: player.swimming || player.flying, canBefriend: interactions.available, canBuild: builds.available, hasMap: inventory.hasMap, canSleep: sleep.source.prompt() !== null });

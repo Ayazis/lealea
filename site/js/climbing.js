@@ -92,7 +92,6 @@ export function createClimbing(player, trees, hud, shakeDown) {
     const palm = palms.find((candidate) => distanceTo(candidate) < REACH);
     if (!palm) return;
     hinted = palm;
-    hud.tell('🌴 Kijk naar de palm en klik om te klimmen!', 3);
   }
 
   return {

@@ -49,10 +49,19 @@ export function createHud(root, onCelebrate) {
   const speech = find('speech');
   const dark = find('dark');
   const bars = Object.fromEntries(NEEDS.map((need) => [need.key, createBar(find('needs'), need)]));
+  let buildText = null;
+  let hasDived = false; // the dive tip is only for the first time
   let messageTime = 0;
   let speechTime = 0;
   let lastTold = { text: '', age: Infinity };
   let partyTimer = null;
+
+  // only one hint at a time: the action hint wins, and no hint while a message is up
+  function applyBuildHint() {
+    const show = buildText && hint.hidden && message.hidden;
+    buildHint.textContent = show ? `${KEY.build}: ${buildText}` : '';
+    buildHint.hidden = !show;
+  }
 
   return {
     // a short message that goes away by itself
@@ -90,11 +99,12 @@ export function createHud(root, onCelebrate) {
     showHint(text) {
       hint.textContent = text ? `${KEY.interact}: ${text}` : '';
       hint.hidden = !text;
+      applyBuildHint();
     },
     // what the building button would build right now, if anything
     showBuildHint(text) {
-      buildHint.textContent = text ? `${KEY.build}: ${text}` : '';
-      buildHint.hidden = !text;
+      buildText = text;
+      applyBuildHint();
     },
     // how full each meter is (0..100): sleep, fun and thirst
     showNeeds(levels) {
@@ -104,7 +114,8 @@ export function createHud(root, onCelebrate) {
       wood.textContent = `🪵 ${sticks}`;
     },
     showDiveHint({ swimming, under }) {
-      dive.hidden = !swimming;
+      hasDived ||= under;
+      dive.hidden = !swimming || hasDived;
       dive.textContent = under
         ? `🫧 ${KEY.up} = omhoog · ${KEY.down} = omlaag`
         : `🤿 Houd ${KEY.down} ingedrukt om te duiken`;
@@ -117,6 +128,7 @@ export function createHud(root, onCelebrate) {
     },
     update(dt) {
       lastTold.age += dt;
+      applyBuildHint();
       if (messageTime > 0) {
         messageTime -= dt;
         if (messageTime <= 0) message.hidden = true;

@@ -4,17 +4,23 @@
 //
 // A source is { prompt(): text or null, act() }.
 
-export function createInteractions(showHint) {
+// `hintSeconds`: how long a hint stays on screen (Infinity = as long as it applies)
+export function createInteractions(showHint, hintSeconds = Infinity) {
   const sources = [];
   let current = null;
+  let shownText = null;
+  let shownFor = 0;
   return {
     add(source) { sources.push(source); },
     get available() { return current !== null; },
     act() { current?.act(); },
-    update() {
+    update(dt) {
       let text = null;
       current = sources.find((source) => (text = source.prompt())) ?? null;
-      showHint(current ? text : null);
+      if (!current) text = null;
+      shownFor = text === shownText ? shownFor + dt : 0;
+      shownText = text;
+      showHint(shownFor < hintSeconds ? text : null);
     },
   };
 }
