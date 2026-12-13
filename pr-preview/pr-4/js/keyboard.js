@@ -8,7 +8,7 @@ const MOVE_KEYS = {
   Space: 'up',
   ShiftLeft: 'down', ShiftRight: 'down',
 };
-const LOOK_SPEED = 0.0022; // radians per pixel
+const LOOK_SPEED = 0.0016; // radians per pixel
 
 export function setupKeyboardAndMouse(canvas, controls, { look, useHands, eat, toggleSling, befriend, build, toggleFly, toggleMap, sleep, toggleSound }) {
   const actionKeys = { KeyE: befriend, KeyB: build, KeyV: toggleFly, KeyK: toggleMap, KeyZ: sleep, KeyF: toggleSling, KeyQ: eat, KeyM: toggleSound };
