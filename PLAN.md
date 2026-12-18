@@ -55,6 +55,7 @@ Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
 - [ ] Bouwen
 - [ ] Dieren aaien
 - [ ] Zwemmen en ontdekken
+- [ ] Overal onder water zijn leuke dingen, niet alleen bij de eilanden en het vasteland 🐠
 - [ ] Een schatkaart zoeken
 - [ ] Een schatkist openmaken
 - [ ] Een zandkasteel bouwen
