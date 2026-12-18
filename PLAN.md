@@ -62,6 +62,7 @@ Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
 - [ ] Een schatkist openmaken
 - [ ] Een zandkasteel bouwen
 - [ ] Een raket bouwen en naar de maan vliegen 🚀🌙
+- [ ] Op de maan: springen, want daar ben je zo licht, en een maanvriendje ontmoeten 👽
 - [ ] Kuilen graven in de grond 🕳️
 - [ ] Een kuil vol water laten lopen: dan is het een zwembad 🏊
 
