@@ -8,6 +8,7 @@ Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
 - [ ] Een vasteland erbij
 - [ ] Op het vasteland staat een berg van 18,5 kilometer hoog! ⛰️
 - [ ] Bovenaan de berg zit een haakje met een touw eraan: pak het touw onderaan vast en klim omhoog 🧗
+- [ ] Onderweg omhoog kun je uitrusten en een hapje eten 🍌😴
 
 ## 🐾 Meer dieren
 
