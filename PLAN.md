@@ -58,6 +58,7 @@ Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
 - [ ] Een schatkaart zoeken
 - [ ] Een schatkist openmaken
 - [ ] Een zandkasteel bouwen
+- [ ] Kuilen graven in de grond 🕳️
 
 ## 🐠 Onder water
 
