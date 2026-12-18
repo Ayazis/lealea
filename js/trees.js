@@ -3,11 +3,12 @@
 // so hundreds of trees cost only a handful of draw calls.
 import * as THREE from 'three';
 import { fbm, mulberry32, smoothstep } from './noise.js';
-import { heightAt, ISLAND } from './world.js';
+import { heightAt, ISLANDS } from './world.js';
 import { makeLeafy, makePalm } from './tree-models.js';
 
-const MAX_TREES = 1100;
-const MAX_TRIES = 40000;
+const TREES_ON_HOME_ISLAND = 1100;
+const TRIES_PER_TREE = 36;
+const MAX_TREES_ON_ONE_ISLAND = 3200; // the mainland would otherwise have far too many
 const MAX_SLOPE = 0.7;
 const LOWEST_TREE = 1.3; // metres above the sea; lower is bare beach
 const HILLS_FROM = 4.5; // palms grow below this height, leafy trees above it
@@ -44,9 +45,9 @@ function createSpacingGrid() {
   };
 }
 
-function randomSpot(rng) {
-  const angle = rng() * Math.PI * 2, distance = Math.sqrt(rng()) * ISLAND.radius * 1.2;
-  const x = ISLAND.x + Math.cos(angle) * distance, z = ISLAND.z + Math.sin(angle) * distance;
+function randomSpot(rng, island) {
+  const angle = rng() * Math.PI * 2, distance = Math.sqrt(rng()) * island.radius * 1.2;
+  const x = island.x + Math.cos(angle) * distance, z = island.z + Math.sin(angle) * distance;
   return { x, y: heightAt(x, z), z };
 }
 
@@ -64,11 +65,18 @@ function pickKind({ x, y, z }, rng) {
   return rng() < KINDS[kind].chance(grove) ? kind : null;
 }
 
-function plantTrees(rng) {
+// a bigger island has more trees, in proportion to its size
+function treesFor(island) {
+  const homeRadius = ISLANDS[0].radius;
+  return Math.min(MAX_TREES_ON_ONE_ISLAND, Math.round(TREES_ON_HOME_ISLAND * (island.radius / homeRadius) ** 2));
+}
+
+function plantTrees(rng, island) {
   const grid = createSpacingGrid();
   const trees = [];
-  for (let tries = 0; tries < MAX_TRIES && trees.length < MAX_TREES; tries++) {
-    const spot = randomSpot(rng);
+  const wanted = treesFor(island);
+  for (let tries = 0; tries < wanted * TRIES_PER_TREE && trees.length < wanted; tries++) {
+    const spot = randomSpot(rng, island);
     if (!canGrowAt(spot)) continue;
     const kind = pickKind(spot, rng);
     if (!kind) continue;
@@ -79,7 +87,7 @@ function plantTrees(rng) {
     const variant = Math.floor(rng() * VARIANTS);
     const yaw = rng() * Math.PI * 2;
     const scale = 0.8 + rng() * 0.5;
-    trees.push({ ...spot, kind, variant, yaw, scale, radius: radius * scale });
+    trees.push({ ...spot, kind, variant, yaw, scale, radius: radius * scale, island });
   }
   return trees;
 }
@@ -118,7 +126,7 @@ export function createTrees() {
   const rng = mulberry32(2024);
   const shapes = Object.entries(KINDS).flatMap(([kind, { make }]) =>
     Array.from({ length: VARIANTS }, (_, variant) => ({ kind, variant, geometry: make(rng) })));
-  const trees = plantTrees(rng);
+  const trees = ISLANDS.flatMap((island) => plantTrees(rng, island));
   for (const tree of trees) {
     const { crown } = shapes.find(({ kind, variant }) => kind === tree.kind && variant === tree.variant).geometry.userData;
     if (!crown) continue;

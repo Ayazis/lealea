@@ -9,6 +9,7 @@ const WAVE_SECONDS = 7;
 
 export function createAmbience(synth) {
   const waves = synth.drone(500);
+  const rain = synth.drone(3500);
   let time = 0;
   let nextBird = 3;
   let nextBubble = 0;
@@ -19,6 +20,8 @@ export function createAmbience(synth) {
   }
 
   return {
+    // 0..1: how hard it rains (you hear it less under water)
+    setRain(level, under) { rain.value = under ? level * 0.015 : level * 0.09; },
     update(dt, position, under) {
       time += dt;
       const nearness = 1 - Math.min(1, Math.max(0, heightAt(position.x, position.z) - WATER_LEVEL) / HIGH_UP);

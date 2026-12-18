@@ -8,16 +8,17 @@ const MOVE_KEYS = {
   Space: 'up',
   ShiftLeft: 'down', ShiftRight: 'down',
 };
-const LOOK_SPEED = 0.0022; // radians per pixel
+const LOOK_SPEED = 0.0016; // radians per pixel
 
-export function setupKeyboardAndMouse(canvas, controls, { look, useHands, eat, toggleSling, befriend, toggleSound }) {
-  const actionKeys = { KeyE: befriend, KeyF: toggleSling, KeyQ: eat, KeyM: toggleSound };
+export function setupKeyboardAndMouse(canvas, controls, { look, useHands, eat, toggleSling, befriend, build, choose, play, toggleFly, toggleMap, sleep, toggleSound }) {
+  const actionKeys = { KeyE: befriend, KeyB: build, KeyG: play, KeyV: toggleFly, KeyK: toggleMap, KeyZ: sleep, KeyF: toggleSling, KeyQ: eat, KeyM: toggleSound };
   const isPlaying = () => document.pointerLockElement === canvas;
 
   addEventListener('keydown', (e) => {
     if (e.code === 'Space') e.preventDefault();
     if (e.code in MOVE_KEYS) controls.hold(e.code, MOVE_KEYS[e.code]);
     if (e.code in actionKeys && !e.repeat && isPlaying()) actionKeys[e.code]();
+    if (/^Digit[1-9]$/.test(e.code) && isPlaying()) choose(Number(e.code.slice(5)));
   });
   addEventListener('keyup', (e) => controls.letGo(e.code));
   addEventListener('blur', () => controls.letGoAll());

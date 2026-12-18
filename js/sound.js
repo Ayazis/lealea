@@ -25,6 +25,7 @@ export function createSound(player) {
   const synth = createSynth(context, muffle);
   const ambience = createAmbience(synth);
   let muted = false;
+  let rainLevel = 0;
 
   // while paused nothing is queued, or it would all sound at once later
   const audible = () => context.state === 'running';
@@ -38,6 +39,7 @@ export function createSound(player) {
     resume() { context.resume(); },
     pause() { context.suspend(); },
     // returns true when the sound is now off
+    setRain(level) { rainLevel = level; },
     toggleMute() {
       muted = !muted;
       master.gain.value = muted ? 0 : VOLUME;
@@ -48,6 +50,7 @@ export function createSound(player) {
       const under = camera.position.y < WATER_LEVEL;
       muffle.frequency.value = under ? MUFFLED : CLEAR;
       ambience.update(dt, camera.position, under);
+      ambience.setRain(rainLevel, under);
       footsteps.update(dt);
     },
   };

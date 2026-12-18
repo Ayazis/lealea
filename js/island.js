@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import { fbm, simplex2, smoothstep, clamp } from './noise.js';
 import { VALUE_NOISE } from './shader-noise.js';
-import { heightAt, ISLAND, SEA_FLOOR } from './world.js';
+import { heightAt, ISLANDS, SEA_FLOOR } from './world.js';
 
-const TILE_SIZE = ISLAND.radius * 3.2;
-const TILE_SEGMENTS = 320;
+const TILE_REACH = 3.2; // the terrain tile is this many radii wide
+const CELL = 1.3; // metres between two points of the terrain
+const BIG_CELL = 3.2; // a huge island gets a coarser mesh, or it would be too heavy
+const BIG_ISLAND = 200; // radius from which an island counts as huge
 
 const COLORS = {
   deepSand: new THREE.Color('#b9a477'),
@@ -65,10 +67,12 @@ function addGroundDetail(mat) {
   };
 }
 
-function terrainGeometry() {
-  const geo = new THREE.PlaneGeometry(TILE_SIZE, TILE_SIZE, TILE_SEGMENTS, TILE_SEGMENTS);
+function terrainGeometry(island) {
+  const size = island.radius * TILE_REACH;
+  const segments = Math.ceil(size / (island.radius >= BIG_ISLAND ? BIG_CELL : CELL));
+  const geo = new THREE.PlaneGeometry(size, size, segments, segments);
   geo.rotateX(-Math.PI / 2);
-  geo.translate(ISLAND.x, 0, ISLAND.z);
+  geo.translate(island.x, 0, island.z);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
   geo.computeVertexNormals();
@@ -87,11 +91,9 @@ function paintGround(geo) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
 
-function createTerrain() {
-  const geo = terrainGeometry();
+function createTerrain(island, material) {
+  const geo = terrainGeometry(island);
   paintGround(geo);
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
-  addGroundDetail(material);
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
@@ -110,6 +112,9 @@ function createSeaFloor() {
 
 export function createIsland() {
   const group = new THREE.Group();
-  group.add(createTerrain(), createSeaFloor());
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  addGroundDetail(material);
+  for (const island of ISLANDS) group.add(createTerrain(island, material));
+  group.add(createSeaFloor());
   return group;
 }

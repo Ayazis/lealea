@@ -22,4 +22,13 @@ export const voices = {
     s.tone({ from: 1500 + i * 200, to: 2800, duration: 0.08, volume: 0.1 * volume, delay })),
   chicken: (s, volume) => repeat(3, 0.14, (delay, i) =>
     s.tone({ from: i < 2 ? 500 : 700, to: 350, duration: i < 2 ? 0.08 : 0.25, volume: 0.07 * volume, type: 'square', delay })),
+  frog: (s, volume) => repeat(2, 0.2, (delay) =>
+    s.tone({ from: 240, to: 420, duration: 0.14, volume: 0.14 * volume, type: 'square', delay })),
+  flamingo: (s, volume) => repeat(2, 0.3, (delay) =>
+    s.tone({ from: 700, to: 950, duration: 0.25, volume: 0.1 * volume, type: 'triangle', delay })),
+  snail: (s, volume) => s.tone({ from: 200, to: 320, duration: 0.15, volume: 0.1 * volume }),
+  unicorn: (s, volume) => repeat(4, 0.1, (delay, i) =>
+    s.tone({ from: 660 * 1.25 ** i, duration: 0.4, volume: 0.1 * volume, type: 'triangle', delay })),
+  firefly: (s, volume) => repeat(3, 0.1, (delay, i) =>
+    s.tone({ from: 1800 + i * 300, duration: 0.15, volume: 0.05 * volume, delay })),
 };
