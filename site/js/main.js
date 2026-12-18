@@ -13,6 +13,10 @@ import { createTouchControls } from './touch.js';
 import { Player } from './player.js';
 import { createHud } from './hud.js';
 import { createAnimals } from './animals.js';
+import { createRainbow } from './rainbow.js';
+import { createWreck } from './wreck.js';
+import { createGrandpa } from './grandpa.js';
+import { createPlaces } from './places.js';
 import { createUnderwater } from './underwater.js';
 import { createHunting } from './hunting.js';
 import { createSound } from './sound.js';
@@ -35,12 +39,18 @@ const canvas = renderer.domElement;
 
 const sky = createSky(scene, renderer);
 const water = createWater(scene, sky);
+const rainbow = createRainbow(scene);
 const forest = createTrees();
 scene.add(createIsland(), forest.group);
 
 const controls = createControls();
 const player = new Player(camera, controls, forest.trees);
 spawnOnBeach(player);
+
+// the ship sank: its pieces lie on the beach, and opa is next to you
+const places = createPlaces(player);
+createWreck(scene, places);
+const grandpa = createGrandpa(scene, places.start(0, 2.5));
 
 const sound = createSound(player);
 const hud = createHud(document.body, () => sound.play('fanfare'));
@@ -52,7 +62,7 @@ const hunting = createHunting(scene, camera, player, animals, hud, sound, forest
 
 const overlay = document.getElementById('overlay');
 const startScreen = createStartScreen(overlay, canvas, (playing) => {
-  if (playing) { sound.resume(); touch?.show(); } else { sound.pause(); touch?.hide(); }
+  if (playing) { sound.resume(); touch?.show(); grandpa.greet(); } else { sound.pause(); touch?.hide(); }
 });
 setupNameField(document.getElementById('name'), overlay.querySelector('.hello'), startScreen.play);
 
@@ -76,6 +86,8 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), MAX_STEP);
   player.update(dt);
   animals.update(dt, player.pos);
+  grandpa.update(dt, player.pos);
+  rainbow.update(dt, player.pos);
   hunting.update(dt);
   hud.update(dt);
   sound.update(dt, camera);

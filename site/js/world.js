@@ -51,3 +51,11 @@ export function distanceToHeight(angle, height, { from = 0, step = 0.5, max = 40
   }
   return distance;
 }
+
+export const ISLANDS = [ISLAND];
+
+// The island whose middle is closest to this spot.
+export function nearestIsland({ x, z }) {
+  return ISLANDS.reduce((best, island) =>
+    (Math.hypot(x - island.x, z - island.z) < Math.hypot(x - best.x, z - best.z) ? island : best));
+}

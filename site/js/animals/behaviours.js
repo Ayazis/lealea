@@ -9,12 +9,12 @@ const FISH_MAX_GROUND = -0.4; // higher ground than this, and the fish lies on t
 
 // ---- shared moves ----------------------------------------------------------
 
-const distanceTo = (a, p) => Math.hypot(p.x - a.x, p.z - a.z);
+export const distanceTo = (a, p) => Math.hypot(p.x - a.x, p.z - a.z);
 const headingTo = (dx, dz) => Math.atan2(-dz, dx);
-const lookAt = (a, p) => { a.heading = headingTo(p.x - a.x, p.z - a.z); };
+export const lookAt = (a, p) => { a.heading = headingTo(p.x - a.x, p.z - a.z); };
 
 // walk towards a point; returns false if the way is blocked (e.g. deep sea)
-function step(a, target, speed, dt, minGround) {
+export function step(a, target, speed, dt, minGround) {
   const dx = target.x - a.x, dz = target.z - a.z;
   const distance = Math.hypot(dx, dz);
   if (distance < 0.2) return false;
