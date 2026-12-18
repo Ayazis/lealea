@@ -59,6 +59,7 @@ Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
 - [ ] Een schatkaart zoeken
 - [ ] Een schatkist openmaken
 - [ ] Een zandkasteel bouwen
+- [ ] Een raket bouwen en naar de maan vliegen 🚀🌙
 - [ ] Kuilen graven in de grond 🕳️
 - [ ] Een kuil vol water laten lopen: dan is het een zwembad 🏊
 
