@@ -6,7 +6,7 @@ Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
 
 - [ ] Twee eilanden erbij
 - [ ] Een vasteland erbij
-- [ ] Op het vasteland staat een berg van 18,5 kilometer hoog! ⛰️
+- [ ] Op het vasteland staat een enorm hoge berg, de hoogste van de wereld! ⛰️ (Niet letterlijk 18,5 kilometer: hij moet vooral heel erg hoog voelen.)
 - [ ] Bovenaan de berg zit een haakje met een touw eraan: pak het touw onderaan vast en klim omhoog 🧗
 - [ ] Onderweg omhoog kun je uitrusten en een hapje eten 🍌😴
 
