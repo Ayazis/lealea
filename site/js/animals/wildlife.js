@@ -1,4 +1,4 @@
-// Animals spread over the whole island: monkeys in the hills, pigs and
+// Animals spread over the whole island: monkeys in the palms, pigs and
 // chickens in the meadows, crabs and turtles on every beach, birds over the
 // trees, and fish and dolphins all around the coast.
 // A few of them have a name and can become your friend; the rest live their lives.
@@ -22,10 +22,19 @@ const DOLPHIN_OFFSHORE = -17; // negative = out at sea
 const scaled = (places, count) => Math.max(1, Math.round(count * (places.scale ?? 1)));
 const around = (count, i) => (i / count) * Math.PI * 2 + rand(-0.2, 0.2); // evenly spread directions
 
+// A monkey that lives up in a palm and climbs down when you come close (see behaviours.js).
+export function addTreeMonkey(add, palm, options) {
+  add('treeMonkey', monkey(), { x: palm.x, z: palm.z }, { palm, voice: 'monkey', side: rand(0, Math.PI * 2), speed: 3.6, size: 1.2, ...options });
+}
+
 function addHillAndMeadowWalkers(add, places) {
   const { land } = places;
   const count = (key) => scaled(places, COUNTS[key]);
-  for (let i = 0; i < count('monkeys'); i++) add('walker', monkey(), land(...HILLS), { speed: 3.6, size: 1.2 });
+  // on the starting island monkeys live up in the palms; elsewhere they roam the hills
+  for (let i = 0; i < count('monkeys'); i++) {
+    if (places.palm) addTreeMonkey(add, places.palm());
+    else add('walker', monkey(), land(...HILLS), { speed: 3.6, size: 1.2 });
+  }
   for (let i = 0; i < count('pigs'); i++) add('walker', pig(), land(...MEADOWS), { speed: 3 });
   for (let i = 0; i < count('chickens'); i++) add('chicken', chicken(), land(...MEADOWS), { voice: 'chicken', speed: 5.2, size: 1.1 });
 }
@@ -81,8 +90,8 @@ function addSeaLife(add, places) {
 }
 
 // Friends far away from where you start: there is something to find everywhere.
-function addFarAwayFriends(add, { land, shore }) {
-  add('walker', monkey(), land(...HILLS), { name: 'Aapje Bobo', voice: 'monkey', hello: 'Oe oe aa aa! Hoi {naam}!', speed: 3.6, size: 1.2 });
+function addFarAwayFriends(add, { land, shore, palm }) {
+  addTreeMonkey(add, palm(), { name: 'Aapje Bobo', hello: 'Oe oe aa aa! Hoi {naam}!' });
   add('walker', pig(), land(...MEADOWS), { name: 'Varkentje Roos', voice: 'pig', hello: 'Knorrr! Wil je met me spelen?', speed: 3 });
   add('walker', turtle(), shore(3.5, rand(0, 2)), { name: 'Schildpad Sara', voice: 'turtle', hello: 'Ik ben niet langzaam, ik ben rustig...', speed: 1.3, size: 1.2, wet: true });
   add('flyer', bird('#2fb34a', '#f2d030', '#e03a2c', 0.45), land(...HILLS), { name: 'Papegaai Kiwi', voice: 'parrot', hello: 'Kiwi kan praten! Hoi {naam}!', radius: 6, height: 4, pace: 0.5, flap: 9, size: 1.2 });

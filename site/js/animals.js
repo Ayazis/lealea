@@ -18,7 +18,7 @@ const BEFRIEND_JOY = 18;
 const NEAR_FRIEND = 2.6; // metres from which you can pet a friend
 const ACTIVE_RANGE = 170; // animals further away than this sleep: they are not drawn or moved
 
-export function createAnimals(scene, player, hud, sound, needs) {
+export function createAnimals(scene, player, hud, sound, needs, trees) {
   const group = new THREE.Group();
   scene.add(group);
   const labels = createLabels(group);
@@ -37,7 +37,7 @@ export function createAnimals(scene, player, hud, sound, needs) {
     group.add(animal.body);
     list.push(animal);
   }
-  populate(add, player);
+  populate(add, player, trees);
 
   const befriendable = list.filter((animal) => animal.name);
   const regular = befriendable.filter((animal) => !animal.secret); // secret animals are a surprise: they are not counted

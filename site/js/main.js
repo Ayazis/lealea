@@ -71,7 +71,7 @@ const sound = createSound(player);
 const hud = createHud(document.body, () => sound.play('fanfare'));
 const needs = createNeeds(hud, sound, (reason) => sleep.faint(reason));
 const inventory = createInventory(hud);
-const animals = createAnimals(scene, player, hud, sound, needs);
+const animals = createAnimals(scene, player, hud, sound, needs, forest.trees);
 const underwater = createUnderwater(scene, player.pos, sky, hud);
 const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees, needs);
 const streams = createStreams(scene, player, hud, sound, needs);

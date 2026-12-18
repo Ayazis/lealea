@@ -1,7 +1,7 @@
 // How each type of animal moves. Every behaviour is called each frame with
 // the animal, the time step, the player's position and say(animal, text, seconds).
 import * as THREE from 'three';
-import { rand } from '../noise.js';
+import { clamp, rand } from '../noise.js';
 import { distanceToHeight, heightAt, islandAt, pointAt } from '../world.js';
 
 const ANY_DEPTH = -30; // "the ground may be this low": the whole sea
@@ -85,6 +85,36 @@ function walker(a, dt, p) {
   const happyHop = a.friend && !moving ? Math.abs(Math.sin(performance.now() * 0.004 + a.home.x)) * 0.06 : 0;
   a.body.position.set(a.x, Math.max(heightAt(a.x, a.z), -0.2) + happyHop, a.z);
   a.body.rotation.y = a.heading + (a.sideways && moving ? Math.PI / 2 : 0);
+}
+
+// ---- tree monkey -----------------------------------------------------------
+
+const PERCH = 0.9; // how far up the trunk it sits (1 = the very top)
+const CLIMB_METRES_PER_SECOND = 3;
+const COME_DOWN_WITHIN = 7; // metres from the palm
+const HUG_TRUNK = 0.3; // metres from the middle of the trunk
+const CHATTER_CHANCE = 0.15; // per second, while you are near
+
+// Lives up in a palm; climbs down to say hi when you come near, back up when you leave.
+// Once it is your friend it walks around with you like the others.
+function treeMonkey(a, dt, p, say) {
+  if (a.friend) return walker(a, dt, p);
+  a.climb ??= 1; // 0 = at the foot of the palm, 1 = in its top
+  const near = distanceTo(a.home, p) < COME_DOWN_WITHIN;
+  const before = a.climb;
+  const rate = (CLIMB_METRES_PER_SECOND * dt) / a.palm.crown.y;
+  a.climb = clamp(a.climb + (near ? -rate : rate), 0, 1);
+  const trunk = a.palm.trunkAt(a.climb * PERCH);
+  a.x = trunk.x + Math.cos(a.side) * HUG_TRUNK;
+  a.z = trunk.z + Math.sin(a.side) * HUG_TRUNK;
+  const climbing = a.climb !== before;
+  swingLegs(a, climbing, dt);
+  if (climbing) a.heading = headingTo(trunk.x - a.x, trunk.z - a.z);
+  else lookAt(a, p);
+  if (near && !climbing && Math.random() < CHATTER_CHANCE * dt) say(a, 'Oe oe aa aa!', 2);
+  a.body.position.set(a.x, Math.max(trunk.y - 0.5, heightAt(a.x, a.z)), a.z);
+  a.body.rotation.y = a.heading;
+  return climbing;
 }
 
 // ---- flyer -----------------------------------------------------------------
@@ -179,4 +209,4 @@ function fish(a, dt, p) {
   a.body.rotation.y = a.heading;
 }
 
-export const behaviours = { walker, flyer, swimmer, chicken, fish };
+export const behaviours = { walker, treeMonkey, flyer, swimmer, chicken, fish };
