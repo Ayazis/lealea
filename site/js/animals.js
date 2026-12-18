@@ -12,11 +12,17 @@ import { createLabels } from './animals/labels.js';
 import { populate } from './animals/zoo.js';
 
 const GONE_SECONDS = 25; // after catching one, until a new one shows up
-const REACH = 4; // metres from which you can befriend an animal
+const REACH = 6; // metres from which you can befriend an animal
 const EARSHOT = 25; // metres
-const EMOJI = { monkey: '🐵', pig: '🐷', crab: '🦀', turtle: '🐢', parrot: '🦜', gull: '🕊️', butterfly: '🦋', dolphin: '🐬' };
+const BEFRIEND_JOY = 18;
+const NEAR_FRIEND = 2.6; // metres from which you can pet a friend
+const ACTIVE_RANGE = 170; // animals further away than this sleep: they are not drawn or moved
+const EMOJI = {
+  monkey: '🐵', pig: '🐷', crab: '🦀', turtle: '🐢', parrot: '🦜', gull: '🕊️', butterfly: '🦋', dolphin: '🐬',
+  frog: '🐸', flamingo: '🦩', snail: '🐌', firefly: '✨', unicorn: '🦄',
+};
 
-export function createAnimals(scene, player, hud, sound) {
+export function createAnimals(scene, player, hud, sound, needs, trees) {
   const group = new THREE.Group();
   scene.add(group);
   const labels = createLabels(group);
@@ -29,31 +35,35 @@ export function createAnimals(scene, player, hud, sound) {
   function add(type, model, home, { size = 1, ...options } = {}) {
     const animal = {
       type, ...model, home, x: home.x, z: home.z, heading: rand(0, 7), time: rand(0, 100),
-      target: null, wait: 0, gone: 0, friend: false, reach: REACH, ...options,
+      target: null, wait: 0, gone: 0, friend: false, asleep: false, reach: REACH, ...options,
     };
     animal.body.scale.setScalar(size);
     group.add(animal.body);
     list.push(animal);
   }
-  populate(add, player);
+  populate(add, player, trees);
 
   const befriendable = list.filter((animal) => animal.name);
-  hud.showFriends(friendCount, befriendable.length);
+  const regular = befriendable.filter((animal) => !animal.secret); // secret animals are a surprise: they are not counted
+  let secretsFound = 0;
+  hud.showFriends(friendCount, regular.length, secretsFound);
 
   function befriendNearest() {
     if (!nearest) return;
     const animal = nearest;
     nearest = null;
     animal.friend = true;
-    animal.slot = friendCount * 1.7;
-    friendCount++;
-    hud.showFriends(friendCount, befriendable.length);
+    animal.slot = (friendCount + secretsFound) * 1.7;
+    if (animal.secret) secretsFound++; else friendCount++;
+    hud.showFriends(friendCount, regular.length, secretsFound);
+    if (animal.secret) hud.celebrate(`⭐ Wauw! Je hebt een GEHEIM dier gevonden: ${animal.name}! ⭐`);
     labels.say(animal, animal.hello, 4);
     sound.play('friend');
     sound.say(animal.voice);
     hearts.burst(animal.body.position);
     labels.addNameTag(animal);
-    if (friendCount === befriendable.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
+    needs.delight(BEFRIEND_JOY);
+    if (!animal.secret && friendCount === regular.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
   }
 
   function findNearest(pos) {
@@ -61,7 +71,7 @@ export function createAnimals(scene, player, hud, sound) {
     let found = null;
     for (const animal of befriendable) {
       const closeness = Math.hypot(pos.x - animal.x, pos.z - animal.z) / animal.reach;
-      if (!animal.friend && closeness < closest) { closest = closeness; found = animal; }
+      if (!animal.friend && animal.present && closeness < closest) { closest = closeness; found = animal; }
     }
     return found;
   }
@@ -77,6 +87,8 @@ export function createAnimals(scene, player, hud, sound) {
     if (animal) sound.say(animal.voice, 1 - distanceTo(animal) / EARSHOT);
   }
 
+  const isFarAway = (animal, pos) => !animal.friend && Math.hypot(animal.x - pos.x, animal.z - pos.z) > ACTIVE_RANGE;
+
   function comeBack(animal) {
     animal.x = animal.home.x;
     animal.z = animal.home.z;
@@ -88,9 +100,19 @@ export function createAnimals(scene, player, hud, sound) {
     list,
     befriendNearest,
     get nearest() { return nearest; },
-    // every animal that can become a friend, for the friends album
+    get friendCount() { return friendCount + secretsFound; },
+    // the friends album: every regular friend, and the secret ones you found
     get album() {
-      return befriendable.map(({ name, voice, friend }) => ({ name, emoji: EMOJI[voice] ?? '🐾', friend }));
+      return befriendable
+        .filter((animal) => !animal.secret || animal.friend)
+        .map(({ name, voice, friend }) => ({ name, emoji: EMOJI[voice] ?? '🐾', friend }));
+    },
+    say: labels.say,
+    // a happy burst of hearts around a friend
+    cheer(animal) { hearts.burst(animal.body.position); },
+    // the friend standing closest to `pos`, if one is within petting distance
+    friendNear(pos) {
+      return list.find((animal) => animal.friend && animal.gone <= 0 && Math.hypot(pos.x - animal.x, pos.z - animal.z) < NEAR_FRIEND);
     },
     // first animal of this type that is around and passes the test
     find(type, test) {
@@ -104,6 +126,15 @@ export function createAnimals(scene, player, hud, sound) {
     },
     update(dt, playerPos) {
       for (const animal of list) {
+        // secret animals only show up at the right moment (at night, after the rain...)
+        animal.present = !animal.appears || animal.appears();
+        animal.body.visible = animal.present && animal.gone <= 0;
+        if (!animal.present || animal.ridden) continue;
+        if (isFarAway(animal, playerPos) !== animal.asleep) {
+          animal.asleep = !animal.asleep;
+          if (animal.asleep) group.remove(animal.body); else group.add(animal.body);
+        }
+        if (animal.asleep) continue;
         if (animal.gone > 0) {
           animal.gone -= dt;
           if (animal.gone > 0) continue;
@@ -115,7 +146,6 @@ export function createAnimals(scene, player, hud, sound) {
       chatter(dt, playerPos);
       hearts.update(dt);
       nearest = findNearest(playerPos);
-      hud.showBefriendHint(nearest?.name);
     },
   };
 }

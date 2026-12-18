@@ -11,25 +11,18 @@ import { createPebbles } from './hunting/pebbles.js';
 import { createTummy } from './hunting/tummy.js';
 
 const COOLDOWN = 0.5; // seconds between two clicks
-const FISH_REACH = 3.5;
-const HIT_DISTANCE = 0.7;
+const FISH_REACH = 7; // generous: easy for small hands
+const AIM_CONE = 0.7; // cosine: a chicken this close to where you look gets aimed at
+const AIM_RANGE = 30;
+const HIT_DISTANCE = 1.8; // a pebble that flies near a chicken hits it
 const CHICKEN_MIDDLE = new THREE.Vector3(0, 0.4, 0);
-const SLING_AIM_RANGE = 22; // metres: a chicken further away is too hard to hit
 
-// What a click does right now, shown at the crosshair.
-const AIMS = {
-  fish: { icon: '🐟', text: 'vangen!' },
-  palm: { icon: '🌴', text: 'klimmen' },
-  shake: { icon: '🥥', text: 'schudden!' },
-  chicken: { icon: '🐔', text: 'raak!' },
-};
-
-// onStarving() is called when the tummy is completely empty
-export function createHunting(scene, camera, player, animals, hud, sound, trees, onStarving) {
+// onStarving() is called while the tummy is completely empty
+export function createHunting(scene, camera, player, animals, hud, sound, trees, needs, onStarving) {
   const hands = createHands(camera);
   const feathers = createFeathers(scene);
   const pebbles = createPebbles(scene, hitChicken);
-  const tummy = createTummy(hud, sound, () => { if (!climbing.active) onStarving(); });
+  const tummy = createTummy(hud, sound, needs, onStarving);
   const coconuts = createCoconuts(scene, trees, player.pos, pickCoconut);
   const climbing = createClimbing(player, trees, hud, coconuts.shake);
   let cooldown = 0;
@@ -37,32 +30,30 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
 
   const lookDirection = () => camera.getWorldDirection(new THREE.Vector3());
 
-  // a fish close by, in the direction you are looking
+  // the closest fish in reach, whichever way you look: you never have to aim
   function fishInReach() {
+    let best = null, bestDistance = FISH_REACH;
+    for (const animal of animals.list) {
+      if (animal.type !== 'fish' || animal.gone > 0) continue;
+      const distance = animal.body.position.distanceTo(camera.position);
+      if (distance < bestDistance) { best = animal; bestDistance = distance; }
+    }
+    return best;
+  }
+
+  // the chicken closest to where you look, if there is one in front of you: the slingshot aims by itself
+  function aimedDirection() {
     const look = lookDirection();
-    return animals.find('fish', ({ body }) => {
-      const to = body.position.clone().sub(camera.position);
+    let best = null, bestScore = AIM_CONE;
+    for (const chicken of animals.list) {
+      if (chicken.type !== 'chicken' || chicken.gone > 0) continue;
+      const to = chicken.body.position.clone().add(CHICKEN_MIDDLE).sub(camera.position);
       const distance = to.length();
-      return distance < FISH_REACH && to.dot(look) / distance > 0.6;
-    });
-  }
-
-  // a chicken right under the crosshair, close enough for the slingshot
-  function chickenInSight() {
-    const ray = new THREE.Ray(camera.position, lookDirection());
-    return animals.find('chicken', ({ body }) => {
-      const middle = body.position.clone().add(CHICKEN_MIDDLE);
-      return middle.distanceTo(camera.position) < SLING_AIM_RANGE && ray.distanceToPoint(middle) < HIT_DISTANCE;
-    });
-  }
-
-  function currentAim() {
-    if (climbing.active) return climbing.atTop ? AIMS.shake : null;
-    if (fishInReach()) return AIMS.fish;
-    if (player.swimming) return null;
-    if (climbing.canStart(lookDirection())) return AIMS.palm;
-    if (armed && chickenInSight()) return AIMS.chicken;
-    return null;
+      if (distance > AIM_RANGE) continue;
+      const score = to.dot(look) / distance;
+      if (score > bestScore) { best = to.divideScalar(distance); bestScore = score; }
+    }
+    return best ?? look;
   }
 
   function catchFish(fish) {
@@ -97,33 +88,35 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
   return {
     // one button for everything: catch a fish, climb and shake a palm, shoot, or just grab
     useHands() {
-      if (cooldown > 0) return;
+      if (cooldown > 0 || player.flying) return;
       cooldown = COOLDOWN;
       hands.grab();
       const fish = fishInReach();
       sound.play(!fish && armed && !player.swimming ? 'sling' : 'grab');
       if (fish) catchFish(fish);
       else if (player.swimming) hud.tell('Zwem dichter naar een vis toe!', 1.5);
-      else if (climbing.active) climbing.action();
-      else if (!climbing.tryStart(lookDirection()) && armed) pebbles.shoot(camera.position, lookDirection());
+      else if (armed && !climbing.active) pebbles.shoot(camera.position, aimedDirection());
     },
     toggleSling() {
       armed = !armed;
       hud.tell(armed ? 'Katapult gepakt!' : 'Katapult weggestopt. Kijk, je handen! 👐', 1.8);
     },
     eat: tummy.eat,
-    // after fainting from hunger: a little bit full again, and a present
-    wakeUp() {
-      tummy.wakeUp();
-      hud.tell('Je wordt wakker op het strand... Wie heeft hier een kokosnoot voor je neergelegd? 🥥', 5);
+    // the play button (G): climb a palm you look at, and shake it at the top
+    climbSource: {
+      prompt() {
+        if (climbing.active) return climbing.atTop ? 'de palm schudden 🥥' : null;
+        return !player.swimming && !player.flying && climbing.palmAhead(lookDirection()) ? 'in de palm klimmen 🌴' : null;
+      },
+      act() { if (climbing.active) climbing.action(); else climbing.tryStart(lookDirection()); },
     },
+    tummy,
     update(dt) {
-      hud.showAim(currentAim());
       cooldown -= dt;
       tummy.update(dt);
       coconuts.update(dt);
       climbing.update(dt);
-      hands.update(dt, { armed, swimming: player.swimming, speed: player.speed });
+      hands.update(dt, { armed, swimming: player.swimming, speed: player.speed, flying: player.flying });
       pebbles.update(dt);
       feathers.update(dt);
     },

@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { clamp } from './noise.js';
 import { VALUE_NOISE } from './shader-noise.js';
-import { heightAt, WATER_LEVEL, SEA_FLOOR } from './world.js';
+import { heightAt, ISLANDS, WATER_LEVEL, SEA_FLOOR } from './world.js';
 
-const DEPTH_MAP_SIZE = 600; // metres covered by the depth map
+const DEPTH_MAP_REACH = 3.2; // each island's depth map is this many radii wide
 const DEPTH_MAP_PIXELS = 512;
 const DEPTH_MAP_RANGE = 40; // metres of height that fit in one colour channel, from the sea floor up
 
@@ -21,16 +21,20 @@ const vertexShader = /* glsl */`
   }
 `;
 
+// one depth map per island: a texture, and where it lies (x, z, width)
+const mapUniforms = ISLANDS.map((_, i) => `uniform sampler2D uDepthTex${i};\n  uniform vec3 uDepthMap${i};`).join('\n  ');
+const groundFromMaps = ISLANDS.map((_, i) => `ground = max(ground, groundIn(uDepthTex${i}, uDepthMap${i}, p));`).join('\n    ');
+
 const fragmentShader = /* glsl */`
   uniform float uTime;
   uniform vec3 uSunDir;
   uniform vec3 uSunColor;
+  uniform float uDaylight;
   uniform vec3 uSkyHorizon;
   uniform vec3 uSkyTop;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
-  uniform sampler2D uDepthTex;
-  uniform float uDepthExtent;
+  ${mapUniforms}
   uniform float uSeaFloor;
   varying vec3 vWorld;
 
@@ -50,6 +54,13 @@ const fragmentShader = /* glsl */`
     return g;
   }
 
+  // height of the ground according to one island's depth map (the sea floor outside of it)
+  float groundIn(sampler2D tex, vec3 map, vec2 p) {
+    vec2 uv = (p - map.xy) / map.z + 0.5;
+    if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return uSeaFloor;
+    return texture2D(tex, uv).r * ${DEPTH_MAP_RANGE.toFixed(1)} + uSeaFloor;
+  }
+
   void main() {
     vec2 p = vWorld.xz;
     vec3 toCam = cameraPosition - vWorld;
@@ -57,11 +68,8 @@ const fragmentShader = /* glsl */`
     vec3 V = toCam / dist;
 
     // how deep is the water here?
-    vec2 uv = p / uDepthExtent + 0.5;
     float ground = uSeaFloor;
-    if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
-      ground = texture2D(uDepthTex, uv).r * ${DEPTH_MAP_RANGE.toFixed(1)} + uSeaFloor;
-    }
+    ${groundFromMaps}
     float depth = max(${WATER_LEVEL.toFixed(1)} - ground, 0.0);
 
     // wave normal; flatten it with distance to avoid shimmer far away
@@ -89,14 +97,14 @@ const fragmentShader = /* glsl */`
     vec3 body = mix(shallow, mid, smoothstep(0.3, 3.5, depth));
     body = mix(body, deep, smoothstep(3.5, 13.0, depth));
     // sunlit water is brighter
-    body *= 0.55 + 0.45 * max(uSunDir.y, 0.0) + 0.15 * max(dot(N, uSunDir), 0.0);
+    body *= mix(0.1, 0.55 + 0.45 * max(uSunDir.y, 0.0) + 0.15 * max(dot(N, uSunDir), 0.0), uDaylight);
 
     vec3 col = mix(body, refl, fres * 0.85);
 
     // sun glitter
     float spec = pow(max(dot(reflect(-uSunDir, N), V), 0.0), 400.0) * 6.0
                + pow(max(dot(reflect(-uSunDir, N), V), 0.0), 40.0) * 0.12;
-    col += uSunColor * spec;
+    col += uSunColor * spec * uDaylight;
 
     // foam where waves wash onto the beach
     float wash = sin(uTime * 1.1 - depth * 3.0 + valueNoise(p * 0.15) * 4.0) * 0.5 + 0.5;
@@ -121,13 +129,14 @@ const fragmentShader = /* glsl */`
 `;
 
 // Terrain height baked into a texture, so the shader knows how deep the water is.
-function createDepthMap() {
+function createDepthMap(island) {
   const size = DEPTH_MAP_PIXELS;
-  const toMetres = (pixel) => (pixel / (size - 1) - 0.5) * DEPTH_MAP_SIZE;
+  const extent = island.radius * DEPTH_MAP_REACH;
+  const toMetres = (pixel, middle) => middle + (pixel / (size - 1) - 0.5) * extent;
   const data = new Uint8Array(size * size * 4);
   for (let row = 0; row < size; row++) {
     for (let column = 0; column < size; column++) {
-      const height = heightAt(toMetres(column), toMetres(row));
+      const height = heightAt(toMetres(column, island.x), toMetres(row, island.z));
       const value = clamp((height - SEA_FLOOR) / DEPTH_MAP_RANGE, 0, 1) * 255;
       data.set([value, value, value, 255], (row * size + column) * 4);
     }
@@ -140,20 +149,23 @@ function createDepthMap() {
   return texture;
 }
 
-// the water mirrors the sky: `sunDir`, and the colours `horizon` and `top`
-export function createWater(scene, { sunDir, horizon, top }) {
+// the water mirrors the sky: its `sunDir` and the colours `horizon` and `top`, which change all day
+export function createWater(scene, sky) {
   const uniforms = {
     uTime: { value: 0 },
-    uSunDir: { value: sunDir.clone() },
+    uSunDir: { value: sky.sunDir },
     uSunColor: { value: new THREE.Color(1, 0.95, 0.85) },
-    uSkyHorizon: { value: horizon.clone() },
-    uSkyTop: { value: top.clone() },
+    uDaylight: { value: 1 },
+    uSkyHorizon: { value: sky.horizon },
+    uSkyTop: { value: sky.top },
     uFogColor: { value: new THREE.Color() },
     uFogDensity: { value: 0 },
-    uDepthTex: { value: createDepthMap() },
-    uDepthExtent: { value: DEPTH_MAP_SIZE },
     uSeaFloor: { value: SEA_FLOOR },
   };
+  ISLANDS.forEach((island, i) => {
+    uniforms[`uDepthTex${i}`] = { value: createDepthMap(island) };
+    uniforms[`uDepthMap${i}`] = { value: new THREE.Vector3(island.x, island.z, island.radius * DEPTH_MAP_REACH) };
+  });
   const material = new THREE.ShaderMaterial({
     uniforms, vertexShader, fragmentShader,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -166,6 +178,7 @@ export function createWater(scene, { sunDir, horizon, top }) {
   return {
     update(dt) {
       uniforms.uTime.value += dt;
+      uniforms.uDaylight.value = sky.daylight;
       // our own shader does not get the scene's fog by itself
       uniforms.uFogColor.value.copy(scene.fog.color);
       uniforms.uFogDensity.value = scene.fog.density;

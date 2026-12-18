@@ -1,8 +1,8 @@
 // Who lives on the island, and where. Add a new animal here.
 import { rand } from '../noise.js';
-import { distanceToHeight, heightAt, ISLAND, pointAt, WATER_LEVEL } from '../world.js';
-import { bird, butterfly, chicken, crab, dolphin, fish, monkey, pig, turtle } from './models.js';
-import { addWildlife } from './wildlife.js';
+import { distanceToHeight, heightAt, ISLAND, ISLANDS, islandAt, pointAt, WATER_LEVEL } from '../world.js';
+import { bird, butterfly, chicken, crab, dolphin, fish, pig, turtle } from './models.js';
+import { addTreeMonkey, addWildlife } from './wildlife.js';
 
 const BUTTERFLY_COLORS = ['#ffd21e', '#b45cf0', '#30b8f0', '#ff5fa0'];
 const FISH_COLORS = ['#ff8c1a', '#ffd21e', '#3ad0c8', '#ff5a5a'];
@@ -11,8 +11,10 @@ const FISH_SCHOOLS = 5;
 const FISH_PER_SCHOOL = 6;
 const LAND_TRIES = 300;
 
+const distanceBetween = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
 // Places around the stretch of beach where the player starts.
-function createPlaces({ pos, yaw }) {
+function createPlaces({ pos, yaw }, trees) {
   const spawnAngle = Math.atan2(pos.z, pos.x);
   const spawnDistance = Math.hypot(pos.x, pos.z);
   // `inland` metres from the shore in direction `angle` (negative = out at sea)
@@ -25,7 +27,17 @@ function createPlaces({ pos, yaw }) {
     while (heightAt(x, z) < 0.4) { x += (pos.x - x) * 0.1; z += (pos.z - z) * 0.1; }
     return { x, z };
   }
+  // each palm holds at most one monkey; picks the free palm closest to `near`, or any free one
+  const freePalms = trees.filter((tree) => tree.crown && islandAt(tree.x, tree.z) === ISLAND); // palms on this island
+  function palm(near) {
+    const pick = near
+      ? freePalms.reduce((best, tree) => (distanceBetween(tree, near) < distanceBetween(best, near) ? tree : best))
+      : freePalms[Math.floor(Math.random() * freePalms.length)];
+    freePalms.splice(freePalms.indexOf(pick), 1);
+    return pick;
+  }
   return {
+    palm,
     shore,
     start,
     // `along` metres along the beach where the player starts
@@ -42,8 +54,8 @@ function createPlaces({ pos, yaw }) {
   };
 }
 
-function addLandAnimals(add, { start }) {
-  add('walker', monkey(), start(8, 1), { name: 'Aapje Koko', voice: 'monkey', hello: 'Oe oe! Hoi {naam}!', speed: 3.6, size: 1.2 });
+function addLandAnimals(add, { start, palm }) {
+  addTreeMonkey(add, palm(start(8, 1)), { name: 'Aapje Koko', hello: 'Oe oe! Hoi {naam}!' });
   add('walker', pig(), start(11, -5), { name: 'Varkentje Knor', voice: 'pig', hello: 'Knor knor! Vriendjes!', speed: 3 });
   add('walker', crab(), start(7, 3.5), { name: 'Krab Karel', voice: 'crab', hello: 'Mooi hoedje, hè?', speed: 2.2, size: 1.2, sideways: true, wet: true });
   add('walker', turtle(), start(10, 5), { name: 'Schildpad Sjors', voice: 'turtle', hello: 'Haaalloooo... {naam}...', speed: 1.3, size: 1.2, wet: true });
@@ -80,9 +92,52 @@ function addFish(add, { beach }) {
   }
 }
 
+// Who lives on each of the other islands: more animals on a bigger island, and a few named friends.
+const OTHER_ISLANDS = [
+  null, // the first island is the one you start on
+  { scale: 0.55, friends: [
+    { model: 'crab', place: 'beach', name: 'Krab Klaas', voice: 'crab', hello: 'Welkom op het Koraaleiland!', speed: 2.2, size: 1.3, sideways: true, wet: true },
+    { model: 'flamingo', place: 'beach', name: 'Flamingo Fleur', voice: 'flamingo', hello: 'Ik ben roze van de garnalen!', speed: 1.6, wet: true },
+    { model: 'turtle', place: 'beach', name: 'Schildpad Stef', voice: 'turtle', hello: 'Je hebt ver gezwommen...', speed: 1.3, size: 1.2, wet: true },
+    { model: 'dolphin', place: 'sea', name: 'Dolfijn Dex', voice: 'dolphin', hello: 'Klik! Dit is mijn eiland!', radius: 7, pace: 0.45, reach: 24 },
+  ] },
+  { scale: 0.75, friends: [
+    { model: 'monkey', place: 'hills', name: 'Aapje Mo', voice: 'monkey', hello: 'Oe oe! Welkom in Bosland!', speed: 3.6, size: 1.2 },
+    { model: 'pig', place: 'meadow', name: 'Varkentje Pluis', voice: 'pig', hello: 'Knor! Het bos is mijn huis!', speed: 3 },
+    { model: 'frog', place: 'beach', name: 'Kikker Kees', voice: 'frog', hello: 'Kwaak! Ik zit in het mos!', speed: 2.4, size: 1.5, wet: true },
+    { model: 'parrot', place: 'hills', name: 'Papegaai Pepper', voice: 'parrot', hello: 'Pepper kan ook praten! Kraak!', radius: 6, height: 4, pace: 0.5, flap: 9, size: 1.2 },
+  ] },
+  { scale: 1.6, friends: [
+    { model: 'monkey', place: 'hills', name: 'Aapje Max', voice: 'monkey', hello: 'Oe oe! Het Vasteland is groot hè?', speed: 3.6, size: 1.2 },
+    { model: 'pig', place: 'meadow', name: 'Varkentje Bram', voice: 'pig', hello: 'Knor! Ben je helemaal hierheen gevlogen?', speed: 3 },
+    { model: 'snail', place: 'meadow', name: 'Slak Sien', voice: 'snail', hello: 'Ik... woon... hier... al... heel... lang...', speed: 0.35, size: 1.8 },
+    { model: 'gull', place: 'beach', name: 'Meeuw Mees', voice: 'gull', hello: 'Kriii! Je bent een echte ontdekker!', radius: 13, height: 6, pace: 0.3, flap: 4 },
+    { model: 'flamingo', place: 'beach', name: 'Flamingo Fien', voice: 'flamingo', hello: 'Zie je mijn lange pootjes?', speed: 1.6, wet: true },
+  ] },
+];
+
+// places on any other island, around its middle
+function createIslandPlaces(island, { scale, friends }) {
+  const shore = (angle, inland) => pointAt(angle, distanceToHeight(angle, WATER_LEVEL, { island, max: island.radius * 1.8 }) - inland, island);
+  return {
+    scale, friends, shore,
+    land(lowest, highest) {
+      for (let tries = 0; tries < LAND_TRIES; tries++) {
+        const spot = pointAt(rand(0, Math.PI * 2), Math.sqrt(Math.random()) * island.radius, island);
+        const height = heightAt(spot.x, spot.z);
+        if (height >= lowest && height <= highest) return spot;
+      }
+      return shore(0, 4);
+    },
+  };
+}
+
 // add(type, model, home, options): `type` picks the behaviour (behaviours.js);
 // an animal with a `name` can become a friend
-export function populate(add, player) {
-  const places = createPlaces(player);
+export function populate(add, player, trees) {
+  const places = createPlaces(player, trees);
   for (const addSome of [addLandAnimals, addFlyers, addDolphin, addChickens, addFish, addWildlife]) addSome(add, places);
+  ISLANDS.forEach((island, i) => {
+    if (OTHER_ISLANDS[i]) addWildlife(add, createIslandPlaces(island, OTHER_ISLANDS[i]));
+  });
 }

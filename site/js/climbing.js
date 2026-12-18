@@ -1,7 +1,6 @@
 // Climbing palms: walk up to a palm and look at it, click to climb up,
 // click again at the top to shake the coconuts down, then slide down.
 // You can never fall: a palm is a safe, wobbly slide.
-import { TAP_WORD } from './device.js';
 import { clamp } from './noise.js';
 import { heightAt } from './world.js';
 
@@ -16,12 +15,9 @@ const SHAKE_SECONDS = 1.5;
 const WAIT_AT_TOP = 12; // slide down by yourself after this long
 const WOBBLE = 0.06;
 
-const capitalise = (word) => word[0].toUpperCase() + word.slice(1);
-
 // palms: planted trees; only those with a `trunkAt` can be climbed
 export function createClimbing(player, trees, hud, shakeDown) {
   const palms = trees.filter((tree) => tree.trunkAt);
-  let hinted = null; // the palm we last told "klik om te klimmen" about
   let climb = null; // { palm, side, t, mode: 'up' | 'top' | 'shaking' | 'down', timer }
 
   const distanceTo = (palm) => Math.hypot(palm.x - player.pos.x, palm.z - player.pos.z);
@@ -72,11 +68,11 @@ export function createClimbing(player, trees, hud, shakeDown) {
   }
 
   function update(dt) {
-    if (!climb) { hintWhenClose(); return; }
+    if (!climb) return;
     climb.timer += dt;
     if (climb.mode === 'up') {
       move(dt);
-      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell(`Je zit bovenin! ${capitalise(TAP_WORD)} om te schudden!`, 3); }
+      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell('Je zit bovenin! Druk op G om te schudden!', 3); }
     } else if (climb.mode === 'top' && climb.timer > WAIT_AT_TOP) {
       slideDown();
     } else if (climb.mode === 'shaking' && climb.timer > SHAKE_SECONDS) {
@@ -88,22 +84,10 @@ export function createClimbing(player, trees, hud, shakeDown) {
     hold();
   }
 
-  // once per palm, so it does not nag
-  function hintWhenClose() {
-    if (hinted && distanceTo(hinted) > REACH * 2) hinted = null;
-    if (hinted || player.swimming) return;
-    const palm = palms.find((candidate) => distanceTo(candidate) < REACH);
-    if (!palm) return;
-    hinted = palm;
-    hud.tell(`🌴 Kijk naar de palm en ${TAP_WORD} om te klimmen!`, 3);
-  }
-
   return {
     get active() { return climb !== null; },
-    // waiting at the top of a palm, ready to shake it
     get atTop() { return climb?.mode === 'top'; },
-    // is there a palm in front of you to climb?
-    canStart: (look) => palmInReach(look) !== null,
+    palmAhead: (look) => palmInReach(look) !== null,
     // climb the palm in front of you; returns false if there is none
     tryStart(look) {
       const palm = palmInReach(look);

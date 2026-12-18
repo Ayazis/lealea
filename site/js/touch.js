@@ -3,7 +3,7 @@
 
 const STICK_REACH = 55; // pixels from the middle of the stick to full speed
 const RUN_PUSH = 0.95; // push the stick all the way to run
-const LOOK_SPEED = 0.005; // radians per pixel
+const LOOK_SPEED = 0.0038; // radians per pixel
 const TAP_MAX_MOVE = 12; // pixels: a finger that moves less than this and lifts quickly is a tap
 const TAP_MAX_MS = 300;
 
@@ -31,12 +31,16 @@ function drag(el, { start, move, end }) {
   el.addEventListener('pointercancel', stop);
 }
 
-export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, pause, toggleSound }) {
+export function createTouchControls(root, lookArea, controls, { look, useHands, eat, toggleSling, befriend, build, play, toggleFly, toggleMap, sleep, pause, toggleSound }) {
   const find = (id) => root.querySelector(`#${id}`);
   const stick = find('stick');
   const knob = stick.firstElementChild;
   const diveButton = find('dive-button');
   const befriendButton = find('befriend');
+  const buildButton = find('build');
+  const playButton = find('play');
+  const mapButton = find('map-button');
+  const sleepButton = find('sleep-button');
 
   function pushStick(e) {
     const box = stick.getBoundingClientRect();
@@ -72,6 +76,11 @@ export function createTouchControls(root, lookArea, controls, { look, useHands, 
   button('eat', eat);
   button('sling', toggleSling);
   button('befriend', befriend);
+  button('build', build);
+  button('play', play);
+  button('fly', toggleFly);
+  button('sleep-button', sleep);
+  button('map-button', toggleMap);
   button('pause', pause);
   button('sound', toggleSound);
 
@@ -83,9 +92,13 @@ export function createTouchControls(root, lookArea, controls, { look, useHands, 
       controls.letGoAll();
     },
     // only show the buttons that do something right now
-    update({ canDive, canBefriend }) {
+    update({ canDive, canBefriend, canBuild, canPlay, hasMap, canSleep }) {
       diveButton.hidden = !canDive;
       befriendButton.hidden = !canBefriend;
+      buildButton.hidden = !canBuild;
+      playButton.hidden = !canPlay;
+      mapButton.hidden = !hasMap;
+      sleepButton.hidden = !canSleep;
     },
   };
 }
