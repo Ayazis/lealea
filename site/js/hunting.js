@@ -17,11 +17,12 @@ const AIM_RANGE = 30;
 const HIT_DISTANCE = 1.8; // a pebble that flies near a chicken hits it
 const CHICKEN_MIDDLE = new THREE.Vector3(0, 0.4, 0);
 
-export function createHunting(scene, camera, player, animals, hud, sound, trees, needs) {
+// onStarving() is called while the tummy is completely empty
+export function createHunting(scene, camera, player, animals, hud, sound, trees, needs, onStarving) {
   const hands = createHands(camera);
   const feathers = createFeathers(scene);
   const pebbles = createPebbles(scene, hitChicken);
-  const tummy = createTummy(hud, sound, needs);
+  const tummy = createTummy(hud, sound, needs, onStarving);
   const coconuts = createCoconuts(scene, trees, player.pos, pickCoconut);
   const climbing = createClimbing(player, trees, hud, coconuts.shake);
   let cooldown = 0;

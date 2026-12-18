@@ -10,7 +10,7 @@
     body::after { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,30,50,.28)); }
     #overlay {
       position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: radial-gradient(ellipse at center, rgba(0,40,60,.35), rgba(0,20,40,.7)); color: #fff; cursor: pointer;
+      background: radial-gradient(ellipse at center, rgba(0,40,60,.55), rgba(0,20,40,.85)); backdrop-filter: blur(3px); color: #fff; cursor: pointer;
       text-align: center; user-select: none;
     }
     #overlay.hidden { display: none; }
@@ -28,9 +28,22 @@
     @keyframes wiggle { 0%, 100% { transform: rotate(-1.5deg) scale(1); } 50% { transform: rotate(1.5deg) scale(1.04); } }
     #overlay .name { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.4em; cursor: auto; }
     #overlay .name input { font: inherit; color: #1d5a72; text-align: center; width: 10em; margin-left: .4em; padding: .3em .8em; border: 3px solid #ffb347; border-radius: 999px; background: #fff; }
-    #overlay .keys { display: grid; grid-template-columns: auto auto; gap: .4em 1.2em; font-size: 1.1rem; text-align: left; margin-bottom: 2em; }
-    #overlay kbd { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: .1em .5em; font-family: inherit; }
-    #overlay .go { font-size: 1.4rem; padding: .6em 1.4em; border-radius: 999px; background: #ffb347; color: #3a2000; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+    #overlay .go {
+      font-size: 1.5rem; padding: .6em 1.6em; margin-bottom: 1.4em; border-radius: 999px; background: #ffb347; color: #3a2000; font-weight: 800;
+      box-shadow: 0 6px 0 #c97a10, 0 10px 24px rgba(0,0,0,.35); animation: breathe 1.8s ease-in-out infinite;
+    }
+    @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    #overlay .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .5em; width: min(960px, 92vw); margin-bottom: 1.5em; }
+    #overlay .keys div { display: flex; align-items: center; gap: .7em; padding: .45em .8em; background: rgba(255,255,255,.12); border-radius: 14px; font-size: .95rem; text-align: left; }
+    #overlay .keys b { flex: none; min-width: 4.6em; font-weight: 700; }
+    #overlay kbd { display: inline-block; background: #fff; color: #1d5a72; border-radius: 6px; padding: .05em .45em; margin-right: .2em; font-family: inherit; font-weight: 800; box-shadow: 0 2px 0 #9bb8c4; }
+    #overlay h2 { font-size: 1.3rem; margin: 0 0 .5em; }
+    .album-box { margin-bottom: 1.4em; }
+    #album { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; max-width: min(960px, 92vw); }
+    #album .card { display: flex; flex-direction: column; align-items: center; width: 6.2em; padding: .5em .3em; border-radius: 16px; background: rgba(255,255,255,.12); font-size: .8rem; font-weight: 700; }
+    #album .card .emoji { font-size: 2rem; filter: grayscale(1) brightness(.4); opacity: .6; }
+    #album .card.friend { background: rgba(255,255,255,.95); color: #1d5a72; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+    #album .card.friend .emoji { filter: none; opacity: 1; }
     #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.8); box-shadow: 0 0 3px rgba(0,0,0,.6); pointer-events: none; }
     #friends, #hint, #build-hint, #party, #dive, #food, #message, #speech { position: fixed; pointer-events: none; color: #1d5a72; background: rgba(255,255,255,.93); font-weight: 700; border-radius: 999px; padding: .5em 1.1em; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
     #friends { left: 16px; top: 16px; font-size: 1.2rem; }
@@ -40,7 +53,17 @@
     #party { left: 50%; top: 22%; transform: translateX(-50%); font-size: 1.6rem; text-align: center; display: none; width: max-content; max-width: 90vw; }
     #dive { right: 16px; top: 16px; }
     #dive[hidden] { display: none; }
-    #food { left: 16px; top: 72px; border-radius: 18px; white-space: pre; }
+    #food { left: 16px; top: 72px; border-radius: 18px; }
+    #bag { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: .1em .9em; }
+    #bag .item { display: inline-block; }
+    #bag .item.empty { opacity: .45; }
+    #food.hungry #tummy-fill { background: #e2553d; animation: blink 1s ease-in-out infinite; }
+    #food.hungry #tummy { box-shadow: 0 0 0 2px #e2553d; }
+    @keyframes blink { 50% { opacity: .35; } }
+    .bump { animation: bump .45s ease-out; }
+    @keyframes bump { 30% { transform: scale(1.45); } }
+    #message.pop { animation: pop .3s ease-out; }
+    @keyframes pop { from { transform: translateX(-50%) scale(.7); opacity: 0; } }
     #needs { margin-top: .3em; font-size: .85em; }
     .need { display: flex; align-items: center; justify-content: space-between; gap: .6em; }
     .need .track { width: 7em; height: .55em; background: #dde6ea; border-radius: 99px; overflow: hidden; }
@@ -59,7 +82,7 @@
     #speech[hidden] { display: none; }
     #dark { position: fixed; inset: 0; background: #050a1c; opacity: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; color: #cfd8ff; font-size: 2.4rem; font-weight: 700; transition: opacity .6s; z-index: 5; }
     #tummy { width: 11em; height: .7em; margin: .3em 0 .4em; background: #dde6ea; border-radius: 99px; overflow: hidden; }
-    #tummy-fill { height: 100%; }
+    #tummy-fill { height: 100%; background: #f2a01e; transition: width .6s; }
     #message { left: 50%; bottom: 21%; transform: translateX(-50%); font-size: 1.3rem; width: max-content; max-width: 90vw; text-align: center; }
     #message[hidden] { display: none; }
     #party.show { display: block; }
@@ -87,7 +110,7 @@
     #sleep-button { --x: 160px; --y: 20px; }
     #touch #pause { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
     #touch #sound { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(64px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
-    body.touch:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #build-hint, #message) { visibility: hidden; }
+    body:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #build-hint, #message, #crosshair) { visibility: hidden; }
     body.touch #build-hint { bottom: auto; top: 34%; font-size: .95rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #hint { bottom: auto; top: 24%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #message { bottom: auto; top: 44%; font-size: 1rem; max-width: 80vw; }
@@ -99,7 +122,10 @@
       #overlay h1 { font-size: 2rem; margin-top: .4em; }
       #overlay .hello { font-size: 1rem; margin: 0 1em 1em; }
       #overlay .name { margin-bottom: .6em; }
-      #overlay .keys { font-size: .9rem; gap: .1em 1em; grid-template-columns: repeat(4, auto); }
+      #overlay .keys { gap: .3em; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+      #overlay .keys div { font-size: .75rem; padding: .3em .6em; }
+      #album .card { width: 5em; font-size: .7rem; }
+      #album .card .emoji { font-size: 1.4rem; }
       #overlay .go { font-size: 1.1rem; margin-bottom: .6em; }
     }
   </style>
@@ -136,44 +162,45 @@
     <div id="sound" class="button">🔊</div>
   </div>
   <div id="overlay">
-    <h1>🏝️ EilandenWorld</h1>    
+    <h1>🏝️ EilandenWorld</h1>
     <div class="hello"></div>
     <label class="name">Hoe heet jij? <input id="name" type="text" maxlength="16" placeholder="Typ je naam" autocomplete="off" spellcheck="false"></label>
+    <div class="go">Klik om te beginnen</div>
+    <section class="album-box" hidden>
+      <h2>💛 Jouw vriendjes</h2>
+      <div id="album"></div>
+    </section>
     <div class="keys touch-only">
-      <span>🕹️ links</span><span>lopen (ver duwen = rennen)</span>
-      <span>👆 vegen</span><span>rondkijken</span>
-      <span>⤴️</span><span>springen</span>
-      <span>⤵️ in het water</span><span>duiken</span>
-      <span>💛</span><span>vriendje worden, aaien, drinken, openmaken</span>
-      <span>🔨</span><span>bouwen: kampvuur, hutje, zandkasteel</span>
-      <span>🎮</span><span>klimmen in een palm, glijden in een beekje</span>
-      <span>🪽</span><span>vliegen (⤴️ omhoog, ⤵️ omlaag)</span>
-      <span>🗺️</span><span>schatkaart</span>
-      <span>😴</span><span>slapen</span>
-      <span>👆 tikken</span><span>katapult schieten / vis vangen en schudden</span>
-      <span>🏹</span><span>katapult pakken / wegstoppen</span>
-      <span>🍗</span><span>eten</span>
-      <span>🔊</span><span>geluid aan / uit</span>
+      <div><b>🕹️</b>lopen · ver duwen = rennen</div>
+      <div><b>👆 vegen</b>rondkijken</div>
+      <div><b>👆 tikken</b>katapult · vis vangen · schudden</div>
+      <div><b>⤴️ ⤵️</b>springen · duiken</div>
+      <div><b>💛</b>vriendje worden, aaien, drinken, openmaken</div>
+      <div><b>🔨</b>bouwen: kampvuur, hutje, zandkasteel</div>
+      <div><b>🎮</b>klimmen in een palm, glijden in een beekje</div>
+      <div><b>🪽</b>vliegen</div>
+      <div><b>🗺️</b>schatkaart</div>
+      <div><b>😴</b>slapen</div>
+      <div><b>🏹</b>katapult pakken / wegstoppen</div>
+      <div><b>🍗</b>eten</div>
     </div>
     <div class="keys keyboard-only">
-      <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>lopen</span>
-      <span>🖱️ muis</span><span>rondkijken</span>
-      <span><kbd>Shift</kbd></span><span>rennen</span>
-      <span><kbd>Spatie</kbd></span><span>springen</span>
-      <span><kbd>Shift</kbd> in het water</span><span>duiken</span>
-      <span><kbd>E</kbd></span><span>vriendje worden, aaien, drinken, openmaken</span>
-      <span><kbd>B</kbd></span><span>bouwen: kampvuur, hutje, zandkasteel</span>
-      <span><kbd>G</kbd></span><span>klimmen in een palm, glijden in een beekje</span>
-      <span><kbd>V</kbd></span><span>vliegen (Spatie omhoog, Shift omlaag)</span>
-      <span><kbd>K</kbd></span><span>schatkaart</span>
-      <span><kbd>Z</kbd></span><span>slapen</span>
-      <span>🖱️ klik</span><span>katapult schieten / vis vangen</span>
-      <span><kbd>F</kbd></span><span>katapult pakken / wegstoppen</span>
-      <span><kbd>Q</kbd></span><span>eten</span>
-      <span><kbd>M</kbd></span><span>geluid aan / uit</span>
-      <span><kbd>Esc</kbd></span><span>pauze</span>
+      <div><b><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></b>lopen</div>
+      <div><b>🖱️ muis</b>rondkijken</div>
+      <div><b>🖱️ klik</b>katapult schieten / vis vangen</div>
+      <div><b><kbd>Shift</kbd></b>rennen · duiken</div>
+      <div><b><kbd>Spatie</kbd></b>springen</div>
+      <div><b><kbd>E</kbd></b>vriendje worden, aaien, drinken, openmaken</div>
+      <div><b><kbd>B</kbd></b>bouwen: kampvuur, hutje, zandkasteel</div>
+      <div><b><kbd>G</kbd></b>klimmen in een palm, glijden in een beekje</div>
+      <div><b><kbd>V</kbd></b>vliegen</div>
+      <div><b><kbd>K</kbd></b>schatkaart</div>
+      <div><b><kbd>Z</kbd></b>slapen</div>
+      <div><b><kbd>F</kbd></b>katapult pakken / wegstoppen</div>
+      <div><b><kbd>Q</kbd></b>eten</div>
+      <div><b><kbd>M</kbd></b>geluid aan / uit</div>
+      <div><b><kbd>Esc</kbd></b>pauze</div>
     </div>
-    <div class="go">Klik om te beginnen</div>
   </div>
   <script type="module" src="./js/main.js"></script>
 </body>

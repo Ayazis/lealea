@@ -4,10 +4,14 @@ import { IS_TOUCH } from './device.js';
 
 const PARTY_MS = 7000;
 const HUNGRY_BELOW = 25;
+const FOODS = [
+  { key: 'chickenLegs', icon: '🍗' }, { key: 'fishes', icon: '🐟' }, { key: 'coconuts', icon: '🥥' },
+  { key: 'roastedLegs', icon: '🍖' }, { key: 'roastedFishes', icon: '🍤' },
+];
 
 const KEY = IS_TOUCH
-  ? { interact: 'Tik op 💛', build: 'Tik op 🔨', play: 'Tik op 🎮', up: '⤴️', down: '⤵️', eat: '' }
-  : { interact: 'Druk op E', build: 'Druk op B', play: 'Druk op G', up: 'Spatie', down: 'Shift', eat: '   (Q = eten)' };
+  ? { interact: 'Tik op 💛', build: 'Tik op 🔨', play: 'Tik op 🎮', up: '⤴️', down: '⤵️', eat: 'Tik op 🍗 om te eten!' }
+  : { interact: 'Druk op E', build: 'Druk op B', play: 'Druk op G', up: 'Spatie', down: 'Shift', eat: 'Druk op Q om te eten!' };
 
 const NEEDS = [
   { key: 'sleep', label: '😴 Slaap', color: '#7b6fd6' },
@@ -35,6 +39,43 @@ function createBar(parent, { label, color }) {
   };
 }
 
+// restart a CSS animation, even if it is still running
+function replay(element, className) {
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+}
+
+// the food in your bag: one counter per kind, that bounces when it goes up
+function createBag(bag) {
+  const counters = FOODS.map(({ key, icon }) => {
+    const item = document.createElement('span');
+    item.className = 'item';
+    bag.append(item);
+    return { key, icon, item, value: null };
+  });
+  return (food) => {
+    for (const counter of counters) {
+      const value = food[counter.key];
+      if (counter.value !== null && value > counter.value) replay(counter.item, 'bump');
+      counter.value = value;
+      counter.item.textContent = `${counter.icon} ${value}`;
+      counter.item.classList.toggle('empty', value === 0);
+    }
+  };
+}
+
+// one card in the friends album: a found friend, or ??? for one still to find
+function albumCard({ name, emoji, friend }) {
+  const card = document.createElement('div');
+  card.className = friend ? 'card friend' : 'card';
+  const picture = document.createElement('span');
+  picture.className = 'emoji';
+  picture.textContent = emoji;
+  card.append(picture, friend ? name : '???');
+  return card;
+}
+
 export function createHud(root, onCelebrate) {
   const find = (id) => root.querySelector(`#${id}`);
   const friends = find('friends');
@@ -42,8 +83,10 @@ export function createHud(root, onCelebrate) {
   const buildHint = find('build-hint');
   const party = find('party');
   const dive = find('dive');
+  const food = find('food');
   const tummyFill = find('tummy-fill');
-  const bag = find('bag');
+  const showBag = createBag(find('bag'));
+  const album = find('album');
   const message = find('message');
   const wood = find('wood');
   const speech = find('speech');
@@ -70,6 +113,7 @@ export function createHud(root, onCelebrate) {
       lastTold = { text, age: 0 };
       message.textContent = text;
       message.hidden = false;
+      replay(message, 'pop');
       messageTime = seconds;
     },
     // a big banner for something really special
@@ -95,6 +139,7 @@ export function createHud(root, onCelebrate) {
     },
     showFriends(count, total, secrets = 0) {
       friends.textContent = `💛 Vriendjes: ${count} / ${total}${secrets ? `   ⭐ ${secrets}` : ''}`;
+      replay(friends, 'bump');
     },
     // what the action button does right now, if anything
     showHint(text) {
@@ -125,11 +170,18 @@ export function createHud(root, onCelebrate) {
         ? `🫧 ${KEY.up} = omhoog · ${KEY.down} = omlaag`
         : `🤿 Houd ${KEY.down} ingedrukt om te duiken`;
     },
-    showFood({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes }) {
+    showFood({ tummy, ...bag }) {
       tummyFill.style.width = `${tummy}%`;
-      tummyFill.style.background = tummy < HUNGRY_BELOW ? '#e2553d' : '#f2a01e';
-      const anything = chickenLegs + fishes + coconuts + roastedLegs + roastedFishes > 0;
-      bag.textContent = `🍗 ${chickenLegs}   🐟 ${fishes}   🥥 ${coconuts}${anything ? KEY.eat : ''}\n🍖 ${roastedLegs}   🍤 ${roastedFishes}   (gebraden)`;
+      food.classList.toggle('hungry', tummy < HUNGRY_BELOW);
+      showBag(bag);
+    },
+    warnHungry(hasFood) {
+      this.tell(`Grrr... je buik knort! ${hasFood ? KEY.eat : 'Zoek een kip, een vis of een kokosnoot!'}`, 4);
+    },
+    // the friends you made, and the ones still to find: [{ name, emoji, friend }]
+    showAlbum(animals) {
+      album.parentElement.hidden = false;
+      album.replaceChildren(...animals.map(albumCard));
     },
     update(dt) {
       lastTold.age += dt;

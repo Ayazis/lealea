@@ -11,8 +11,10 @@ const ROASTED_LEG_FILLS = 50;
 const ROASTED_FISH_FILLS = 35;
 const COCONUT_WATER = 25; // the coconut milk is good against thirst too
 const GOLDEN_COCONUT_WORTH = 3; // in normal coconuts
+const WAKE_UP_TUMMY = 40;
 
-export function createTummy(hud, sound, needs) {
+// onEmpty() is called every hungry tick while the tummy is completely empty
+export function createTummy(hud, sound, needs, onEmpty) {
   let tummy = 60, chickenLegs = 0, fishes = 0, coconuts = 0, roastedLegs = 0, roastedFishes = 0;
   let sinceHungry = 0;
 
@@ -30,11 +32,14 @@ export function createTummy(hud, sound, needs) {
     return { fills: COCONUT_FILLS, cheer: 'Slurp! Lekker kokoswater! 🥥' };
   }
 
+  const hasFood = () => chickenLegs + fishes + coconuts + roastedLegs + roastedFishes > 0;
+
   function getHungrier() {
-    tummy = Math.max(0, tummy - 1);
+    if (tummy === 0) { onEmpty(); return; }
+    tummy--;
     if (tummy < GROWL_BELOW && tummy % 8 === 0) {
       sound.play('growl');
-      hud.tell('Grrr... je buik knort!');
+      hud.warnHungry(hasFood());
     }
     show();
   }
@@ -54,10 +59,16 @@ export function createTummy(hud, sound, needs) {
       show();
     },
     get level() { return tummy; },
+    // after fainting from hunger: a little bit full again, and a coconut as a present
+    wakeUp() {
+      tummy = Math.max(tummy, WAKE_UP_TUMMY);
+      coconuts++;
+      show();
+    },
     get hasRaw() { return chickenLegs + fishes > 0; },
     addCoconut(golden) { coconuts += golden ? GOLDEN_COCONUT_WORTH : 1; show(); },
     eat() {
-      if (!chickenLegs && !fishes && !coconuts && !roastedLegs && !roastedFishes) {
+      if (!hasFood()) {
         hud.tell('Je hebt nog niks te eten. Zoek een kip, een vis of een kokosnoot!');
         return;
       }

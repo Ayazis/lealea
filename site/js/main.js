@@ -73,7 +73,7 @@ const needs = createNeeds(hud, sound, (reason) => sleep.faint(reason));
 const inventory = createInventory(hud);
 const animals = createAnimals(scene, player, hud, sound, needs, forest.trees);
 const underwater = createUnderwater(scene, player.pos, sky, hud);
-const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees, needs);
+const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees, needs, () => sleep.faint('hungry'));
 const streams = createStreams(scene, player, hud, sound, needs);
 const sticks = createSticks(scene, forest.trees, player, inventory, hud, sound);
 const campfires = createCampfires(scene, player, inventory, hunting.tummy, hud, sound, needs);
@@ -110,7 +110,7 @@ function comfortAt(pos) {
   const options = [campfires.comfortAt(pos), building.comfortAt(pos)];
   return { bonus: options.reduce((sum, { bonus }) => sum + bonus, 0), text: options.map(({ text }) => text).filter(Boolean).join(' ') };
 }
-const sleep = createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach: () => spawnOnBeach(player) });
+const sleep = createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach: () => spawnOnBeach(player), feed: () => hunting.tummy.wakeUp() });
 
 // stand still next to an animal for a moment and it becomes your friend by itself
 const BEFRIEND_AFTER = 1.2;
@@ -150,7 +150,7 @@ builds.add({ prompt: () => guide.has('build') && buildMenu.options.some((option)
 
 const overlay = document.getElementById('overlay');
 const startScreen = createStartScreen(overlay, canvas, (playing) => {
-  if (playing) { sound.resume(); touch?.show(); } else { sound.pause(); touch?.hide(); }
+  if (playing) { sound.resume(); touch?.show(); } else { sound.pause(); touch?.hide(); hud.showAlbum(animals.album); }
 });
 setupNameField(document.getElementById('name'), overlay.querySelector('.hello'), startScreen.play);
 

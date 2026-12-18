@@ -9,10 +9,11 @@ const REST_PER_DAY = 250; // sleep points you get back per whole day that passes
 const NOT_TIRED = 40; // below this the sleep hint shows (the Z key works whenever it is dark or you are tired)
 const CAN_SLEEP = 70;
 const FAINT_WATER = 60;
-const FAINT_RESTS = { tired: 55, thirsty: 40 };
+const FAINT_RESTS = { tired: 55, thirsty: 40, hungry: 40 };
 const FAINT_STORY = {
   tired: '😴 Je viel in slaap... Een vriendelijke schildpad bracht je naar het strand.',
   thirsty: '💧 Je werd duizelig... Een vriendelijke schildpad bracht je naar het strand en gaf je water.',
+  hungry: '🥞 Je droomde van pannenkoeken... Een vriendelijke schildpad bracht je naar het strand en gaf je een kokosnoot!',
 };
 
 // what the sun does at sunset and sunrise, said out loud once
@@ -25,8 +26,9 @@ function announceDaylight(cycle, hud) {
   };
 }
 
-// `comfortAt(pos)` = { bonus, text } for a hut or a fire nearby; `goToBeach()` puts you on the beach
-export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach }) {
+// `comfortAt(pos)` = { bonus, text } for a hut or a fire nearby; `goToBeach()` puts you on the beach;
+// `feed()` fills your tummy a bit after fainting from hunger
+export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach, feed }) {
   let session = null; // { phase, time, skip, restored, faint }
   const announce = announceDaylight(cycle, hud);
   const frozenAt = player.pos.clone();
@@ -48,6 +50,7 @@ export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToB
     session = null;
     needs.add('sleep', restored);
     if (faint?.reason === 'thirsty') needs.add('thirst', FAINT_WATER);
+    if (faint?.reason === 'hungry') feed();
     if (faint) hud.tell(FAINT_STORY[faint.reason], 6);
     else hud.tell(night ? '🌅 Goedemorgen! Wat heb je lekker geslapen!' : '☀️ Wat een heerlijk dutje!', 3.5);
     sound.play('chime');

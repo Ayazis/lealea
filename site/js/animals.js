@@ -17,6 +17,10 @@ const EARSHOT = 25; // metres
 const BEFRIEND_JOY = 18;
 const NEAR_FRIEND = 2.6; // metres from which you can pet a friend
 const ACTIVE_RANGE = 170; // animals further away than this sleep: they are not drawn or moved
+const EMOJI = {
+  monkey: '🐵', pig: '🐷', crab: '🦀', turtle: '🐢', parrot: '🦜', gull: '🕊️', butterfly: '🦋', dolphin: '🐬',
+  frog: '🐸', flamingo: '🦩', snail: '🐌', firefly: '✨', unicorn: '🦄',
+};
 
 export function createAnimals(scene, player, hud, sound, needs, trees) {
   const group = new THREE.Group();
@@ -97,6 +101,12 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
     befriendNearest,
     get nearest() { return nearest; },
     get friendCount() { return friendCount + secretsFound; },
+    // the friends album: every regular friend, and the secret ones you found
+    get album() {
+      return befriendable
+        .filter((animal) => !animal.secret || animal.friend)
+        .map(({ name, voice, friend }) => ({ name, emoji: EMOJI[voice] ?? '🐾', friend }));
+    },
     say: labels.say,
     // a happy burst of hearts around a friend
     cheer(animal) { hearts.burst(animal.body.position); },
