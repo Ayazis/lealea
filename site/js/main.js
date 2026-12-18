@@ -17,6 +17,7 @@ import { createUnderwater } from './underwater.js';
 import { createHunting } from './hunting.js';
 import { createSound } from './sound.js';
 import { createStartScreen } from './start-screen.js';
+import { createFainting } from './fainting.js';
 import { setupNameField } from './name.js';
 
 const SPAWN_ANGLE = 2.3; // direction from the island centre
@@ -46,13 +47,14 @@ const sound = createSound(player);
 const hud = createHud(document.body, () => sound.play('fanfare'));
 const animals = createAnimals(scene, player, hud, sound);
 const underwater = createUnderwater(scene, player.pos, sky.dome, hud);
-const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees);
+const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees, () => fainting.start());
+const fainting = createFainting(hud, player, sound, () => { spawnOnBeach(player); hunting.wakeUp(); });
 
 // ---- controls and start screen ---------------------------------------------
 
 const overlay = document.getElementById('overlay');
 const startScreen = createStartScreen(overlay, canvas, (playing) => {
-  if (playing) { sound.resume(); touch?.show(); } else { sound.pause(); touch?.hide(); }
+  if (playing) { sound.resume(); touch?.show(); } else { sound.pause(); touch?.hide(); hud.showAlbum(animals.album); }
 });
 setupNameField(document.getElementById('name'), overlay.querySelector('.hello'), startScreen.play);
 
@@ -74,6 +76,7 @@ document.body.classList.toggle('touch', IS_TOUCH);
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), MAX_STEP);
+  fainting.update(dt);
   player.update(dt);
   animals.update(dt, player.pos);
   hunting.update(dt);
@@ -87,4 +90,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // handy for debugging in the console
-window.game = { scene, camera, player, animals, underwater, hunting, forest };
+window.game = { scene, camera, player, animals, underwater, hunting, forest, fainting };

@@ -25,5 +25,6 @@ export const effects = {
   burp: (s) => s.tone({ from: 140, to: 55, duration: 0.6, volume: 0.25, type: 'sawtooth' }),
   growl: (s) => notes(s, [90, 70, 100], 0.18, { to: 60, duration: 0.3, volume: 0.15, type: 'sawtooth' }),
   friend: (s) => notes(s, [523, 659, 784, 1047], 0.09, { duration: 0.35, volume: 0.15 }),
+  yawn: (s) => s.tone({ from: 330, to: 160, duration: 1.4, volume: 0.12, type: 'triangle' }),
   fanfare: (s) => notes(s, [392, 523, 659, 784, 659, 784], 0.16, { duration: 0.4, volume: 0.15, type: 'triangle' }),
 };

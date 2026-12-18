@@ -14,6 +14,7 @@ import { populate } from './animals/zoo.js';
 const GONE_SECONDS = 25; // after catching one, until a new one shows up
 const REACH = 4; // metres from which you can befriend an animal
 const EARSHOT = 25; // metres
+const EMOJI = { monkey: '🐵', pig: '🐷', crab: '🦀', turtle: '🐢', parrot: '🦜', gull: '🕊️', butterfly: '🦋', dolphin: '🐬' };
 
 export function createAnimals(scene, player, hud, sound) {
   const group = new THREE.Group();
@@ -87,6 +88,10 @@ export function createAnimals(scene, player, hud, sound) {
     list,
     befriendNearest,
     get nearest() { return nearest; },
+    // every animal that can become a friend, for the friends album
+    get album() {
+      return befriendable.map(({ name, voice, friend }) => ({ name, emoji: EMOJI[voice] ?? '🐾', friend }));
+    },
     // first animal of this type that is around and passes the test
     find(type, test) {
       return list.find((animal) => animal.type === type && animal.gone <= 0 && test(animal));
