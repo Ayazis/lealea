@@ -1,10 +1,12 @@
 // Handy spots around the stretch of beach where the player starts.
 import { rand } from './noise.js';
-import { distanceToHeight, heightAt, ISLAND, pointAt, WATER_LEVEL } from './world.js';
+import { distanceToHeight, heightAt, ISLAND, islandAt, pointAt, WATER_LEVEL } from './world.js';
 
 const LAND_TRIES = 300;
 
-export function createPlaces({ pos, yaw }) {
+const distanceBetween = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export function createPlaces({ pos, yaw }, trees) {
   const spawnAngle = Math.atan2(pos.z, pos.x);
   const spawnDistance = Math.hypot(pos.x, pos.z);
   // `inland` metres from the shore in direction `angle` (negative = out at sea)
@@ -17,8 +19,18 @@ export function createPlaces({ pos, yaw }) {
     while (heightAt(x, z) < 0.4) { x += (pos.x - x) * 0.1; z += (pos.z - z) * 0.1; }
     return { x, z };
   }
+  // each palm holds at most one monkey; picks the free palm closest to `near`, or any free one
+  const freePalms = trees.filter((tree) => tree.crown && islandAt(tree.x, tree.z) === ISLAND); // palms on this island
+  function palm(near) {
+    const pick = near
+      ? freePalms.reduce((best, tree) => (distanceBetween(tree, near) < distanceBetween(best, near) ? tree : best))
+      : freePalms[Math.floor(Math.random() * freePalms.length)];
+    freePalms.splice(freePalms.indexOf(pick), 1);
+    return pick;
+  }
   return {
     angle: spawnAngle, // direction of the start, seen from the middle of the island
+    palm,
     shore,
     start,
     // `along` metres along the beach where the player starts

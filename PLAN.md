@@ -1,66 +1,66 @@
 # Plan voor later 🏝️
 
-Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
+Alles hieronder is gemaakt! ✅ Nieuwe ideeën kunnen onderaan.
 
 ## 🗺️ Meer land
 
-- [ ] Twee eilanden erbij
-- [ ] Een vasteland erbij
+- [x] Twee eilanden erbij
+- [x] Een vasteland erbij
 - [ ] Op het vasteland staat een enorm hoge berg, de hoogste van de wereld! ⛰️ (Niet letterlijk 18,5 kilometer: hij moet vooral heel erg hoog voelen.)
 - [ ] Bovenaan de berg zit een haakje met een touw eraan: pak het touw onderaan vast en klim omhoog 🧗
 - [ ] Onderweg omhoog kun je uitrusten en een hapje eten 🍌😴
 
 ## 🐾 Meer dieren
 
-- [ ] Meer soorten dieren
-- [ ] Sommige dieren zijn geheim: die moet je echt ontdekken
+- [x] Meer soorten dieren
+- [x] Sommige dieren zijn geheim: die moet je echt ontdekken
 
 ## 🪽 Vliegen
 
-- [ ] Zelf vliegen met vleugels
-- [ ] De vleugels heb je gewoon (je hoeft ze niet te zoeken of te maken)
+- [x] Zelf vliegen met vleugels
+- [x] De vleugels heb je gewoon (je hoeft ze niet te zoeken of te maken)
 
 ## 🛖 Hutje bouwen
 
-- [ ] Houten takken verzamelen
-- [ ] Van de takken een hutje maken, tegen een boom aan
+- [x] Houten takken verzamelen
+- [x] Van de takken een hutje maken, tegen een boom aan
 
 ## 🔥 Kampvuur
 
-- [ ] Vuur maken
-- [ ] Vuur doven
-- [ ] Vlees roosteren
-- [ ] Vis roosteren
+- [x] Vuur maken
+- [x] Vuur doven
+- [x] Vlees roosteren
+- [x] Vis roosteren
 
 ## 😴 Slapen
 
-- [ ] Kunnen slapen
-- [ ] Moe worden: dan is het slaaptijd
+- [x] Kunnen slapen
+- [x] Moe worden: dan is het slaaptijd
 
 ## 🌙 Dag en nacht
 
-- [ ] De tijd van de dag verandert
-- [ ] Het wordt nacht
-- [ ] Sterren aan de hemel in de nacht
+- [x] De tijd van de dag verandert
+- [x] Het wordt nacht
+- [x] Sterren aan de hemel in de nacht
 
 ## 💧 Drinken
 
-- [ ] Water drinken
-- [ ] Beekjes waar je uit kunt drinken
+- [x] Water drinken
+- [x] Beekjes waar je uit kunt drinken
 
 ## 🥱 Vervelen
 
-- [ ] Als je te lang geen leuke dingen doet, ga je je vervelen
+- [x] Als je te lang geen leuke dingen doet, ga je je vervelen
 
 ## 🎉 Leuke dingen
 
-- [ ] Bouwen
-- [ ] Dieren aaien
-- [ ] Zwemmen en ontdekken
+- [x] Bouwen
+- [x] Dieren aaien
+- [x] Zwemmen en ontdekken
+- [x] Een schatkaart zoeken
+- [x] Een schatkist openmaken
+- [x] Een zandkasteel bouwen
 - [ ] Overal onder water zijn leuke dingen, niet alleen bij de eilanden en het vasteland 🐠
-- [ ] Een schatkaart zoeken
-- [ ] Een schatkist openmaken
-- [ ] Een zandkasteel bouwen
 - [ ] Een raket bouwen en naar de maan vliegen 🚀🌙
 - [ ] Op de maan: springen, want daar ben je zo licht, en een maanvriendje ontmoeten 👽
 - [ ] Kuilen graven in de grond 🕳️
@@ -68,16 +68,16 @@ Dit gaan we nog niet nu maken. Het zijn onze ideeën voor later.
 
 ## 🐠 Onder water
 
-- [ ] Een mooiere onderwaterwereld
-- [ ] Overal rond het eiland
+- [x] Een mooiere onderwaterwereld
+- [x] Overal rond het eiland
 
 ## ✨ Verrassingen
 
-- [ ] Een pratende papegaai die woorden nazegt en een geheim verklapt
-- [ ] Meezwemmen met een dolfijn, op zijn rug
-- [ ] Flessenpost op het strand, met een raadsel erin
-- [ ] Een grot achter een waterval, met glimmende kristallen
-- [ ] Na de regen een regenboog, met een verrassing aan het eind
+- [x] Een pratende papegaai die woorden nazegt en een geheim verklapt
+- [x] Meezwemmen met een dolfijn, op zijn rug
+- [x] Flessenpost op het strand, met een raadsel erin
+- [x] Een grot achter een waterval, met glimmende kristallen
+- [x] Na de regen een regenboog, met een verrassing aan het eind
 
 ## 💡 Nieuwe ideeën
 

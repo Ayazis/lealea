@@ -80,7 +80,9 @@ export function createHands(camera) {
 
   return {
     grab() { kick = 1; },
-    update(dt, { armed, swimming, speed }) {
+    update(dt, { armed, swimming, speed, flying }) {
+      right.visible = !flying;
+      if (flying) { sling.visible = false; left.visible = false; return; }
       kick = Math.max(0, kick - dt * 4);
       const walking = speed > 0.5;
       stroke += dt * strokeSpeed({ swimming, walking, speed });
