@@ -14,6 +14,10 @@ import { createTouchControls } from './touch.js';
 import { Player } from './player.js';
 import { createHud } from './hud.js';
 import { createAnimals } from './animals.js';
+import { createIslandRainbow } from './island-rainbow.js';
+import { createWreck } from './wreck.js';
+import { createGrandpa } from './grandpa.js';
+import { createPlaces } from './places.js';
 import { createUnderwater } from './underwater.js';
 import { createHunting } from './hunting.js';
 import { createSound } from './sound.js';
@@ -59,6 +63,7 @@ const canvas = renderer.domElement;
 const cycle = createDayCycle();
 const sky = createSky(scene, renderer, cycle);
 const water = createWater(scene, sky);
+const islandRainbow = createIslandRainbow(scene);
 const forest = createTrees();
 scene.add(createIsland(), forest.group);
 
@@ -66,6 +71,11 @@ const controls = createControls();
 const solids = [...forest.trees]; // everything you bump into: trunks, and later rocks
 const player = new Player(camera, controls, solids);
 spawnOnBeach(player);
+
+// the ship sank: its pieces lie on the beach, and opa is next to you
+const places = createPlaces(player, forest.trees);
+createWreck(scene, places);
+const grandpa = createGrandpa(scene, places.start(0, 2.5));
 
 const sound = createSound(player);
 const hud = createHud(document.body, () => sound.play('fanfare'));
@@ -150,7 +160,7 @@ builds.add({ prompt: () => guide.has('build') && buildMenu.options.some((option)
 
 const overlay = document.getElementById('overlay');
 const startScreen = createStartScreen(overlay, canvas, (playing) => {
-  if (playing) { sound.resume(); touch?.show(); } else { sound.pause(); touch?.hide(); hud.showAlbum(animals.album); }
+  if (playing) { sound.resume(); touch?.show(); grandpa.greet(); } else { sound.pause(); touch?.hide(); hud.showAlbum(animals.album); }
 });
 setupNameField(document.getElementById('name'), overlay.querySelector('.hello'), startScreen.play);
 
@@ -182,6 +192,8 @@ renderer.setAnimationLoop(() => {
   dolphinRide.update(dt);
   player.update(dt);
   animals.update(dt, player.pos);
+  grandpa.update(dt, player.pos);
+  islandRainbow.update(dt, player.pos);
   hunting.update(dt);
   streams.update(dt);
   sticks.update(dt);
