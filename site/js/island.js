@@ -16,6 +16,7 @@ const COLORS = {
   grassLight: new THREE.Color('#74963f'),
   grassDark: new THREE.Color('#46672a'),
   rock: new THREE.Color('#7c7468'),
+  dirt: new THREE.Color('#7a5332'),
 };
 
 function groundColor(x, y, z, slope, out) {
@@ -100,6 +101,20 @@ function createTerrain(island, material) {
   return mesh;
 }
 
+// Some ground was dug away: move the points of the mesh down and paint them brown.
+function reshape(geo, x, z, radius) {
+  const pos = geo.attributes.position, colors = geo.attributes.color;
+  for (let i = 0; i < pos.count; i++) {
+    const distance = Math.hypot(pos.getX(i) - x, pos.getZ(i) - z);
+    if (distance > radius + CELL) continue;
+    pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
+    if (distance < radius) COLORS.dirt.toArray(colors.array, i * 3);
+  }
+  pos.needsUpdate = true;
+  colors.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
 // Endless sea floor beyond the island tile.
 function createSeaFloor() {
   const floor = new THREE.Mesh(
@@ -114,7 +129,8 @@ export function createIsland() {
   const group = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   addGroundDetail(material);
-  for (const island of ISLANDS) group.add(createTerrain(island, material));
-  group.add(createSeaFloor());
-  return group;
+  const terrains = ISLANDS.map((island) => createTerrain(island, material));
+  group.add(...terrains, createSeaFloor());
+  // only the island where you start can be dug
+  return { group, reshapeHome: (x, z, radius) => reshape(terrains[0].geometry, x, z, radius) };
 }

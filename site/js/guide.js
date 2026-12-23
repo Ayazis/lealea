@@ -24,6 +24,8 @@ const TIPS = [
     say: '😴 Het is tijd om te slapen! Druk op Z. In een hutje of bij een kampvuur slaap je het lekkerst.' },
   { id: 'wings', when: (s) => s.friends >= FRIENDS_FOR_WINGS, unlocks: 'fly',
     say: '🪽 Wat veel vriendjes! Je hebt nu vleugels! Druk op V om te vliegen. Spatie = omhoog, Shift = omlaag.' },
+  { id: 'adventure', when: (s) => s.friends >= 1,
+    say: '🚀 Tip: vlakbij je strand is een raket-bouwplaats. En op het vasteland staat de hoogste berg van de wereld, met een touw! 🏔️' },
   { id: 'map', when: (s) => s.hasMap,
     say: '🗺️ Een schatkaart! Druk op K om hem te bekijken. Waar staat het rode kruis?' },
 ];

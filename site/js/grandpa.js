@@ -78,6 +78,7 @@ export function createGrandpa(scene, spot) {
   }
 
   return {
+    position: opa,
     // the first time you start playing, opa is glad you both made it
     greet() {
       if (!greeted) say(FIRST_WORDS);

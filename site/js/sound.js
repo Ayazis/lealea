@@ -40,6 +40,7 @@ export function createSound(player) {
     pause() { context.suspend(); },
     // returns true when the sound is now off
     setRain(level) { rainLevel = level; },
+    quiet() { if (audible()) ambience.silence(); },
     toggleMute() {
       muted = !muted;
       master.gain.value = muted ? 0 : VOLUME;

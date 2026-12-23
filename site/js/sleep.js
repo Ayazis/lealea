@@ -30,6 +30,7 @@ function announceDaylight(cycle, hud) {
 // `feed()` fills your tummy a bit after fainting from hunger
 export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach, feed }) {
   let session = null; // { phase, time, skip, restored, faint }
+  let rests = 0; // times you slept because you wanted to
   const announce = announceDaylight(cycle, hud);
   const frozenAt = player.pos.clone();
 
@@ -48,6 +49,7 @@ export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToB
     hud.shade(0);
     const { faint, restored, night } = session;
     session = null;
+    if (!faint) rests++;
     needs.add('sleep', restored);
     if (faint?.reason === 'thirsty') needs.add('thirst', FAINT_WATER);
     if (faint?.reason === 'hungry') feed();
@@ -77,6 +79,7 @@ export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToB
 
   return {
     get asleep() { return session !== null; },
+    get rests() { return rests; },
     // the action button
     // sleeping is possible when you are tired or it is dark
     canSleep: () => (needs.level('sleep') < CAN_SLEEP || cycle.isNight) && !player.swimming,

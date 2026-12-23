@@ -127,6 +127,7 @@ export function createStreams(scene, player, hud, sound, needs) {
   }
 
   let nearWater = false;
+  let drinks = 0;
   let slide = null; // { path, position } while you sit in the stream; position counts points along it
 
   function startSliding({ path, index }) {
@@ -160,6 +161,7 @@ export function createStreams(scene, player, hud, sound, needs) {
 
   return {
     paths: streams,
+    get drinks() { return drinks; },
     update(dt) {
       texture.offset.y -= dt * 0.6;
       if (slide) { glide(dt); return; }
@@ -170,6 +172,7 @@ export function createStreams(scene, player, hud, sound, needs) {
       prompt: () => (!slide && nearWater ? 'drinken uit het beekje 💧' : null),
       act() {
         if (needs.level('thirst') > 96) { hud.tell('Je dorst is helemaal weg!'); return; }
+        drinks++;
         needs.add('thirst', THIRST_FILLS);
         needs.delight(2);
         sound.play('drink');
