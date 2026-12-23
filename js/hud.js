@@ -13,6 +13,18 @@ const KEY = IS_TOUCH
   ? { interact: 'Tik op 💛', build: 'Tik op 🔨', play: 'Tik op 🎮', up: '⤴️', down: '⤵️', eat: 'Tik op 🍗 om te eten!' }
   : { interact: 'Druk op E', build: 'Druk op B', play: 'Druk op G', up: 'Spatie', down: 'Shift', eat: 'Druk op Q om te eten!' };
 
+// messages are written for the keyboard; a touch screen has buttons instead
+const TOUCH_BUTTONS = { E: '💛', B: '🔨', G: '🎮', V: '🪽', Q: '🍗', K: '🗺️', Z: '😴' };
+const TOUCH_WORDS = [
+  [/([Dd])ruk op ([EBGVQKZ])(?![a-z])/g, (_, d, key) => `${d === 'D' ? 'T' : 't'}ik op ${TOUCH_BUTTONS[key]}`],
+  [/\(([EBGVQKZ])\)/g, (_, key) => `(${TOUCH_BUTTONS[key]})`],
+  [/\(klik\)/g, '(tik)'],
+  [/Spatie/g, '⤴️'],
+  [/Shift/g, '⤵️'],
+  [/V = landen/g, '🪽 = landen'],
+];
+const forThisDevice = (text) => (IS_TOUCH ? TOUCH_WORDS.reduce((words, [pattern, by]) => words.replace(pattern, by), text) : text);
+
 const NEEDS = [
   { key: 'sleep', label: '😴 Slaap', color: '#7b6fd6' },
   { key: 'fun', label: '🎉 Plezier', color: '#e86aa6' },
@@ -90,6 +102,7 @@ export function createHud(root, onCelebrate) {
   const message = find('message');
   const wood = find('wood');
   const speech = find('speech');
+  const goal = find('goal');
   const dark = find('dark');
   const bars = Object.fromEntries(NEEDS.map((need) => [need.key, createBar(find('needs'), need)]));
   const secondary = { build: null, play: null }; // the second kind of hint: building, or playing
@@ -111,7 +124,7 @@ export function createHud(root, onCelebrate) {
     // a short message that goes away by itself
     tell(text, seconds = 2.5) {
       lastTold = { text, age: 0 };
-      message.textContent = text;
+      message.textContent = forThisDevice(text);
       message.hidden = false;
       replay(message, 'pop');
       messageTime = seconds;
@@ -126,9 +139,15 @@ export function createHud(root, onCelebrate) {
     },
     // what the last short message said, if it was said recently (the parrot repeats it)
     recentlyTold(seconds) { return lastTold.age < seconds ? lastTold.text : ''; },
+    // the job you are working on; null = none
+    showGoal(text) {
+      const words = text ? forThisDevice(text) : '';
+      if (goal.textContent !== words) goal.textContent = words;
+      goal.hidden = !words;
+    },
     // a longer text in a big box: riddles, secrets, what a parrot says
     speak(text, seconds = 7) {
-      speech.textContent = text;
+      speech.textContent = forThisDevice(text);
       speech.hidden = false;
       speechTime = seconds;
     },
@@ -190,9 +209,11 @@ export function createHud(root, onCelebrate) {
         messageTime -= dt;
         if (messageTime <= 0) message.hidden = true;
       }
+      // a longer text waits until the big banner is gone
       if (speechTime > 0) {
-        speechTime -= dt;
-        if (speechTime <= 0) speech.hidden = true;
+        const banner = party.classList.contains('show');
+        if (!banner) speechTime -= dt;
+        speech.hidden = banner || speechTime <= 0;
       }
     },
   };

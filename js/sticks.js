@@ -49,6 +49,20 @@ export function createSticks(scene, trees, player, inventory, hud, sound) {
   spots.forEach((spot) => place(spot, true));
 
   return {
+    // the closest stick that lies on the ground
+    nearest(pos) {
+      const distance = (spot) => Math.hypot(spot.x - pos.x, spot.z - pos.z);
+      return spots.filter((spot) => spot.back <= 0).reduce((best, spot) => (distance(spot) < distance(best) ? spot : best));
+    },
+    // the ground changed around this spot: sticks there drop with it
+    settle(x, z, radius) {
+      for (const spot of spots) {
+        if (Math.hypot(spot.x - x, spot.z - z) > radius) continue;
+        spot.y = heightAt(spot.x, spot.z);
+        place(spot, spot.back <= 0);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
     update(dt) {
       let changed = false;
       for (const spot of spots) {

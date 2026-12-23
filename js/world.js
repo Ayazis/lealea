@@ -14,6 +14,21 @@ export const ISLANDS = [
 ];
 export const ISLAND = ISLANDS[0]; // where you start
 
+// The giant mountain in the middle of the mainland: where it stands and how wide its foot is.
+export const MOUNTAIN = { x: -120, z: -1180, radius: 80 };
+
+const holes = []; // dug by the player: { x, z, radius, depth }
+export function dig(x, z, radius, depth) { holes.push({ x, z, radius, depth }); }
+
+function holeDepthAt(x, z) {
+  let depth = 0;
+  for (const hole of holes) {
+    const distance = Math.hypot(x - hole.x, z - hole.z);
+    if (distance < hole.radius) depth += hole.depth * smoothstep(hole.radius, hole.radius * 0.4, distance);
+  }
+  return depth;
+}
+
 const SEED_SHIFT = 977; // metres that the noise is shifted for each island, so they look different
 const FAR = 1.7; // beyond this many radii the sea floor is flat
 
@@ -48,7 +63,7 @@ export function heightAt(x, z) {
   let h = SEA_FLOOR;
   for (const island of ISLANDS) h = Math.max(h, islandHeight(island, x, z));
   // ripples in the sand under water, little bumps on land
-  return h + simplex2(x * 0.3, z * 0.3) * 0.06;
+  return h + simplex2(x * 0.3, z * 0.3) * 0.06 - holeDepthAt(x, z);
 }
 
 // The island whose middle is closest to this spot.

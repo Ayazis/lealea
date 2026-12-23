@@ -22,6 +22,11 @@ export function createAmbience(synth) {
   return {
     // 0..1: how hard it rains (you hear it less under water)
     setRain(level, under) { rain.value = under ? level * 0.015 : level * 0.09; },
+    // no sea and no rain where you are now
+    silence() {
+      waves.value = 0;
+      rain.value = 0;
+    },
     update(dt, position, under) {
       time += dt;
       const nearness = 1 - Math.min(1, Math.max(0, heightAt(position.x, position.z) - WATER_LEVEL) / HIGH_UP);

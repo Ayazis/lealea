@@ -2,7 +2,7 @@
 // the animal, the time step, the player's position and say(animal, text, seconds).
 import * as THREE from 'three';
 import { clamp, rand } from '../noise.js';
-import { distanceToHeight, heightAt, islandAt, pointAt } from '../world.js';
+import { distanceToHeight, heightAt, islandAt, MOUNTAIN, pointAt } from '../world.js';
 
 const ANY_DEPTH = -30; // "the ground may be this low": the whole sea
 const FISH_MAX_GROUND = -0.4; // higher ground than this, and the fish lies on the beach
@@ -13,6 +13,10 @@ export const distanceTo = (a, p) => Math.hypot(p.x - a.x, p.z - a.z);
 const headingTo = (dx, dz) => Math.atan2(-dz, dx);
 export const lookAt = (a, p) => { a.heading = headingTo(p.x - a.x, p.z - a.z); };
 
+const fromMountain = (x, z) => Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z);
+// walking into the giant mountain (walking out of it is fine)
+const intoRock = (a, x, z) => fromMountain(x, z) < Math.min(MOUNTAIN.radius, fromMountain(a.x, a.z));
+
 // walk towards a point; returns false if the way is blocked (e.g. deep sea)
 export function step(a, target, speed, dt, minGround) {
   const dx = target.x - a.x, dz = target.z - a.z;
@@ -20,7 +24,7 @@ export function step(a, target, speed, dt, minGround) {
   if (distance < 0.2) return false;
   const stride = Math.min(distance, speed * dt);
   const x = a.x + (dx / distance) * stride, z = a.z + (dz / distance) * stride;
-  if (heightAt(x, z) < minGround) return false;
+  if (heightAt(x, z) < minGround || intoRock(a, x, z)) return false;
   a.x = x; a.z = z;
   a.heading = headingTo(dx, dz);
   return true;
