@@ -17,6 +17,7 @@ const WAKE_UP_TUMMY = 40;
 export function createTummy(hud, sound, needs, onEmpty) {
   let tummy = 60, chickenLegs = 0, fishes = 0, coconuts = 0, roastedLegs = 0, roastedFishes = 0;
   let sinceHungry = 0;
+  let meals = 0;
 
   const show = () => hud.showFood({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes });
   show();
@@ -46,6 +47,8 @@ export function createTummy(hud, sound, needs, onEmpty) {
 
   return {
     addChickenLeg() { chickenLegs++; show(); },
+    // a bite that does not come out of your bag
+    snack(fills) { tummy = Math.min(FULL, tummy + fills); show(); },
     addFish() { fishes++; show(); },
     // raw food that can go on the fire: a drumstick first, then a fish; null if there is none
     takeRaw() {
@@ -59,12 +62,14 @@ export function createTummy(hud, sound, needs, onEmpty) {
       show();
     },
     get level() { return tummy; },
+    get meals() { return meals; },
     // after fainting from hunger: a little bit full again, and a coconut as a present
     wakeUp() {
       tummy = Math.max(tummy, WAKE_UP_TUMMY);
       coconuts++;
       show();
     },
+    get hasFood() { return hasFood(); },
     get hasRaw() { return chickenLegs + fishes > 0; },
     addCoconut(golden) { coconuts += golden ? GOLDEN_COCONUT_WORTH : 1; show(); },
     eat() {
@@ -75,6 +80,7 @@ export function createTummy(hud, sound, needs, onEmpty) {
       if (tummy > TOO_FULL_TO_EAT) { hud.tell('Je buik zit helemaal vol!'); return; }
       const { fills, cheer } = takeFood();
       tummy = Math.min(FULL, tummy + fills);
+      meals++;
       // surprise: sometimes a very loud burp
       const burps = Math.random() < 0.25;
       sound.play(burps ? 'burp' : 'eat');

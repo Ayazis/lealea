@@ -68,6 +68,7 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
         act: buildSandcastle,
       },
     ],
+    get spots() { return [...huts, ...castles]; },
     comfortAt(pos) {
       const inside = huts.some((hut) => distance(hut, pos) < HUT_SHELTER);
       return inside ? { bonus: 0.5, text: '🛖 Lekker beschut in je hutje...' } : { bonus: 0, text: '' };

@@ -6,9 +6,9 @@ Alles hieronder is gemaakt! ✅ Nieuwe ideeën kunnen onderaan.
 
 - [x] Twee eilanden erbij
 - [x] Een vasteland erbij
-- [ ] Op het vasteland staat een enorm hoge berg, de hoogste van de wereld! ⛰️ (Niet letterlijk 18,5 kilometer: hij moet vooral heel erg hoog voelen.)
-- [ ] Bovenaan de berg zit een haakje met een touw eraan: pak het touw onderaan vast en klim omhoog 🧗
-- [ ] Onderweg omhoog kun je uitrusten en een hapje eten 🍌😴
+- [x] Op het vasteland staat een enorm hoge berg, de hoogste van de wereld! ⛰️ (Niet letterlijk 18,5 kilometer: hij moet vooral heel erg hoog voelen.)
+- [x] Bovenaan de berg zit een haakje met een touw eraan: pak het touw onderaan vast en klim omhoog 🧗
+- [x] Onderweg omhoog kun je uitrusten en een hapje eten 🍌😴
 
 ## 🐾 Meer dieren
 
@@ -18,7 +18,7 @@ Alles hieronder is gemaakt! ✅ Nieuwe ideeën kunnen onderaan.
 ## 🪽 Vliegen
 
 - [x] Zelf vliegen met vleugels
-- [x] De vleugels heb je gewoon (je hoeft ze niet te zoeken of te maken)
+- [x] De vleugels verdien je: maak 3 dierenvriendjes
 
 ## 🛖 Hutje bouwen
 
@@ -60,11 +60,11 @@ Alles hieronder is gemaakt! ✅ Nieuwe ideeën kunnen onderaan.
 - [x] Een schatkaart zoeken
 - [x] Een schatkist openmaken
 - [x] Een zandkasteel bouwen
-- [ ] Overal onder water zijn leuke dingen, niet alleen bij de eilanden en het vasteland 🐠
-- [ ] Een raket bouwen en naar de maan vliegen 🚀🌙
-- [ ] Op de maan: springen, want daar ben je zo licht, en een maanvriendje ontmoeten 👽
-- [ ] Kuilen graven in de grond 🕳️
-- [ ] Een kuil vol water laten lopen: dan is het een zwembad 🏊
+- [x] Overal onder water zijn leuke dingen, niet alleen bij de eilanden en het vasteland 🐠
+- [x] Een raket bouwen en naar de maan vliegen 🚀🌙
+- [x] Op de maan: springen, want daar ben je zo licht, en een maanvriendje ontmoeten 👽
+- [x] Kuilen graven in de grond 🕳️
+- [x] Een kuil vol water laten lopen: dan is het een zwembad 🏊
 
 ## 🐠 Onder water
 

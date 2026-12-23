@@ -21,6 +21,7 @@ export class Player {
     this.camera = camera;
     this.controls = controls;
     this.trees = trees;
+    this.landforms = []; // big things on top of the ground: { pushOut(pos, margin), floorAt(x, z, y) }
     this.pos = new THREE.Vector3(0, 0, 0); // feet position
     this.vel = new THREE.Vector3();
     this.yaw = 0;
@@ -31,6 +32,11 @@ export class Player {
     this.held = false; // see holdAt
     this.bob = 0;
     camera.rotation.order = 'YXZ';
+  }
+
+  // the height you can stand on at this spot
+  groundAt(x, z, y) {
+    return this.landforms.reduce((ground, landform) => Math.max(ground, landform.floorAt(x, z, y)), heightAt(x, z));
   }
 
   // horizontal speed in metres per second
@@ -83,6 +89,7 @@ export class Player {
     this.pos.addScaledVector(this.vel, dt);
 
     this.#slideAroundTrees();
+    this.#stayOutOfRocks();
     this.#stayOnGround();
     this.#stayInWorld();
     this.#moveCamera(dt);
@@ -97,16 +104,19 @@ export class Player {
     const wish = look.multiplyScalar(forward).addScaledVector(right, side).clampLength(0, 1).multiplyScalar(FLY_SPEED);
     wish.y += ((up ? 1 : 0) - (down ? 1 : 0)) * FLY_CLIMB;
     this.vel.lerp(wish, Math.min(1, FLY_BLEND * dt));
+    const before = this.pos.y;
     this.pos.addScaledVector(this.vel, dt);
     this.swimming = false;
+    this.#stayOutOfRocks();
 
-    const ground = Math.max(heightAt(this.pos.x, this.pos.z), WATER_LEVEL);
+    const ground = Math.max(this.groundAt(this.pos.x, this.pos.z, this.pos.y), WATER_LEVEL);
     if (this.pos.y - ground < SAFE_FROM_TREES) this.#slideAroundTrees();
     if (this.pos.y <= ground + FLY_ABOVE_GROUND) {
       this.pos.y = ground + FLY_ABOVE_GROUND;
       if (down) this.flying = false; // pushing down on the ground: you land
     }
-    this.pos.y = Math.min(this.pos.y, FLY_CEILING);
+    // (from a mountain top you may glide down, but not fly higher)
+    this.pos.y = Math.min(this.pos.y, Math.max(FLY_CEILING, before));
     this.onGround = false;
     this.#stayInWorld();
     this.#moveCamera(dt);
@@ -173,8 +183,12 @@ export class Player {
     }
   }
 
+  #stayOutOfRocks() {
+    for (const landform of this.landforms) landform.pushOut(this.pos, BODY_RADIUS);
+  }
+
   #stayOnGround() {
-    const ground = heightAt(this.pos.x, this.pos.z);
+    const ground = this.groundAt(this.pos.x, this.pos.z, this.pos.y);
     if (this.pos.y <= ground) {
       this.pos.y = ground;
       if (this.vel.y < 0) this.vel.y = 0;

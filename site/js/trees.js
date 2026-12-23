@@ -3,7 +3,7 @@
 // so hundreds of trees cost only a handful of draw calls.
 import * as THREE from 'three';
 import { fbm, mulberry32, smoothstep } from './noise.js';
-import { heightAt, ISLANDS } from './world.js';
+import { heightAt, ISLANDS, MOUNTAIN } from './world.js';
 import { makeLeafy, makePalm } from './tree-models.js';
 
 const TREES_ON_HOME_ISLAND = 1100;
@@ -53,6 +53,7 @@ function randomSpot(rng, island) {
 
 function canGrowAt({ x, y, z }) {
   if (y < LOWEST_TREE) return false;
+  if (Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z) < MOUNTAIN.radius) return false;
   const slope = Math.hypot(heightAt(x + 1, z) - y, heightAt(x, z + 1) - y);
   return slope <= MAX_SLOPE;
 }
