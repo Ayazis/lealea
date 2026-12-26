@@ -8,12 +8,15 @@ const FUN_PER_SECOND = 0.4;
 export function createFlight({ player, camera, controls, hud, sound, needs, busy }) {
   const wings = createWings(camera);
   let sinceFlap = 0;
+  let flights = 0;
   return {
+    get landed() { return flights > 0 && !player.flying; }, // you flew, and you are down again
     toggle() {
       if (busy()) return;
       const flying = player.toggleFlying();
+      if (flying) flights++;
       sound.play('whoosh');
-      hud.tell(flying ? '🪽 Je vliegt! Kijk waar je heen wilt. Spatie = omhoog, Shift = omlaag, V = landen' : '🪽 Je landt zachtjes...', 4);
+      hud.tell(flying ? '🪽 Je vliegt! Kijk waar je heen wilt. V = landen' : '🪽 Je landt zachtjes...', 4);
     },
     update(dt) {
       wings.update(dt, { flying: player.flying, climbing: controls.up });

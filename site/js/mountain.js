@@ -124,10 +124,10 @@ export function createMountain({ scene, player, controls, hud, sound, needs, tum
     if (ledge) {
       Object.assign(climb, { t: ledge, mode: 'ledge', letGo: false });
       sound.play('chime');
-      hud.tell('🪨 Een richeltje! Even uitrusten en een hapje eten?', 4);
+      hud.tell('🪨 Een richeltje! Even uitrusten?', 4);
     } else if (!tired && climb.strength <= 0) {
       sound.play('yawn');
-      hud.tell('💪 Oef, je armen worden moe... Rust uit op een richeltje!', 4);
+      hud.tell('💪 Oef, je armen zijn moe! Zoek een richeltje.', 4);
     } else if (climb.t >= 1) {
       arriveAtTop();
     }
@@ -155,7 +155,7 @@ export function createMountain({ scene, player, controls, hud, sound, needs, tum
     tummy.snack(SNACK);
     climb.strength = ARM_STRENGTH;
     sound.play('eat');
-    hud.tell('🍌 Smak, smak... en even uitpuffen. Je armen zijn weer sterk! 💪', 4);
+    hud.tell('🍌 Mmm! Je armen zijn weer sterk! 💪', 4);
   }
 
   return {

@@ -133,7 +133,7 @@ export function createStreams(scene, player, hud, sound, needs) {
   function startSliding({ path, index }) {
     slide = { path, position: index };
     sound.play('splash');
-    hud.tell('🛝 Wheee! Je glijdt met het water mee! Druk op G om op te staan.', 4);
+    hud.tell('🛝 Wheee! Druk op G om op te staan.', 4);
   }
 
   function stopSliding(message) {

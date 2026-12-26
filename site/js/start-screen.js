@@ -28,5 +28,5 @@ export function createStartScreen(overlay, canvas, onPlayingChange) {
   if (IS_TOUCH) document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
   document.addEventListener('pointerlockchange', () => setPlaying(document.pointerLockElement === canvas));
 
-  return { play, pause };
+  return { play, pause, get playing() { return playing; } };
 }

@@ -66,10 +66,12 @@
     @keyframes blink { 50% { opacity: .35; } }
     .bump { animation: bump .45s ease-out; }
     @keyframes bump { 30% { transform: scale(1.45); } }
+    .appear { animation: appear 1.2s ease-out; } @keyframes appear { from { opacity: 0; } }
     #message.pop { animation: pop .3s ease-out; }
     @keyframes pop { from { transform: translateX(-50%) scale(.7); opacity: 0; } }
     #needs { margin-top: .3em; font-size: .85em; }
     .need { display: flex; align-items: center; justify-content: space-between; gap: .6em; }
+    .need[hidden] { display: none; }
     .need .track { width: 7em; height: .55em; background: #dde6ea; border-radius: 99px; overflow: hidden; }
     .need .track div { height: 100%; }
     #map { position: fixed; right: 16px; top: 64px; padding: 8px 10px 10px; background: #f3e2b3; border: 5px solid #8a5a2b; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.4); color: #5a3a14; text-align: center; pointer-events: none; z-index: 2; }
@@ -114,7 +116,7 @@
     #sleep-button { --x: 160px; --y: 20px; }
     #touch #pause { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
     #touch #sound { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(64px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
-    body:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #build-hint, #message, #crosshair, #goal, #speech) { visibility: hidden; }
+    body:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #build-hint, #message, #crosshair, #goal, #speech, #party, #map, #build-menu) { visibility: hidden; }
     body.touch #build-hint { bottom: auto; top: 34%; font-size: .95rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #hint { bottom: auto; top: 24%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #message { bottom: auto; top: 44%; font-size: 1rem; max-width: 80vw; }
@@ -145,7 +147,7 @@
 <body>
   <div id="crosshair"></div>
   <div id="friends"></div>
-  <div id="food">Buik<div id="tummy"><div id="tummy-fill"></div></div><div id="bag"></div><div id="wood"></div><div id="needs"></div></div>
+  <div id="food"><div id="tummy-row" hidden>Buik<div id="tummy"><div id="tummy-fill"></div></div></div><div id="bag"></div><div id="wood"></div><div id="needs"></div></div>
   <div id="goal" hidden></div>
   <div id="message" hidden></div>
   <div id="dive" hidden></div>

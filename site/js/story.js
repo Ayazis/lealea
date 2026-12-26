@@ -5,9 +5,8 @@ import { withName } from './name.js';
 import { heightAt } from './world.js';
 import { QUESTS, THE_END } from './story/quests.js';
 
-const FIRST_AFTER = 4; // seconds after you start playing
-const NEXT_AFTER = 5; // a moment to enjoy what you just did
-const READ_SECONDS = 12;
+const FIRST_AFTER = 2; // seconds after opa said hello
+const NEXT_AFTER = 4; // quiet seconds to enjoy what you just did
 const TALK_REACH = 3.5;
 const FACING = 0.7; // cosine: how much you must look at opa to talk
 const ARROWS = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
@@ -35,11 +34,13 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
   let chapter = 0;
   let explained = false; // did opa tell about this chapter yet?
   let wait = FIRST_AFTER;
+  let praise = false; // you did it, but opa did not get to say so yet
   let started = false;
   let ended = false;
 
   const quest = () => QUESTS[chapter];
-  const speak = (text) => hud.speak(`👴 Opa: ${withName(text)}`, READ_SECONDS);
+  const opaSays = (text) => `👴 Opa: ${withName(text)}`;
+  const speak = (text) => hud.speak(opaSays(text));
 
   function explain() {
     explained = true;
@@ -49,22 +50,33 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
   }
 
   function finish() {
+    hud.endSpeech(opaSays(quest().say)); // done already? then he need not go on
+    quest().leave?.(game);
     chapter++;
     explained = false;
     wait = NEXT_AFTER;
+    praise = true;
+  }
+
+  // waits until you could read what just happened
+  function givePraise() {
+    if (!hud.mention('✅ Goed gedaan!', 3)) return;
+    praise = false;
     sound.play('fanfare');
-    hud.tell('✅ Goed gedaan!', 3);
   }
 
   // skip what you already did before opa asked
   function skipDone() {
-    while (quest()?.done(game)) chapter++;
+    while (quest()?.done(game)) {
+      quest().leave?.(game);
+      chapter++;
+    }
   }
 
-  function showGoal(onMoon) {
+  function showGoal(onMoon, surprise) {
     const target = !onMoon && quest()?.target?.(game);
     if (!explained || !quest()) {
-      hud.showGoal(null);
+      hud.showGoal(surprise);
       star.visible = false;
       return;
     }
@@ -84,19 +96,25 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
   }
 
   return {
-    get active() { return chapter < QUESTS.length; },
+    get active() { return !ended; }, // until opa said his last words
     start() { started = true; },
+    // opa told about the first job, so the game has really begun
+    get begun() { return explained || chapter > 0; },
+    // no job right now: time for rain, a rainbow or a chat
+    get resting() { return started && !explained; },
     // E next to opa: he tells it once more
     source: {
       prompt: () => (nextToOpa() ? 'praten met opa 👴' : null),
       act: () => speak(quest()?.say ?? THE_END),
     },
-    // `busy`: something big is happening, so opa waits; `onMoon`: no arrows up there
-    update(dt, { busy, onMoon }) {
+    // `busy`: something big is happening, so opa waits; `onMoon`: no arrows up there;
+    // `surprise`: what is going on between two jobs (a text), or null
+    update(dt, { busy, onMoon, surprise = null }) {
       if (!started) return;
       if (explained && quest().done(game)) finish();
-      showGoal(onMoon);
-      if (explained || busy) return;
+      showGoal(onMoon, surprise);
+      if (praise) givePraise();
+      if (explained || busy || surprise || grandpa.chatting || !hud.quiet) return;
       wait -= dt;
       if (wait > 0) return;
       skipDone();

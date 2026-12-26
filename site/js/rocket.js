@@ -41,7 +41,7 @@ export function createRocket({ scene, player, solids, trees, inventory, hud, sou
 
   function buildPiece() {
     if (!inventory.useSticks(STICKS_PER_PIECE)) {
-      hud.tell(`Voor een stuk raket heb je ${STICKS_PER_PIECE} takken nodig. Zoek ze onder de bomen! 🪵`, 4);
+      hud.tell(`Je hebt ${STICKS_PER_PIECE} takken nodig. Kijk onder de bomen! 🪵`, 4);
       return;
     }
     if (built === 0) solids.push({ x: site.x, z: site.z, radius: 1.2 });

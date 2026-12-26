@@ -6,6 +6,8 @@ import { clamp, smoothstep } from './noise.js';
 export const DAY_SECONDS = 600; // one whole day and night in real seconds
 const START_TIME = 0.4; // fraction of a day; 0 = midnight, 0.25 = sunrise, 0.5 = noon
 export const SUNRISE = 0.27;
+const NOON = 0.5; // going to sleep after this: you sleep until the next morning
+const AFTERNOON = 0.62; // the first day waits here until the night may come
 const SUN_TILT = 0.35; // how far the sun's path leans to the south, so shadows are never straight down
 
 const SKY = {
@@ -16,6 +18,7 @@ const SKY = {
 
 export function createDayCycle() {
   let time = START_TIME;
+  let nightMayCome = false;
   const sunDir = new THREE.Vector3();
   const horizon = new THREE.Color();
   const top = new THREE.Color();
@@ -40,9 +43,12 @@ export function createDayCycle() {
   return Object.defineProperties(state, {
     time: { get: () => time },
     isNight: { get: () => state.daylight < 0.25 },
+    isLate: { get: () => time >= NOON || time < SUNRISE },
+    // the first night only comes after opa told about sleeping
+    letNightCome: { value: () => { nightMayCome = true; } },
     // a day fraction (0..1) from now until the clock shows `target`
     until: { value: (target) => (target - time + 1) % 1 },
-    advance: { value: (dt) => state.advanceBy(dt / DAY_SECONDS) },
+    advance: { value: (dt) => { if (nightMayCome || time < AFTERNOON) state.advanceBy(dt / DAY_SECONDS); } },
     advanceBy: {
       value(fraction) {
         time = (time + fraction) % 1;

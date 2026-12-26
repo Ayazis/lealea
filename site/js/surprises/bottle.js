@@ -12,7 +12,6 @@ const RIDDLES = [
   { riddle: 'Ik heb geen benen, maar ik ren de hele dag naar het strand. Wie ben ik?', answer: 'Een golf! 🌊' },
   { riddle: 'Ik heb vleugels en kleurtjes, en ik was eerst een rupsje. Wie ben ik?', answer: 'Een vlinder! 🦋' },
 ];
-const ANSWER_AFTER_MS = 9500;
 
 function createBottle() {
   const bottle = new THREE.Group();
@@ -58,8 +57,11 @@ export function createBottleMessage({ scene, player, hud, inventory, sound, need
         inventory.giveMap();
         needs.delight(15);
         sound.play('magic');
-        hud.speak(`🍾 Er zit een briefje in!\n\n"${riddle}"`, 9);
-        setTimeout(() => hud.speak(`Het antwoord is: ${answer}\n\n🗺️ Er zat ook een schatkaart in de fles!\nDruk op K om hem te bekijken.`, 9), ANSWER_AFTER_MS);
+        hud.speak([
+          `🍾 Een raadsel!\n\n"${riddle}"`,
+          `Het antwoord is: ${answer}`,
+          '🗺️ Er zit ook een schatkaart in!\nDruk op K om te kijken.',
+        ]);
       },
     },
     update(dt) {

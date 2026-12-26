@@ -1,6 +1,6 @@
 // The tummy meter and the food in your bag.
 
-const HUNGRY_EVERY = 6; // seconds per point of tummy
+const HUNGRY_EVERY = 18; // seconds per point of tummy
 const FULL = 100;
 const TOO_FULL_TO_EAT = 95;
 const GROWL_BELOW = 25;
@@ -18,6 +18,7 @@ export function createTummy(hud, sound, needs, onEmpty) {
   let tummy = 60, chickenLegs = 0, fishes = 0, coconuts = 0, roastedLegs = 0, roastedFishes = 0;
   let sinceHungry = 0;
   let meals = 0;
+  let started = false; // you do not get hungry before opa told about eating
 
   const show = () => hud.showFood({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes });
   show();
@@ -39,13 +40,17 @@ export function createTummy(hud, sound, needs, onEmpty) {
     if (tummy === 0) { onEmpty(); return; }
     tummy--;
     if (tummy < GROWL_BELOW && tummy % 8 === 0) {
-      sound.play('growl');
-      hud.warnHungry(hasFood());
+      if (hud.warnHungry(hasFood())) sound.play('growl');
     }
     show();
   }
 
   return {
+    // from now on the tummy is on screen and you get hungry
+    start() {
+      started = true;
+      hud.revealNeed('hunger');
+    },
     addChickenLeg() { chickenLegs++; show(); },
     // a bite that does not come out of your bag
     snack(fills) { tummy = Math.min(FULL, tummy + fills); show(); },
@@ -74,7 +79,7 @@ export function createTummy(hud, sound, needs, onEmpty) {
     addCoconut(golden) { coconuts += golden ? GOLDEN_COCONUT_WORTH : 1; show(); },
     eat() {
       if (!hasFood()) {
-        hud.tell('Je hebt nog niks te eten. Zoek een kip, een vis of een kokosnoot!');
+        hud.tell('Je hebt nog niks te eten. Zoek een kip!');
         return;
       }
       if (tummy > TOO_FULL_TO_EAT) { hud.tell('Je buik zit helemaal vol!'); return; }
@@ -88,6 +93,7 @@ export function createTummy(hud, sound, needs, onEmpty) {
       show();
     },
     update(dt) {
+      if (!started) return;
       sinceHungry += dt;
       if (sinceHungry <= HUNGRY_EVERY) return;
       sinceHungry = 0;

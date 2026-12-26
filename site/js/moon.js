@@ -122,7 +122,7 @@ export function createMoon({ player, camera, renderer, controls, hud, sound, nee
       hud.showPlayHint(null);
       sound.play('magic');
       hud.celebrate('🌙 Je bent op de MAAN! Spring maar eens! 🚀');
-      hud.tell('Naar huis? Loop terug naar je raket, die staat achter je! 🚀', 9);
+      hud.tell('Naar huis? Je raket staat achter je! 🚀', 9);
     },
     update(dt) {
       time += dt;

@@ -50,6 +50,7 @@ import { createWonders } from './underwater/wonders.js';
 import { createRocket } from './rocket.js';
 import { createMoon } from './moon.js';
 import { createStory } from './story.js';
+import { createBefriending } from './befriending.js';
 
 const SPAWN_ANGLE = 2.3; // direction from the island centre
 const MAX_STEP = 0.05; // seconds; a hiccup must not throw you through the ground
@@ -128,7 +129,7 @@ const flight = createFlight({ player, camera, controls, hud, sound, needs, busy:
 
 function toggleMap() {
   if (inventory.hasMap) mapScreen.toggle();
-  else hud.tell('Je hebt nog geen schatkaart. Zoek de flessenpost op het strand! 🍾', 3);
+  else hud.tell('Zoek eerst de flessenpost op het strand! 🍾', 3);
 }
 
 function comfortAt(pos) {
@@ -137,28 +138,19 @@ function comfortAt(pos) {
 }
 const sleep = createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach: () => spawnOnBeach(player), feed: () => hunting.tummy.wakeUp() });
 
-// stand still next to an animal for a moment and it becomes your friend by itself
-const BEFRIEND_AFTER = 1.2;
-let waitedNear = 0;
-function autoBefriend(dt) {
-  waitedNear = animals.nearest && player.speed < 0.5 ? waitedNear + dt : 0;
-  if (waitedNear < BEFRIEND_AFTER) return;
-  waitedNear = 0;
-  animals.befriendNearest();
-}
-
 const story = createStory({
   scene, hud, sound, grandpa,
-  game: { player, inventory, sticks, campfires, streams, animals, needs, bottle, chest, rocket, moon, mountain, sleep: { get rests() { return sleep.rests; } }, tummy: hunting.tummy },
+  game: { player, cycle, flight, inventory, sticks, campfires, streams, animals, needs, bottle, chest, rocket, moon, mountain, sleep: { get rests() { return sleep.rests; } }, tummy: hunting.tummy },
 });
 
 // the action button (E) and the building button (B)
-const occupied = () => mountain.busy || rocket.busy;
+const occupied = () => mountain.busy || rocket.busy || sleep.asleep;
+const befriending = createBefriending(animals, player, () => story.begun);
 const onFoot = (source) => ({ prompt: () => (occupied() ? null : source.prompt()), act: source.act });
 const interactions = createInteractions(hud.showHint, { delay: 0.4 });
 interactions.add(mountain.source);
 interactions.add(rocket.source);
-interactions.add(onFoot({ prompt: () => animals.nearest && `word vriendjes met ${animals.nearest.name}`, act: animals.befriendNearest }));
+interactions.add(onFoot(befriending.source));
 interactions.add(onFoot(dolphinRide.source));
 interactions.add(onFoot(rainbow.source));
 interactions.add(onFoot(chest.source));
@@ -169,7 +161,8 @@ interactions.add(onFoot(streams.source));
 interactions.add(onFoot(petting.source));
 interactions.add(onFoot(sleep.source));
 interactions.add(onFoot(story.source));
-const plays = createInteractions(hud.showPlayHint, { delay: 0.4 });
+// (the first lesson comes first: no hints about climbing before you made a friend)
+const plays = createInteractions(hud.showPlayHint, { delay: 0.4, calm: () => animals.friendCount > 0 });
 plays.add(mountain.playSource);
 plays.add(onFoot(hunting.climbSource));
 plays.add(onFoot(streams.playSource));
@@ -203,7 +196,7 @@ setupNameField(document.getElementById('name'), overlay.querySelector('.hello'),
 // on the moon or in a flying rocket there is nothing to do with island things
 const onIsland = (act) => (...args) => {
   if (moon.active) hud.tell('Dat kan niet op de maan! 🌙', 2);
-  else if (!rocket.busy) act(...args);
+  else if (!rocket.busy && !sleep.asleep) act(...args);
 };
 const actions = {
   look: (right, down) => player.look(right, down),
@@ -235,9 +228,21 @@ document.body.classList.toggle('touch', IS_TOUCH);
 
 // ---- every frame -----------------------------------------------------------
 
+// what happens between two jobs, as a line on the screen; null = nothing
+function surprise() {
+  if (weather.raining) return '🌧️ Het regent even!';
+  return rainbow.inviting ? '🎁 Zoek het cadeautje onder de regenboog' : null;
+}
+
+player.update(0); // puts the camera on the beach, behind the start screen
+sky.update(0, camera);
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), MAX_STEP);
+  if (!startScreen.playing) {
+    pausedFrame(dt);
+    return;
+  }
   if (moon.active) {
     moonFrame(dt);
     return;
@@ -249,7 +254,7 @@ renderer.setAnimationLoop(() => {
   rocket.update(dt);
   player.update(dt);
   animals.update(dt, player.pos);
-  grandpa.update(dt, player.pos);
+  grandpa.update(dt, player.pos, story.resting && hud.quiet && !surprise());
   hunting.update(dt);
   streams.update(dt);
   sticks.update(dt);
@@ -257,7 +262,7 @@ renderer.setAnimationLoop(() => {
   building.update(dt);
   petting.update(dt);
   parrot.update(dt);
-  weather.update(dt);
+  weather.update(dt, { mayStart: story.resting && hud.quiet && !occupied() });
   rainbow.update(dt);
   bottle.update(dt);
   chest.update(dt);
@@ -267,12 +272,12 @@ renderer.setAnimationLoop(() => {
   mapScreen.update(dt);
   flight.update(dt);
   // opa does the explaining as long as the story runs; the tips come after it
-  guide.update(dt, { busy: () => story.active || sleep.asleep || dolphinRide.riding || occupied() });
-  story.update(dt, { busy: sleep.asleep || dolphinRide.riding || occupied(), onMoon: false });
+  guide.update(dt, { busy: () => story.active || !hud.quiet || Boolean(surprise()) || dolphinRide.riding || occupied() });
+  story.update(dt, { busy: dolphinRide.riding || occupied(), onMoon: false, surprise: surprise() });
   arrival.update();
   if (!sleep.asleep && !rocket.busy) needs.update(dt, { night: cycle.isNight, swimming: player.swimming });
   sleep.update(dt);
-  autoBefriend(dt);
+  befriending.update(dt);
   interactions.update(dt);
   builds.update(dt);
   buildMenu.update();
@@ -285,6 +290,12 @@ renderer.setAnimationLoop(() => {
   water.update(dt); // after underwater, which decides the fog
   renderer.render(scene, camera);
 });
+
+// time stands still while you pause, or are still on the start screen: only the sea moves
+function pausedFrame(dt) {
+  if (!moon.active) water.update(dt);
+  renderer.render(moon.active ? moon.scene : scene, camera);
+}
 
 function moonFrame(dt) {
   moon.update(dt);

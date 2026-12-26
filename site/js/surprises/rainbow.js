@@ -8,6 +8,7 @@ const COLORS = ['#ff3b3b', '#ff9a2e', '#ffe23e', '#4cd964', '#3ec6ff', '#4a6bff'
 const MID_RADIUS = 100;
 const BAND = 2.4;
 const STAY_SECONDS = 150;
+const INVITE_SECONDS = 90; // so long the present is the thing to do
 const FADE_SECONDS = 5;
 const OPACITY = 0.8;
 const GIFT_DISTANCE = [45, 110]; // metres from you
@@ -79,7 +80,7 @@ export function createRainbow({ scene, player, cycle, animals, hud, sound, needs
 
   function appear() {
     const spot = findGiftSpot();
-    if (!spot) return;
+    if (!spot) return false;
     giftSpot.copy(spot);
     // the arc stands upright, facing you, with one foot on the gift
     const toYou = new THREE.Vector3(player.pos.x - spot.x, 0, player.pos.z - spot.z).normalize();
@@ -93,6 +94,7 @@ export function createRainbow({ scene, player, cycle, animals, hud, sound, needs
     unicorn.home = { x: spot.x + 3, z: spot.z + 3 };
     unicorn.x = spot.x + 3; unicorn.z = spot.z + 3;
     hud.celebrate('🌈 Kijk! Een regenboog! Aan het eind ligt een cadeautje! 🎁');
+    return true;
   }
 
   function open() {
@@ -107,8 +109,10 @@ export function createRainbow({ scene, player, cycle, animals, hud, sound, needs
 
   return {
     get spot() { return giftSpot; },
-    // called when the rain stops
-    start() { if (cycle.daylight > 0.3 && age >= STAY_SECONDS) appear(); },
+    // is the present still waiting for you?
+    get inviting() { return active() && age < INVITE_SECONDS; },
+    // called when the rain stops; returns true if a rainbow comes out
+    start() { return cycle.daylight > 0.3 && age >= STAY_SECONDS && appear(); },
     source: {
       prompt: () => (active() && gift.visible && Math.hypot(giftSpot.x - player.pos.x, giftSpot.z - player.pos.z) < GIFT_REACH ? 'het cadeautje openen 🎁' : null),
       act: open,

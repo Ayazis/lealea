@@ -36,7 +36,7 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
     sound.play('build');
     sound.play('fanfare');
     needs.delight(30);
-    hud.tell('🛖 Je hutje is klaar! Loop erin om te slapen (Z). Een kampvuur maak je buiten met 3 takken (B).', 6);
+    hud.tell('🛖 Je hutje is klaar! Hier slaap je heerlijk.', 3);
   }
 
   function buildSandcastle() {

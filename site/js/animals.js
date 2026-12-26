@@ -29,7 +29,7 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
   const hearts = createHearts(group);
   const list = [];
   let friendCount = 0;
-  let nearest = null; // closest animal that can become a friend right now
+  let nearby = []; // animals close enough to become a friend right now, the closest first
   let nextCall = 4; // seconds until some animal nearby makes a noise
 
   function add(type, model, home, { size = 1, ...options } = {}) {
@@ -48,10 +48,8 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
   let secretsFound = 0;
   hud.showFriends(friendCount, regular.length, secretsFound);
 
-  function befriendNearest() {
-    if (!nearest) return;
-    const animal = nearest;
-    nearest = null;
+  function befriend(animal) {
+    nearby = nearby.filter((other) => other !== animal);
     animal.friend = true;
     animal.slot = (friendCount + secretsFound) * 1.7;
     if (animal.secret) secretsFound++; else friendCount++;
@@ -66,14 +64,12 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
     if (!animal.secret && friendCount === regular.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
   }
 
-  function findNearest(pos) {
-    let closest = 1; // as a share of the animal's reach: the dolphin can be befriended from the beach
-    let found = null;
-    for (const animal of befriendable) {
-      const closeness = Math.hypot(pos.x - animal.x, pos.z - animal.z) / animal.reach;
-      if (!animal.friend && animal.present && closeness < closest) { closest = closeness; found = animal; }
-    }
-    return found;
+  function findNearby(pos) {
+    // as a share of the animal's reach: the dolphin can be befriended from the beach
+    const closeness = (animal) => Math.hypot(pos.x - animal.x, pos.z - animal.z) / animal.reach;
+    return befriendable
+      .filter((animal) => !animal.friend && animal.present && closeness(animal) < 1)
+      .sort((a, b) => closeness(a) - closeness(b));
   }
 
   // now and then one of the animals around you calls out
@@ -98,8 +94,8 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
 
   return {
     list,
-    befriendNearest,
-    get nearest() { return nearest; },
+    befriend,
+    get nearby() { return nearby; },
     get friendCount() { return friendCount + secretsFound; },
     // the friends album: every regular friend, and the secret ones you found
     get album() {
@@ -145,7 +141,7 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
       }
       chatter(dt, playerPos);
       hearts.update(dt);
-      nearest = findNearest(playerPos);
+      nearby = findNearby(playerPos);
     },
   };
 }
