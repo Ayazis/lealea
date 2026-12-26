@@ -21,7 +21,7 @@ const SWING = 0.6;
 const FIRST_WORDS = 'Gelukkig, {naam}! We leven nog! Het schip is weg, maar wij zijn heel.';
 const CHAT = [
   'Wat een schipbreuk, hè? Een hele plons!',
-  'Kijk eens naar die regenboog. Dat brengt geluk!',
+  'Na de regen komt vaak een regenboog. Dat brengt geluk!',
   'Ik zocht mijn pantoffels, maar de zee heeft ze gestolen.',
   'Eilandkoorts? Nee hoor, ik heb alleen honger.',
   'Zullen we kokosnoten zoeken, {naam}?',
