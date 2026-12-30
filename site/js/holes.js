@@ -42,13 +42,12 @@ export function createHoles({ scene, player, trees, reshapeGround, keepClear, hu
   // the water reaches up to just below the lowest edge of the hole
   const rimLevel = ({ x, z }) => Math.min(...Array.from({ length: 12 }, (_, i) => heightAt(x + Math.cos((i / 6) * Math.PI) * RADIUS, z + Math.sin((i / 6) * Math.PI) * RADIUS))) - 0.2;
 
-  function digHole() {
-    const spot = spotAhead();
-    const level = rimLevel(spot);
+  // `yaw`: which way you looked, so the sand lies next to the hole; returns what was in it
+  function makeHole(spot, level, yaw) {
     dig(spot.x, spot.z, RADIUS, DEPTH);
     reshapeGround(spot.x, spot.z, RADIUS);
 
-    const side = { x: spot.x + Math.cos(player.yaw) * (RADIUS + 0.7), z: spot.z - Math.sin(player.yaw) * (RADIUS + 0.7) };
+    const side = { x: spot.x + Math.cos(yaw) * (RADIUS + 0.7), z: spot.z - Math.sin(yaw) * (RADIUS + 0.7) };
     const pile = new THREE.Mesh(new THREE.ConeGeometry(0.9, 0.8, 9), matte('#7a5332', { flatShading: true }));
     pile.position.set(side.x, heightAt(side.x, side.z) + 0.3, side.z);
     pile.castShadow = true;
@@ -57,8 +56,13 @@ export function createHoles({ scene, player, trees, reshapeGround, keepClear, hu
     const item = textSprite(find.emoji, 0.7, false);
     item.position.set(spot.x, heightAt(spot.x, spot.z) + 0.4, spot.z);
     scene.add(pile, item);
-    holes.push({ ...spot, level, item, water: null, filled: 0, inside: false });
+    holes.push({ ...spot, level, yaw, item, water: null, filled: 0, inside: false });
+    return find;
+  }
 
+  function digHole() {
+    const spot = spotAhead();
+    const find = makeHole(spot, rimLevel(spot), player.yaw);
     sound.play('build');
     needs.delight(15);
     hud.tell(`🕳️ Een diepe kuil! ${find.say}`, 5);
@@ -66,8 +70,7 @@ export function createHoles({ scene, player, trees, reshapeGround, keepClear, hu
 
   const emptyHoleHere = () => holes.find((hole) => !hole.water && near(hole, player.pos, RADIUS + 1.5));
 
-  function fill() {
-    const hole = emptyHoleHere();
+  function pour(hole) {
     const water = new THREE.Mesh(
       new THREE.CircleGeometry(RADIUS, 32).rotateX(-Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: '#3cc3e8', transparent: true, opacity: 0.7, roughness: 0.08, side: THREE.DoubleSide }),
@@ -78,6 +81,10 @@ export function createHoles({ scene, player, trees, reshapeGround, keepClear, hu
     hole.item = textSprite('🦆', 0.8, false);
     hole.water = water;
     scene.add(water, hole.item);
+  }
+
+  function fill() {
+    pour(emptyHoleHere());
     sound.play('drink');
     sound.play('splash');
     hud.tell('💦 Klok klok klok... de kuil loopt vol!', 4);
@@ -102,6 +109,16 @@ export function createHoles({ scene, player, trees, reshapeGround, keepClear, hu
 
   return {
     canDig,
+    save: () => holes.map(({ x, z, level, yaw, water, filled }) => ({ x, z, level, yaw, filled: water ? filled : null })),
+    load(saved) {
+      for (const { x, z, level, yaw, filled } of saved) {
+        makeHole({ x, z }, level, yaw);
+        if (filled === null) continue;
+        const hole = holes[holes.length - 1];
+        pour(hole);
+        hole.filled = filled;
+      }
+    },
     whyNot: () => (holes.length >= MAX_HOLES ? `Je hebt al ${MAX_HOLES} kuilen gegraven!` : 'Zoek een open plek op je eiland, niet te dicht bij andere dingen.'),
     dig: digHole,
     source: { prompt: () => (emptyHoleHere() ? 'de kuil vol water laten lopen 🏊' : null), act: fill },

@@ -116,7 +116,7 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
       tummy.update(dt);
       coconuts.update(dt);
       climbing.update(dt);
-      hands.update(dt, { armed, swimming: player.swimming, speed: player.speed, flying: player.flying });
+      hands.update(dt, { armed, swimming: player.swimming, speed: player.speed, flying: player.flying, friends: animals.friendCount });
       pebbles.update(dt);
       feathers.update(dt);
     },

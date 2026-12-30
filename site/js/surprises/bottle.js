@@ -48,6 +48,11 @@ export function createBottleMessage({ scene, player, hud, inventory, sound, need
 
   return {
     spot,
+    save: () => ({ opened }),
+    load(data) {
+      opened = data.opened;
+      group.visible = !opened;
+    },
     source: {
       prompt: () => (!opened && Math.hypot(spot.x - player.pos.x, spot.z - player.pos.z) < REACH ? 'de flessenpost openen 🍾' : null),
       act() {

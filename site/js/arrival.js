@@ -7,6 +7,8 @@ const DISCOVERY_JOY = 30;
 export function createArrival(player, hud, sound, needs) {
   const visited = new Set([ISLANDS[0]]);
   return {
+    save: () => [...visited].map(({ name }) => name),
+    load(names) { for (const island of ISLANDS) if (names.includes(island.name)) visited.add(island); },
     update() {
       if (player.swimming || heightAt(player.pos.x, player.pos.z) < ON_LAND) return;
       const island = islandAt(player.pos.x, player.pos.z);

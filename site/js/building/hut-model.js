@@ -2,6 +2,11 @@
 // The hut looks along +x (away from the tree); the tree is at x = 0.
 import * as THREE from 'three';
 import { matte } from '../materials.js';
+import { leafMaterials } from '../nature/leaf-material.js';
+import { SHEET } from '../nature/leaf-textures.js';
+import { ShapeCollector } from '../nature/shape-collector.js';
+import { mulberry32 } from '../noise.js';
+import { frond } from '../tree-models.js';
 
 const RIDGE_HEIGHT = 2.5; // high enough to walk in
 const LENGTH = 3.6;
@@ -16,6 +21,29 @@ function pole(from, to, radius, material) {
   return mesh;
 }
 
+// palm leaves on top of each other, hanging down from the ridge to the ground
+function thatch(sign) {
+  const rng = mulberry32(sign + 5);
+  const shape = new ShapeCollector();
+  const dry = new THREE.Color('#b9a35c'), green = new THREE.Color('#7da24a');
+  const down = new THREE.Vector3(0, -RIDGE_HEIGHT, sign * HALF_WIDTH).normalize();
+  const outward = new THREE.Vector3(0, HALF_WIDTH, sign * RIDGE_HEIGHT).normalize();
+  const place = new THREE.Matrix4().makeBasis(down, outward, down.clone().cross(outward));
+  const LEAVES = 22;
+  for (let i = 0; i < LEAVES; i++) {
+    const lower = i % 2; // every second leaf starts halfway down
+    const leaf = frond({ length: lower ? 1.9 : 2.5, width: 0.42 + rng() * 0.12, rise: 0.05, droop: 0.05, parts: 4 });
+    leaf.rotateY((rng() - 0.5) * 0.3).applyMatrix4(place);
+    const start = down.clone().multiplyScalar(lower ? 1.25 : -0.08).addScaledVector(outward, 0.1 + rng() * 0.06);
+    leaf.translate(0.05 + (i / (LEAVES - 1)) * LENGTH, RIDGE_HEIGHT + start.y, start.z);
+    shape.add(leaf, { sheet: SHEET.frond, color: dry.clone().lerp(green, rng() ** 1.5) });
+  }
+  const mesh = new THREE.Mesh(shape.build(), leafMaterials().material);
+  mesh.customDepthMaterial = leafMaterials().shadow;
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
 function roofSide(sign, wood, leaves) {
   const side = new THREE.Group();
   const slope = Math.atan2(RIDGE_HEIGHT, HALF_WIDTH);
@@ -25,7 +53,7 @@ function roofSide(sign, wood, leaves) {
   layer.rotation.x = sign * slope; // the roof drops from the ridge to the ground at the side
   layer.castShadow = true;
   layer.receiveShadow = true;
-  side.add(layer);
+  side.add(layer, thatch(sign));
   // sticks leaning along the roof
   for (let i = 0; i < 6; i++) {
     const x = 0.2 + (i / 5) * (LENGTH - 0.4);
@@ -37,7 +65,7 @@ function roofSide(sign, wood, leaves) {
 export function createHutModel() {
   const hut = new THREE.Group();
   const wood = matte('#7a5230');
-  const leaves = matte('#3f8a3a', { side: THREE.DoubleSide });
+  const leaves = matte('#6b6a35', { side: THREE.DoubleSide });
   hut.add(pole(new THREE.Vector3(0.1, RIDGE_HEIGHT, 0), new THREE.Vector3(LENGTH, RIDGE_HEIGHT, 0), 0.05, wood));
   hut.add(pole(new THREE.Vector3(LENGTH, 0, 0), new THREE.Vector3(LENGTH, RIDGE_HEIGHT + 0.1, 0), 0.05, wood));
   hut.add(roofSide(1, wood, leaves), roofSide(-1, wood, leaves));

@@ -54,7 +54,7 @@ export function createWeather(scene, camera, sky, cycle, sound, hud, onStop) {
     } else if (cycle.daylight > 0.5) {
       raining = true;
       timer = rand(...SHOWER_LENGTH);
-      hud.mention('🌧️ Het regent! Je wordt nat!');
+      hud.mention('🌧️ Het regent! Druk op P voor je paraplu.');
     } else {
       timer = 20; // not at night: try again later
     }

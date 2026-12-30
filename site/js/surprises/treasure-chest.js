@@ -1,9 +1,12 @@
-// A treasure chest buried on the island, marked with a red X. Dig it up!
+// A treasure chest buried on the island, marked with a red X. Dig it up,
+// and take what is inside.
 import * as THREE from 'three';
 import { textSprite } from '../animals/text-sprite.js';
 import { matte } from '../materials.js';
 import { rand } from '../noise.js';
 import { createParticles } from '../particles.js';
+import { createChestModel } from './chest-model.js';
+import { createLoot } from './loot.js';
 import { heightAt, ISLAND, pointAt } from '../world.js';
 
 const FROM_START = [50, 110]; // metres from where you start
@@ -13,9 +16,9 @@ const DIG_SECONDS = 1.6;
 const BURIED = 0.9; // metres under the sand
 const COINS = 14;
 
-export function findTreasureSpot(start) {
+export function findTreasureSpot(start, rng) {
   for (let tries = 0; tries < 500; tries++) {
-    const { x, z } = pointAt(rand(0, Math.PI * 2), Math.sqrt(Math.random()) * ISLAND.radius);
+    const { x, z } = pointAt(rng() * Math.PI * 2, Math.sqrt(rng()) * ISLAND.radius);
     const y = heightAt(x, z);
     const distance = Math.hypot(x - start.x, z - start.z);
     if (y >= HEIGHTS[0] && y <= HEIGHTS[1] && distance >= FROM_START[0] && distance <= FROM_START[1]) return { x, z };
@@ -34,32 +37,11 @@ function createMark() {
   return mark;
 }
 
-function createChest() {
-  const chest = new THREE.Group();
-  const wood = matte('#7a4a24'), gold = matte('#ffcc22', { emissive: '#7a5200', metalness: 0.5, roughness: 0.3 });
-  const add = (parent, geometry, material, x, y, z) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    parent.add(mesh);
-    return mesh;
-  };
-  add(chest, new THREE.BoxGeometry(1.2, 0.6, 0.8), wood, 0, 0.3, 0);
-  for (const x of [-0.45, 0.45]) add(chest, new THREE.BoxGeometry(0.1, 0.64, 0.84), gold, x, 0.3, 0);
-  const coin = new THREE.SphereGeometry(0.1, 8, 6);
-  for (let i = 0; i < 40; i++) add(chest, coin, gold, rand(-0.45, 0.45), rand(0.58, 0.68), rand(-0.28, 0.28));
-  const lid = new THREE.Group(); // hinged at the back
-  lid.position.set(0, 0.6, -0.4);
-  add(lid, new THREE.BoxGeometry(1.2, 0.15, 0.8), wood, 0, 0.07, 0.4);
-  chest.add(lid);
-  return { chest, lid };
-}
-
-export function createTreasureChest({ scene, player, hud, sound, needs, tummy, spot }) {
+export function createTreasureChest({ scene, player, inventory, hud, sound, needs, tummy, spot }) {
   const ground = heightAt(spot.x, spot.z);
   const mark = createMark();
   mark.position.set(spot.x, ground, spot.z);
-  const { chest, lid } = createChest();
+  const { chest, lid, coins: goldPile } = createChestModel();
   chest.position.set(spot.x, ground - BURIED, spot.z);
   chest.visible = false;
   scene.add(mark, chest);
@@ -69,12 +51,35 @@ export function createTreasureChest({ scene, player, hud, sound, needs, tummy, s
   });
   let digging = null; // seconds of digging so far
   let done = false;
+  const isNear = () => Math.hypot(spot.x - player.pos.x, spot.z - player.pos.z) < REACH;
+  const loot = createLoot({
+    chest, inventory, hud, sound, needs,
+    canReach: () => done && isNear(),
+    items: [
+      {
+        icon: '🥥', name: 'de gouden kokosnoten', said: '🥥 Twee gouden kokosnoten in je tas!',
+        give() { tummy.addCoconut(true); tummy.addCoconut(true); },
+      },
+      { icon: '👑', name: 'de kroon', said: '👑 Een kroon! Nu ben jij de baas van het eiland!' },
+      { icon: '💎', name: 'de diamant', said: '💎 Oooh, wat glinstert die mooi!' },
+      { icon: '🪙', name: 'de gouden munten', said: '🪙 Rinkeldekinkel! Je zakken zitten vol goud!', part: goldPile },
+    ],
+  });
+  // the things only show once the chest is up
+  chest.traverse((part) => { if (part.isSprite) part.visible = false; });
+
+  // the chest is up and open, with everything in it to see
+  function open() {
+    done = true;
+    chest.visible = true;
+    chest.position.y = ground;
+    lid.rotation.x = -1.7;
+    chest.traverse((part) => { if (part.isSprite) part.visible = true; });
+  }
 
   function treasureFound() {
-    done = true;
+    open();
     sound.play('fanfare');
-    tummy.addCoconut(true);
-    tummy.addCoconut(true);
     needs.delight(50);
     hud.celebrate('🏴‍☠️ Je hebt de schatkist gevonden! Wat een schat! 💰');
     for (let i = 0; i < COINS; i++) {
@@ -87,9 +92,19 @@ export function createTreasureChest({ scene, player, hud, sound, needs, tummy, s
   return {
     get spot() { return spot; },
     get found() { return done; },
+    save: () => ({ done, taken: loot.save() }),
+    load(data) {
+      if (!data.done) return;
+      open();
+      loot.load(data.taken);
+    },
     source: {
-      prompt: () => (!done && digging === null && Math.hypot(spot.x - player.pos.x, spot.z - player.pos.z) < REACH ? 'graven! ⛏️ Hier is iets verstopt' : null),
+      prompt() {
+        if (done) return loot.source.prompt();
+        return digging === null && isNear() ? 'graven! ⛏️ Hier is iets verstopt' : null;
+      },
       act() {
+        if (done) { loot.source.act(); return; }
         digging = 0;
         chest.visible = true;
         sound.play('build');

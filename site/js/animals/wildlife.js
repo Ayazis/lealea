@@ -3,8 +3,7 @@
 // trees, and fish and dolphins all around the coast.
 // A few of them have a name and can become your friend; the rest live their lives.
 import { rand } from '../noise.js';
-import { bird, butterfly, chicken, crab, dolphin, fish, monkey, pig, turtle } from './models.js';
-import { firefly, flamingo, frog, snail, unicorn } from './new-models.js';
+import { butterfly, chicken, crab, dolphin, firefly, fish, flamingo, frog, gull, monkey, parrot, pig, snail, turtle, unicorn } from './models.js';
 
 const FISH_COLORS = ['#ff8c1a', '#ffd21e', '#3ad0c8', '#ff5a5a'];
 const BUTTERFLY_COLORS = ['#ffd21e', '#b45cf0', '#30b8f0', '#ff5fa0', '#ff8a1e'];
@@ -64,10 +63,10 @@ function addBirdsAndButterflies(add, places) {
   const count = (key) => scaled(places, COUNTS[key]);
   for (let i = 0; i < count('parrots'); i++) {
     const [body, wing] = PARROT_COLORS[i % PARROT_COLORS.length];
-    add('flyer', bird(body, wing, '#f2c230', 0.45), land(...HILLS), { radius: rand(4, 8), height: rand(3, 6), pace: 0.5, flap: 9, size: 1.2 });
+    add('flyer', parrot(body, wing, '#f2c230'), land(...HILLS), { radius: rand(4, 8), height: rand(3, 6), pace: 0.5, flap: 9, size: 1.2 });
   }
   for (let i = 0; i < count('gulls'); i++) {
-    add('flyer', bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75), shore(around(count('gulls'), i), -rand(2, 8)), { radius: rand(10, 16), height: rand(5, 8), pace: 0.3, flap: 4 });
+    add('flyer', gull(), shore(around(count('gulls'), i), -rand(2, 8)), { radius: rand(10, 16), height: rand(5, 8), pace: 0.3, flap: 4 });
   }
   for (let i = 0; i < count('butterflies'); i++) {
     add('flyer', butterfly(BUTTERFLY_COLORS[i % BUTTERFLY_COLORS.length]), land(...MEADOWS), { radius: rand(1.5, 3.5), height: rand(1, 2), pace: 0.8, flap: 15 });
@@ -94,8 +93,8 @@ function addFarAwayFriends(add, { land, shore, palm }) {
   addTreeMonkey(add, palm(), { name: 'Aapje Bobo', hello: 'Oe oe aa aa! Hoi {naam}!' });
   add('walker', pig(), land(...MEADOWS), { name: 'Varkentje Roos', voice: 'pig', hello: 'Knorrr! Wil je met me spelen?', speed: 3 });
   add('walker', turtle(), shore(3.5, rand(0, 2)), { name: 'Schildpad Sara', voice: 'turtle', hello: 'Ik ben niet langzaam, ik ben rustig...', speed: 1.3, size: 1.2, wet: true });
-  add('flyer', bird('#2fb34a', '#f2d030', '#e03a2c', 0.45), land(...HILLS), { name: 'Papegaai Kiwi', voice: 'parrot', hello: 'Kiwi kan praten! Hoi {naam}!', radius: 6, height: 4, pace: 0.5, flap: 9, size: 1.2 });
-  add('flyer', bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75), shore(5.5, -5), { name: 'Meeuw Max', voice: 'gull', hello: 'Kriii! Ik zag een schat! Echt waar!', radius: 13, height: 6, pace: 0.3, flap: 4 });
+  add('flyer', parrot('#2fb34a', '#f2d030', '#e03a2c'), land(...HILLS), { name: 'Papegaai Kiwi', voice: 'parrot', hello: 'Kiwi kan praten! Hoi {naam}!', radius: 6, height: 4, pace: 0.5, flap: 9, size: 1.2 });
+  add('flyer', gull(), shore(5.5, -5), { name: 'Meeuw Max', voice: 'gull', hello: 'Kriii! Ik zag een schat! Echt waar!', radius: 13, height: 6, pace: 0.3, flap: 4 });
   add('walker', frog(), land(1.2, 4), { name: 'Kikker Kwak', voice: 'frog', hello: 'Kwaak! Ik kan heel hoog springen!', speed: 2.4, size: 1.5, wet: true });
   add('walker', flamingo(), shore(1.2, rand(-0.4, 0.8)), { name: 'Flamingo Flora', voice: 'flamingo', hello: 'Ik sta op één been, kijk eens!', speed: 1.6, size: 1.2, wet: true });
   add('walker', snail(), land(...MEADOWS), { name: 'Slak Slofje', voice: 'snail', hello: 'Hoi... ik... ben... Slofje...', speed: 0.35, size: 1.8 });
@@ -111,7 +110,7 @@ function addSecretAnimals(add, { land }) {
 // The named friends of the other islands. `places.friends` says who lives there.
 function addIslandFriends(add, { land, shore, friends }) {
   const where = { hills: () => land(...HILLS), meadow: () => land(...MEADOWS), beach: () => shore(rand(0, 7), rand(0, 2)), sea: () => shore(rand(0, 7), DOLPHIN_OFFSHORE) };
-  const models = { monkey, pig, crab, turtle, frog, flamingo, snail, dolphin, parrot: () => bird('#e8742c', '#2fa8d6', '#222222', 0.45), gull: () => bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75) };
+  const models = { monkey, pig, crab, turtle, frog, flamingo, snail, dolphin, parrot: () => parrot('#e8742c', '#2fa8d6', '#222222'), gull };
   for (const { model, place, name, voice, hello, ...options } of friends) {
     const type = model === 'dolphin' ? 'swimmer' : model === 'parrot' || model === 'gull' ? 'flyer' : 'walker';
     add(type, models[model](), where[place](), { name, voice, hello, ...options });

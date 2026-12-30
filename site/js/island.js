@@ -10,14 +10,19 @@ const BIG_CELL = 3.2; // a huge island gets a coarser mesh, or it would be too h
 const BIG_ISLAND = 200; // radius from which an island counts as huge
 
 const COLORS = {
-  deepSand: new THREE.Color('#b9a477'),
-  wetSand: new THREE.Color('#c2a571'),
-  sand: new THREE.Color('#f2dcaa'),
-  grassLight: new THREE.Color('#74963f'),
-  grassDark: new THREE.Color('#46672a'),
+  deepSand: new THREE.Color('#e9dfc4'),
+  wetSand: new THREE.Color('#d2b483'),
+  sand: new THREE.Color('#ead5ab'),
+  grassLight: new THREE.Color('#86a550'),
+  grassDark: new THREE.Color('#4b7434'),
   rock: new THREE.Color('#7c7468'),
   dirt: new THREE.Color('#7a5332'),
 };
+
+// the colour of the grass at this spot, also for the blades that grow there
+export function grassColorAt(x, z, out) {
+  return out.copy(COLORS.grassDark).lerp(COLORS.grassLight, fbm(x * 0.05, z * 0.05, 3) * 0.5 + 0.5);
+}
 
 function groundColor(x, y, z, slope, out) {
   if (y < -0.3) {
@@ -26,8 +31,7 @@ function groundColor(x, y, z, slope, out) {
     // beach: wet near the water line, dry higher up
     out.copy(COLORS.wetSand).lerp(COLORS.sand, smoothstep(-0.3, 0.6, y));
   } else {
-    const n = fbm(x * 0.05, z * 0.05, 3) * 0.5 + 0.5;
-    out.copy(COLORS.grassDark).lerp(COLORS.grassLight, n);
+    grassColorAt(x, z, out);
     // soft blend from sand into grass
     out.lerp(COLORS.sand, 1 - smoothstep(1.6, 2.6, y));
   }
@@ -40,31 +44,80 @@ function groundColor(x, y, z, slope, out) {
   return out;
 }
 
-// Vertex colours only change every ~1.3 m; this adds patches and fine grain
-// in the shader so sand and grass don't look like smooth plastic up close.
+// Vertex colours only change every ~1.3 m; the shader adds everything smaller:
+// sand ripples, grassy patches, cracked rock and wet sand. (The light under water: underwater/sea-light.js.)
+const GROUND_PARS = /* glsl */`
+  #include <common>
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+  ${VALUE_NOISE}
+  float grassy, rocky, wet, bumps; // worked out once, for the colour, the shine and the bumps
+
+  float crack(float n) { return sqrt((n - 0.5) * (n - 0.5) + 0.004); } // a groove with a soft bottom
+  // how high the little bumps are here, in metres
+  float bumpHeight(vec2 p, float y) {
+    float sand = sin(p.x * 5.0 + p.y * 2.1 + valueNoise(p * 0.7) * 7.0) * 0.006 * (1.0 - wet) + valueNoise(p * 9.0) * 0.006;
+    float grass = valueNoise(p * 6.0) * 0.03 + valueNoise(p * 17.0) * 0.012;
+    vec2 side = vec2(p.x + p.y * 0.4, y * 1.6 - p.y * 0.5);
+    float rock = crack(valueNoise(side * 1.1)) * 0.4 + crack(valueNoise(side * 3.7)) * 0.13 + valueNoise(side * 11.0) * 0.03;
+    return mix(mix(sand, grass, grassy), rock, rocky);
+  }
+`;
+const GROUND_COLOR = /* glsl */`
+  #include <color_fragment>
+  {
+    vec2 p = vWorldPos.xz;
+    float y = vWorldPos.y;
+    float n1 = valueNoise(p * 0.3), n2 = valueNoise(p * 2.7), n3 = valueNoise(p * 19.0), n4 = valueNoise(p * 61.0);
+    float steep = (1.0 - normalize(vWorldNormal).y) * 2.2;
+    // a hole you dug has earth on its steep sides, not rock
+    float earth = smoothstep(1.25, 1.5, diffuseColor.r / max(diffuseColor.g, 0.001));
+    rocky = (1.0 - earth) * smoothstep(0.36, 0.52, steep + (n2 - 0.5) * 0.16 + (n1 - 0.5) * 0.1) * smoothstep(1.0, 3.0, y);
+    grassy = smoothstep(-0.02, 0.05, diffuseColor.g - diffuseColor.r + (n2 - 0.5) * 0.05) * (1.0 - rocky);
+    wet = 1.0 - smoothstep(0.12, 0.42, y + (n1 - 0.5) * 0.25);
+    bumps = bumpHeight(p, y);
+
+    float sand = 0.9 + 0.12 * n1 + 0.05 * n2 + 0.09 * n3 + 0.09 * n4;
+    float grass = 0.66 + 0.2 * n1 + 0.2 * n2 + 0.16 * n3 + 0.12 * n4;
+    diffuseColor.rgb *= mix(sand, grass, grassy);
+    // some yellower dry patches in the grass
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.12, 0.7), grassy * smoothstep(0.55, 0.85, n1) * 0.7);
+    // rock in layers, with moss on it
+    float layer = valueNoise(vec2(p.x * 0.15 + p.y * 0.1, y * 2.3 + n1 * 1.5));
+    vec3 stone = mix(vec3(0.17, 0.145, 0.12), vec3(0.42, 0.37, 0.3), layer * 0.6 + bumps * 1.6);
+    stone = mix(stone, vec3(0.13, 0.19, 0.06), smoothstep(0.55, 0.8, n1 * 0.6 + n2 * 0.4) * 0.6);
+    diffuseColor.rgb = mix(diffuseColor.rgb, stone, rocky);
+    // wet sand is darker
+    diffuseColor.rgb *= mix(1.0, 0.7, wet * smoothstep(-0.35, 0.0, y));
+  }
+`;
+const GROUND_SHINE = /* glsl */`
+  #include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, 0.32, wet * smoothstep(-0.3, 0.05, vWorldPos.y));
+`;
+// tilt the surface along the bumps (they fade out far away, where they would only sparkle)
+const GROUND_BUMPS = /* glsl */`
+  #include <normal_fragment_maps>
+  {
+    float strength = 1.0 - smoothstep(10.0, 45.0, length(vViewPosition));
+    vec3 alongX = dFdx(vViewPosition), alongY = dFdy(vViewPosition);
+    vec3 r1 = cross(alongY, normal), r2 = cross(normal, alongX);
+    float area = dot(alongX, r1);
+    vec3 slope = sign(area) * (dFdx(bumps) * r1 + dFdy(bumps) * r2) * strength;
+    normal = normalize(abs(area) * normal + slope);
+  }
+`;
+
 function addGroundDetail(mat) {
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;\nvarying vec3 vWorldNormal;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWorldNormal = normal;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-        varying vec3 vWorldPos;
-        ${VALUE_NOISE}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        {
-          vec2 p = vWorldPos.xz;
-          float n1 = valueNoise(p * 0.3), n2 = valueNoise(p * 2.7), n3 = valueNoise(p * 19.0), n4 = valueNoise(p * 61.0);
-          float grassy = smoothstep(0.0, 0.06, diffuseColor.g - diffuseColor.r);
-          // sand: soft wind ripples + grains
-          float ripple = sin(p.x * 1.7 + p.y * 0.6 + n2 * 3.0) * 0.5 + 0.5;
-          float sand = 0.93 + 0.07 * n1 + 0.05 * ripple + 0.06 * n3 + 0.05 * n4;
-          // grass: patchy light/dark clumps + blades
-          float grass = 0.8 + 0.14 * n1 + 0.12 * n2 + 0.12 * n3 + 0.1 * n4;
-          diffuseColor.rgb *= mix(sand, grass, grassy);
-          // some yellower dry patches in the grass
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.1, 0.7), grassy * smoothstep(0.6, 0.85, n1) * 0.6);
-        }`);
+      .replace('#include <common>', GROUND_PARS)
+      .replace('#include <color_fragment>', GROUND_COLOR)
+      .replace('#include <roughnessmap_fragment>', GROUND_SHINE)
+      .replace('#include <normal_fragment_maps>', GROUND_BUMPS);
   };
 }
 
@@ -108,7 +161,7 @@ function reshape(geo, x, z, radius) {
     const distance = Math.hypot(pos.getX(i) - x, pos.getZ(i) - z);
     if (distance > radius + CELL) continue;
     pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
-    if (distance < radius) COLORS.dirt.toArray(colors.array, i * 3);
+    if (distance < radius + CELL * 0.6) COLORS.dirt.toArray(colors.array, i * 3);
   }
   pos.needsUpdate = true;
   colors.needsUpdate = true;
@@ -116,11 +169,10 @@ function reshape(geo, x, z, radius) {
 }
 
 // Endless sea floor beyond the island tile.
-function createSeaFloor() {
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: COLORS.deepSand, roughness: 1 }),
-  );
+function createSeaFloor(material) {
+  const geometry = new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2);
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 4 }, () => COLORS.deepSand.toArray()).flat(), 3));
+  const floor = new THREE.Mesh(geometry, material);
   floor.position.y = SEA_FLOOR - 0.05;
   return floor;
 }
@@ -130,7 +182,7 @@ export function createIsland() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   addGroundDetail(material);
   const terrains = ISLANDS.map((island) => createTerrain(island, material));
-  group.add(...terrains, createSeaFloor());
+  group.add(...terrains, createSeaFloor(material));
   // only the island where you start can be dug
   return { group, reshapeHome: (x, z, radius) => reshape(terrains[0].geometry, x, z, radius) };
 }

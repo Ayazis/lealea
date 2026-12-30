@@ -3,11 +3,12 @@ import { IS_TOUCH } from './device.js';
 
 const TAP = IS_TOUCH ? 'Tik' : 'Klik';
 
-// onPlayingChange(playing) is called when the game starts, pauses or goes on
-export function createStartScreen(overlay, canvas, onPlayingChange) {
+// onPlayingChange(playing) is called when the game starts, pauses or goes on;
+// `saved`: there is a saved game to go on with
+export function createStartScreen(overlay, canvas, onPlayingChange, { saved }) {
   const go = overlay.querySelector('.go');
   let playing = false;
-  go.textContent = `${TAP} om te beginnen`;
+  go.textContent = saved ? `${TAP} om verder te spelen` : `${TAP} om te beginnen`;
 
   function setPlaying(value) {
     playing = value;

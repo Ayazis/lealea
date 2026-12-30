@@ -1,6 +1,7 @@
 // The story, one job at a time. Add a new chapter by adding an entry here.
-// `say`: what opa explains: one short sentence or two, and one button. `goal(game)`: the short line that stays on screen.
-// `done(game)`: finished? `enter(game)`: set the scene.
+// `say`: what opa explains: one short sentence or two, and one button; `say(game)` if it depends on what you did.
+// `goal(game)`: the short line that stays on screen. `enter(game)`: set the scene.
+// `done(game)`: finished? Must stay true once you did it, also when you did it before opa asked.
 // `leave(game)`: what starts once you know how it works, like a meter.
 // `target(game)`: {x, z} to point at with the star, or null. Only for something
 // you learn for the first time: never for doing it again.
@@ -45,19 +46,21 @@ export const QUESTS = [
   },
   {
     say: 'Knap! Druk op B en kies het kampvuur.',
-    goal: () => '🔥 Maak een kampvuur (B)',
+    // sticks spent on something else? then look for new ones first
+    goal: ({ inventory }) => (inventory.sticks >= 3 ? '🔥 Maak een kampvuur (B)' : `🪵 Zoek 3 takken voor je vuur ${count(inventory.sticks, 3)}`),
     done: ({ campfires }) => campfires.count > 0,
   },
   {
     say: 'Ik heb honger! Loop naar een kip en vang hem met je katapult (klik).',
     goal: () => '🍗 Vang een kip (klik)',
-    done: ({ tummy }) => tummy.hasFood || tummy.meals > 0,
+    // food that is roasting on the fire is caught too
+    done: ({ tummy, campfires }) => tummy.hasFood || tummy.meals > 0 || campfires.spots.some((fire) => fire.jobs.length > 0),
     target: nearestChicken,
   },
   {
     say: 'Mmm, lekker! Druk op Q om te eten.',
     goal: () => '🍗 Eet je eten op (Q)',
-    done: ({ tummy }) => tummy.meals > 0,
+    done: ({ tummy }) => tummy.meals > 0 || tummy.full, // a full tummy cannot eat
     leave: ({ tummy }) => tummy.start(),
   },
   {
@@ -76,20 +79,20 @@ export const QUESTS = [
     leave: ({ needs, cycle }) => { needs.start('sleep'); cycle.letNightCome(); },
   },
   {
-    say: 'Van vriendjes word je blij! Maak er 3, dan krijg je vleugels.',
+    say: 'Van vriendjes word je blij! Maak er maar 3.',
     goal: ({ animals }) => `💛 Maak 3 vriendjes ${count(animals.friendCount, 3)}`,
     done: ({ animals }) => animals.friendCount >= 3,
     leave: ({ needs }) => needs.start('fun'),
   },
   {
-    say: 'Je hebt 3 vriendjes, dus je krijgt vleugels! Druk op V om te vliegen.',
+    say: 'Je hebt vleugels! Druk op V om te vliegen.',
     goal: () => '🪽 Vlieg een rondje en land weer (V)',
     done: ({ flight }) => flight.landed,
   },
   {
     say: 'Kijk, er glinstert iets op het strand. Volg de ster!',
     goal: () => '🍾 Zoek de flessenpost op het strand',
-    done: ({ inventory }) => inventory.hasMap,
+    done: ({ inventory, chest }) => inventory.hasMap || chest.found, // no map needed for a treasure you have
     target: ({ bottle }) => bottle.spot,
   },
   {
@@ -99,9 +102,10 @@ export const QUESTS = [
     target: ({ chest }) => chest.spot,
   },
   {
-    say: 'Nu naar de maan! Zoek takken en bouw een raket bij de ster.',
+    say: ({ rocket }) => (rocket.complete ? 'Nu naar de maan! Je raket is klaar. Stap maar in!' : 'Nu naar de maan! Zoek takken en bouw een raket bij de ster.'),
     goal: ({ inventory, rocket }) => (rocket.complete ? '🚀 Stap in de raket (E)' : `🚀 Bouw de raket: 4 takken per stuk (je hebt er ${inventory.sticks})`),
-    done: ({ moon }) => moon.visited,
+    enter: ({ rocket }) => rocket.tell(), // until now that place was a riddle
+    done: ({ moon }) => moon.visited && !moon.active, // finished once you are home again
     target: ({ rocket }) => rocket.site,
   },
   {

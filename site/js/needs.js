@@ -47,13 +47,21 @@ export function createNeeds(hud, sound, onFaint) {
   const add = (need, amount) => { levels[need] = clamp(levels[need] + amount, 0, FULL); show(); };
   show();
 
+  function start(need) {
+    started.add(need);
+    hud.revealNeed(need);
+  }
+
   return {
     add,
-    // from now on this meter is on screen and runs down
-    start(need) {
-      started.add(need);
-      hud.revealNeed(need);
+    save: () => ({ levels, started: [...started] }),
+    load(data) {
+      Object.assign(levels, data.levels);
+      data.started.forEach(start);
+      show();
     },
+    // from now on this meter is on screen and runs down
+    start,
     level: (need) => levels[need],
     // a small happy moment
     delight: (amount) => add('fun', amount),

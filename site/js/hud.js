@@ -14,10 +14,10 @@ const KEY = IS_TOUCH
   : { interact: 'Druk op E', build: 'Druk op B', play: 'Druk op G', down: 'Shift', eat: 'Druk op Q om te eten!' };
 
 // messages are written for the keyboard; a touch screen has buttons instead
-const TOUCH_BUTTONS = { E: '💛', B: '🔨', G: '🎮', V: '🪽', Q: '🍗', K: '🗺️', Z: '😴' };
+const TOUCH_BUTTONS = { E: '💛', B: '🔨', G: '🎮', V: '🪽', Q: '🍗', K: '🗺️', Z: '😴', P: '☂️' };
 const TOUCH_WORDS = [
-  [/([Dd])ruk op ([EBGVQKZ])(?![a-z])/g, (_, d, key) => `${d === 'D' ? 'T' : 't'}ik op ${TOUCH_BUTTONS[key]}`],
-  [/\(([EBGVQKZ])\)/g, (_, key) => `(${TOUCH_BUTTONS[key]})`],
+  [/([Dd])ruk op ([EBGVQKZP])(?![a-z])/g, (_, d, key) => `${d === 'D' ? 'T' : 't'}ik op ${TOUCH_BUTTONS[key]}`],
+  [/\(([EBGVQKZP])\)/g, (_, key) => `(${TOUCH_BUTTONS[key]})`],
   [/\(klik\)/g, '(tik)'],
   [/Spatie/g, '⤴️'],
   [/Shift/g, '⤵️'],
@@ -95,6 +95,7 @@ export function createHud(root, onCelebrate) {
   const wood = find('wood');
   const goal = find('goal');
   const dark = find('dark');
+  const pace = find('pace');
   const bars = Object.fromEntries(NEEDS.map((need) => [need.key, createBar(find('needs'), need)]));
   for (const { row } of Object.values(bars)) row.hidden = true;
   const messages = createMessages({ message: find('message'), speech: find('speech'), party: find('party') }, { translate: forThisDevice, onCelebrate });
@@ -152,6 +153,11 @@ export function createHud(root, onCelebrate) {
       dark.style.opacity = opacity;
       dark.textContent = text;
     },
+    // how fast the game runs; the normal speed (1) needs no sign
+    showSpeed(speed) {
+      pace.hidden = speed === 1;
+      pace.textContent = `${speed > 1 ? '⏩' : '🐌'} ${String(speed).replace('.', ',')}×`;
+    },
     showFriends(count, total, secrets = 0) {
       friends.textContent = `💛 Vriendjes: ${count} / ${total}${secrets ? `   ⭐ ${secrets}` : ''}`;
       replay(friends, 'bump');
@@ -172,8 +178,8 @@ export function createHud(root, onCelebrate) {
     showNeeds(levels) {
       for (const { key } of NEEDS) bars[key].show(levels[key]);
     },
-    showWood(sticks) {
-      wood.textContent = `🪵 ${sticks}`;
+    showWood(sticks, treasures) {
+      wood.textContent = [`🪵 ${sticks}`, ...treasures].join('  ');
     },
     showDiveHint({ swimming, under }) {
       hasDived ||= under;

@@ -1,8 +1,9 @@
 // What a campfire looks like: a ring of stones, crossed logs and flames.
 import * as THREE from 'three';
 import { matte } from '../materials.js';
+import { createFlameMaterial } from './flame-material.js';
 
-const FLAME_COLORS = ['#ff4a1e', '#ff8a1e', '#ffd23e'];
+const FLAME_LAYERS = [0, 1, 2]; // cones inside each other
 const SPIT_SLOTS = [-0.28, 0, 0.28]; // where food hangs over the fire
 
 export function createFirePit() {
@@ -27,12 +28,9 @@ export function createFirePit() {
   }
   group.add(logs);
 
-  const flames = FLAME_COLORS.map((color, i) => {
-    const flame = new THREE.Mesh(
-      new THREE.ConeGeometry(0.3 - i * 0.07, 0.9 - i * 0.12, 8),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72, toneMapped: false, depthWrite: false }),
-    );
-    flame.position.y = 0.45 - i * 0.04;
+  const flames = FLAME_LAYERS.map((i) => {
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.36 - i * 0.09, 1.15 - i * 0.22, 20, 6, true), createFlameMaterial(i));
+    flame.position.y = 0.56 - i * 0.1;
     group.add(flame);
     return flame;
   });

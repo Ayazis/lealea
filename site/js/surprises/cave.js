@@ -19,9 +19,9 @@ function levelEnough(x, z) {
   return Math.max(...heights) - Math.min(...heights) < MAX_BUMPS;
 }
 
-function findSite(trees) {
+function findSite(trees, rng) {
   for (let tries = 0; tries < 3000; tries++) {
-    const { x, z } = pointAt(rand(0, Math.PI * 2), Math.sqrt(Math.random()) * ISLAND.radius * 0.8);
+    const { x, z } = pointAt(rng() * Math.PI * 2, Math.sqrt(rng()) * ISLAND.radius * 0.8);
     const y = heightAt(x, z);
     if (y < HEIGHTS[0] || y > HEIGHTS[1] || !levelEnough(x, z)) continue;
     if (trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < TREE_FREE)) continue;
@@ -86,9 +86,9 @@ function waterfallTexture() {
   return texture;
 }
 
-export function createCave({ scene, player, solids, trees, hud, sound, needs }) {
-  const site = findSite(trees);
-  if (!site) return { update() {} };
+export function createCave({ scene, player, solids, trees, hud, sound, needs, rng }) {
+  const site = findSite(trees, rng);
+  if (!site) return { update() {}, save: () => null, load() {} };
 
   const cave = new THREE.Group();
   cave.position.set(site.x, site.y, site.z);
@@ -132,6 +132,8 @@ export function createCave({ scene, player, solids, trees, hud, sound, needs }) 
   return {
     get site() { return site; },
     get found() { return found; },
+    save: () => ({ found }),
+    load(data) { found = Boolean(data?.found); },
     update(dt) {
       texture.offset.y -= dt * 1.6;
       time += dt;

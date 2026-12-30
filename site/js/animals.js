@@ -48,18 +48,22 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
   let secretsFound = 0;
   hud.showFriends(friendCount, regular.length, secretsFound);
 
-  function befriend(animal) {
-    nearby = nearby.filter((other) => other !== animal);
+  function join(animal) {
     animal.friend = true;
     animal.slot = (friendCount + secretsFound) * 1.7;
     if (animal.secret) secretsFound++; else friendCount++;
     hud.showFriends(friendCount, regular.length, secretsFound);
+    labels.addNameTag(animal);
+  }
+
+  function befriend(animal) {
+    nearby = nearby.filter((other) => other !== animal);
+    join(animal);
     if (animal.secret) hud.celebrate(`⭐ Wauw! Je hebt een GEHEIM dier gevonden: ${animal.name}! ⭐`);
     labels.say(animal, animal.hello, 4);
     sound.play('friend');
     sound.say(animal.voice);
     hearts.burst(animal.body.position);
-    labels.addNameTag(animal);
     needs.delight(BEFRIEND_JOY);
     if (!animal.secret && friendCount === regular.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
   }
@@ -95,6 +99,18 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
   return {
     list,
     befriend,
+    // your friends in the order you made them, and where they are
+    save: () => befriendable.filter((animal) => animal.friend)
+      .sort((a, b) => a.slot - b.slot)
+      .map(({ name, x, z }) => ({ name, x, z })),
+    load(friends) {
+      for (const { name, x, z } of friends) {
+        const animal = befriendable.find((candidate) => candidate.name === name);
+        if (!animal || animal.friend) continue;
+        Object.assign(animal, { x, z });
+        join(animal);
+      }
+    },
     get nearby() { return nearby; },
     get friendCount() { return friendCount + secretsFound; },
     // the friends album: every regular friend, and the secret ones you found

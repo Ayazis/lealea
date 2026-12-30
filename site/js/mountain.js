@@ -27,8 +27,7 @@ const lowestAround = () => Math.min(...Array.from({ length: FOOT_SAMPLES }, (_, 
   return heightAt(MOUNTAIN.x + Math.cos(angle) * MOUNTAIN.radius, MOUNTAIN.z + Math.sin(angle) * MOUNTAIN.radius);
 }));
 
-// `canFly()` says whether you have your wings already
-export function createMountain({ scene, player, controls, hud, sound, needs, tummy, canFly }) {
+export function createMountain({ scene, player, controls, hud, sound, needs, tummy }) {
   const baseY = lowestAround() - SUNK;
   const summitY = baseY + HEIGHT;
   const radiusAt = (t) => lerp(SUMMIT_RADIUS, MOUNTAIN.radius, (1 - clamp(t, 0, 1)) ** 2.2);
@@ -107,8 +106,7 @@ export function createMountain({ scene, player, controls, hud, sound, needs, tum
     reachedTop = true;
     sound.play('fanfare');
     hud.celebrate('🏔️ JE STAAT OP DE HOOGSTE BERG VAN DE WERELD! 🎉');
-    const fly = canFly() ? '\nOf druk op V en vlieg naar beneden. 🪽' : '';
-    hud.speak(`Wauw, wat is alles klein!\nDruk op G om langs het touw te glijden.${fly}`, 9);
+    hud.speak(`Wauw, wat is alles klein!\nDruk op G om langs het touw te glijden.\nOf druk op V en vlieg naar beneden. 🪽`, 9);
   }
 
   function climbUp(dt) {
@@ -161,6 +159,8 @@ export function createMountain({ scene, player, controls, hud, sound, needs, tum
   return {
     get busy() { return climb !== null; },
     get conquered() { return reachedTop; },
+    save: () => ({ reachedTop }),
+    load(data) { ({ reachedTop } = data); },
     foot: spotAt(footT),
     // E on a ledge
     source: { prompt: () => (climb?.mode === 'ledge' ? 'uitrusten en een hapje eten 🍌😴' : null), act: rest },

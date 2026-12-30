@@ -8,8 +8,7 @@ const STILL = 0.5; // metres per second
 const FORGET = 6; // seconds without any animal near: a bird that circles around may come back
 const FACING = 0.7; // cosine: how much you must look at the animal
 
-// `allowed()`: is making friends possible yet?
-export function createBefriending(animals, player, allowed) {
+export function createBefriending(animals, player) {
   const walkedTowards = new Map(); // animal -> metres
   const before = { x: player.pos.x, z: player.pos.z };
   let stoodStill = 0;
@@ -24,7 +23,6 @@ export function createBefriending(animals, player, allowed) {
 
   // the animal you walked up to and look at, if any
   function candidate() {
-    if (!allowed()) return undefined;
     return animals.nearby.find((animal) => walkedTowards.get(animal) >= WALK_UP && inFront(animal));
   }
 

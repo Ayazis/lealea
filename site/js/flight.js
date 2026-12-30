@@ -11,6 +11,8 @@ export function createFlight({ player, camera, controls, hud, sound, needs, busy
   let flights = 0;
   return {
     get landed() { return flights > 0 && !player.flying; }, // you flew, and you are down again
+    save: () => flights,
+    load(count) { flights = count; },
     toggle() {
       if (busy()) return;
       const flying = player.toggleFlying();

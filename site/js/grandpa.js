@@ -33,7 +33,7 @@ const CHAT = [
 ];
 
 // `spot` is where opa wakes up: {x, z}
-export function createGrandpa(scene, spot) {
+export function createGrandpa(scene, spot, sound) {
   const { body, legs, arms } = createModel();
   const opa = { x: spot.x, z: spot.z, heading: 0, time: 0 };
   scene.add(body);
@@ -45,6 +45,7 @@ export function createGrandpa(scene, spot) {
   function say(text) {
     if (bubble) scene.remove(bubble);
     bubble = textSprite(withName(text), 0.34);
+    sound.speak('opa', withName(text));
     bubbleTime = readingSeconds(text);
     scene.add(bubble);
   }
@@ -81,6 +82,11 @@ export function createGrandpa(scene, spot) {
   return {
     position: opa,
     get chatting() { return bubble !== null; },
+    save: () => ({ x: opa.x, z: opa.z, greeted }),
+    load(data) {
+      Object.assign(opa, { x: data.x, z: data.z });
+      greeted = data.greeted;
+    },
     // the first time you start playing, opa is glad you both made it
     greet() {
       if (!greeted) say(FIRST_WORDS);

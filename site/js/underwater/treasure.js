@@ -1,42 +1,41 @@
-// Surprise: a pirate's treasure chest on the bottom of the sea.
-import * as THREE from 'three';
-import { matte } from '../materials.js';
-import { rand } from '../noise.js';
+// Surprise: a pirate's treasure chest on the bottom of the sea. Dive and take what is inside.
+import { createChestModel } from '../surprises/chest-model.js';
+import { createLoot } from '../surprises/loot.js';
 import { seaSpot } from './seabed.js';
 
 const DEPTH = 5;
 const FIND_DISTANCE = 3.5;
 
-function createChest() {
-  const chest = new THREE.Group();
-  const part = (geometry, material, x, y, z) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, z);
-    chest.add(mesh);
-    return mesh;
-  };
-  const wood = matte('#7a4a24');
-  const gold = matte('#ffcc22', { emissive: '#7a5200', metalness: 0.5, roughness: 0.3 });
-  part(new THREE.BoxGeometry(1.2, 0.6, 0.8), wood, 0, 0.3, 0);
-  const lid = part(new THREE.BoxGeometry(1.2, 0.15, 0.8), wood, 0, 0.9, -0.55);
-  lid.rotation.x = -1.1; // open
-  for (const x of [-0.45, 0.45]) part(new THREE.BoxGeometry(0.1, 0.64, 0.84), gold, x, 0.3, 0);
-  const coin = new THREE.SphereGeometry(0.11, 8, 6);
-  for (let i = 0; i < 40; i++) part(coin, gold, rand(-0.45, 0.45), rand(0.55, 0.75), rand(-0.28, 0.28));
-  return chest;
-}
-
-export function createTreasure(spawnAngle, hud) {
-  const chest = createChest();
+export function createTreasure(spawnAngle, { hud, inventory, sound, needs }) {
+  const { chest, lid, coins } = createChestModel();
+  lid.rotation.x = -1.7; // open
   chest.position.copy(seaSpot(spawnAngle + 0.05, DEPTH));
   chest.scale.setScalar(1.3);
   chest.rotation.y = Math.atan2(-chest.position.x, -chest.position.z); // lid opens towards the beach
   let found = false;
+  let near = false;
+  const loot = createLoot({
+    chest, inventory, hud, sound, needs,
+    canReach: () => near,
+    items: [
+      { icon: '🦪', name: 'de parel', said: '🦪 Een glanzende parel uit de zee!' },
+      { icon: '💍', name: 'de piratenring', said: '💍 De ring van de piratenkapitein! Arrr!' },
+      { icon: '🪙', name: 'de gouden munten', said: '🪙 Blub, blub... wat een hoop goud!', part: coins },
+    ],
+  });
 
   return {
     chest,
-    update(diver) {
-      if (found || diver.distanceTo(chest.position) >= FIND_DISTANCE) return;
+    source: loot.source,
+    save: () => ({ found, taken: loot.save() }),
+    load(data) {
+      found = data.found;
+      loot.load(data.taken);
+    },
+    // `diver`: where your eyes are; `under`: below the surface
+    update(diver, under) {
+      near = under && diver.distanceTo(chest.position) < FIND_DISTANCE;
+      if (found || !near) return;
       found = true;
       hud.celebrate('🏴‍☠️ Wauw! Je hebt de piratenschat gevonden! 💰');
     },

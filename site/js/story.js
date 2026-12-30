@@ -33,6 +33,7 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
 
   let chapter = 0;
   let explained = false; // did opa tell about this chapter yet?
+  let said = ''; // the words he used for it
   let wait = FIRST_AFTER;
   let praise = false; // you did it, but opa did not get to say so yet
   let started = false;
@@ -40,17 +41,24 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
 
   const quest = () => QUESTS[chapter];
   const opaSays = (text) => `👴 Opa: ${withName(text)}`;
-  const speak = (text) => hud.speak(opaSays(text));
+  const wordsFor = ({ say }) => (typeof say === 'function' ? say(game) : say);
+  const speak = (text) => {
+    hud.speak(opaSays(text));
+    sound.speak('opa', withName(text));
+  };
 
   function explain() {
     explained = true;
     quest().enter?.(game);
-    speak(quest().say);
+    said = wordsFor(quest());
+    speak(said);
     sound.play('chime');
   }
 
   function finish() {
-    hud.endSpeech(opaSays(quest().say)); // done already? then he need not go on
+    // done already? then he need not go on
+    hud.endSpeech(opaSays(said));
+    sound.hush('opa');
     quest().leave?.(game);
     chapter++;
     explained = false;
@@ -73,6 +81,27 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
     }
   }
 
+  // the first job you did not do yet, or his last words when there is none left
+  function moveOn() {
+    skipDone();
+    if (quest()) {
+      explain();
+      return;
+    }
+    ended = true;
+    speak(THE_END);
+    hud.celebrate('🏆 Je hebt het hele avontuur uitgespeeld! 🎉');
+  }
+
+  // E next to opa: he tells it once more, and never about something you already did
+  function ask() {
+    if (explained) speak(said = wordsFor(quest()));
+    else if (ended) speak(THE_END);
+    else moveOn();
+  }
+
+  const moonGoal = () => (game.moon.met ? '🚀 Ga met je raket weer naar huis' : '👽 Zoek Zoep, je maanvriendje');
+
   function showGoal(onMoon, surprise) {
     const target = !onMoon && quest()?.target?.(game);
     if (!explained || !quest()) {
@@ -81,7 +110,7 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
       return;
     }
     const way = target && directionTo(player, target);
-    const text = onMoon ? '👽 Zoek Zoep, je maanvriendje' : quest().goal(game);
+    const text = onMoon ? moonGoal() : quest().goal(game);
     hud.showGoal(way && way.distance > STAR_NEAR ? `${text}  ${way.arrow} ${Math.round(way.distance)} m` : text);
     star.visible = Boolean(way) && way.distance > STAR_NEAR;
     if (!star.visible) return;
@@ -98,14 +127,14 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
   return {
     get active() { return !ended; }, // until opa said his last words
     start() { started = true; },
-    // opa told about the first job, so the game has really begun
-    get begun() { return explained || chapter > 0; },
+    save: () => ({ chapter, ended }),
+    load(data) { ({ chapter, ended } = data); }, // opa explains the job once more
     // no job right now: time for rain, a rainbow or a chat
     get resting() { return started && !explained; },
     // E next to opa: he tells it once more
     source: {
       prompt: () => (nextToOpa() ? 'praten met opa 👴' : null),
-      act: () => speak(quest()?.say ?? THE_END),
+      act: ask,
     },
     // `busy`: something big is happening, so opa waits; `onMoon`: no arrows up there;
     // `surprise`: what is going on between two jobs (a text), or null
@@ -116,14 +145,7 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
       if (praise) givePraise();
       if (explained || busy || surprise || grandpa.chatting || !hud.quiet) return;
       wait -= dt;
-      if (wait > 0) return;
-      skipDone();
-      if (quest()) explain();
-      else if (!ended) {
-        ended = true;
-        speak(THE_END);
-        hud.celebrate('🏆 Je hebt het hele avontuur uitgespeeld! 🎉');
-      }
+      if (wait <= 0 && !ended) moveOn();
     },
   };
 }

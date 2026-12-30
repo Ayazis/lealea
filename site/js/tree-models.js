@@ -1,56 +1,26 @@
-// What the trees look like. Every model is one geometry with vertex colours;
-// `rng` decides the shape, so each call gives a slightly different tree.
+// What the trees look like. Every model is one geometry with vertex colours for
+// the leaf material (nature/leaf-material.js); `rng` decides the shape, so each
+// call gives a slightly different tree. `far`: fewer triangles, for trees in the distance.
 import * as THREE from 'three';
-import { fbm, lerp, clamp } from './noise.js';
-
-// Collects many small shapes (with vertex colours) into one geometry.
-class ShapeCollector {
-  constructor() { this.positions = []; this.colors = []; this.indices = []; }
-
-  // colour: THREE.Color, or (x, y, z) => THREE.Color
-  add(geo, colour) {
-    const pos = geo.attributes.position;
-    const base = this.positions.length / 3;
-    const scratch = new THREE.Color();
-    for (let k = 0; k < pos.count; k++) {
-      const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
-      this.positions.push(x, y, z);
-      const col = typeof colour === 'function' ? colour(x, y, z, scratch) : colour;
-      this.colors.push(col.r, col.g, col.b);
-    }
-    if (geo.index) for (const k of geo.index.array) this.indices.push(base + k);
-    else for (let k = 0; k < pos.count; k++) this.indices.push(base + k);
-  }
-
-  build() {
-    const g = indexedGeometry(this.positions, this.indices);
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
-    g.computeVertexNormals();
-    return g;
-  }
-}
-
-function indexedGeometry(positions, indices) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  g.setIndex(indices);
-  return g;
-}
+import { fbm, lerp, clamp, mulberry32 } from './noise.js';
+import { SHEET } from './nature/leaf-textures.js';
+import { ShapeCollector } from './nature/shape-collector.js';
 
 const col = (hex) => new THREE.Color(hex);
+const UP = new THREE.Vector3(0, 1, 0);
 
 // ---- palm tree --------------------------------------------------------------
 
 // A trunk that leans and gets thinner towards the top.
-function bentTrunk(height, bend, r0, r1, rings = 10, radial = 7) {
+function bentTrunk(height, bend, r0, r1, { rings, radial }) {
   const pos = [], idx = [];
   for (let j = 0; j <= rings; j++) {
-    const t = j / rings;
+    const t = (j / rings) ** 1.4; // more rings near the foot, where it flares out
     const cx = bend * t * t, cy = height * t;
     const tx = 2 * bend * t, ty = height;
     const len = Math.hypot(tx, ty);
     const px = ty / len, py = -tx / len; // sideways, perpendicular to the trunk
-    const r = lerp(r0, r1, t) * (j === 0 ? 1.5 : 1); // flared foot
+    const r = lerp(r0, r1, t) * (1 + 0.6 * Math.exp(-t * 22)); // flared foot
     for (let a = 0; a < radial; a++) {
       const ang = (a / radial) * Math.PI * 2;
       pos.push(cx + px * Math.cos(ang) * r, cy + py * Math.cos(ang) * r, Math.sin(ang) * r);
@@ -63,58 +33,73 @@ function bentTrunk(height, bend, r0, r1, rings = 10, radial = 7) {
       idx.push(i0, i2, i1, i1, i2, i3);
     }
   }
-  return indexedGeometry(pos, idx);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setIndex(idx);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
-// One curved palm leaf, folded a bit down the middle, pointing along +x.
-function frond(len, width, rise, droop) {
-  const N = 7, pos = [], idx = [];
-  for (let k = 0; k <= N; k++) {
-    const s = k / N;
-    const x = len * s;
-    const y = len * (rise * s - droop * s * s);
-    const w = width * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.08 + 0.02)), 0.7);
-    pos.push(x, y - w * 0.35, -w, x, y, 0, x, y - w * 0.35, w);
+// One curved palm leaf pointing along +x, folded down on both sides of its stalk.
+export function frond({ length, width, rise, droop, parts }) {
+  const pos = [], normals = [], uvs = [], idx = [];
+  for (let k = 0; k <= parts; k++) {
+    const s = k / parts;
+    const angle = rise - droop * s * s * 1.5;
+    const x = length * s * Math.cos(angle * 0.55), y = length * (rise * s - droop * s * s);
+    const half = width * (1 - 0.25 * s);
+    const fold = half * (0.3 + 0.35 * s); // the side leaves hang more towards the tip
+    pos.push(x, y - fold, -half, x, y, 0, x, y - fold, half);
+    const lean = Math.sin(angle);
+    normals.push(-lean, 0.85, -0.5, -lean, 1, 0, -lean, 0.85, 0.5);
+    uvs.push(s, 1, s, 0.5, s, 0);
   }
-  for (let k = 0; k < N; k++) {
+  for (let k = 0; k < parts; k++) {
     const a = k * 3, b = (k + 1) * 3;
-    idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);
+    idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1);
   }
-  return indexedGeometry(pos, idx);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(idx);
+  geometry.normalizeNormals();
+  return geometry;
 }
 
-function addPalmTrunk(shape, height, bend) {
-  shape.add(bentTrunk(height, bend, 0.3, 0.16), (x, y, z, out) => {
-    // faint bands, like old leaf scars
-    const band = 0.5 + 0.5 * Math.sin(y * 7);
-    return out.set('#7b6446').lerp(col('#a28c68'), band * 0.55);
-  });
-}
+const DARK_PALM = col('#467c33'), LIGHT_PALM = col('#a0c258'), DRY_PALM = col('#b99a56');
 
-function addPalmLeaves(shape, top, rng) {
-  const dark = col('#2f5a22'), light = col('#6f9a38');
-  const count = 9 + Math.floor(rng() * 3);
+function addPalmLeaves(shape, top, rng, far) {
+  const count = 15 + Math.floor(rng() * 3);
   for (let k = 0; k < count; k++) {
-    const len = 3.6 + rng() * 1.2;
-    const leaf = frond(len, 0.55 + rng() * 0.15, 0.25 + rng() * 0.25, 0.7 + rng() * 0.5);
-    leaf.rotateZ((rng() - 0.5) * 0.3);
-    leaf.rotateY((k / count) * Math.PI * 2 + rng() * 0.3);
+    const layer = (k % 3) / 2; // 0 = young leaves that point up, 1 = old ones that hang
+    const dry = layer === 1 && rng() < 0.18;
+    const length = 3.5 + rng() * 1.1 - (1 - layer) * 0.5;
+    const leaf = frond({
+      length, width: 0.85 + rng() * 0.15, parts: far ? 3 : 7,
+      rise: dry ? -0.5 : 0.85 - 0.75 * layer + rng() * 0.2, droop: dry ? 0.35 : 0.75 + rng() * 0.35,
+    });
+    leaf.rotateX((rng() - 0.5) * 0.5);
+    leaf.rotateY((k / count) * Math.PI * 2 * 3.1 + rng() * 0.4);
     leaf.translate(top.x, top.y, top.z);
-    shape.add(leaf, (x, y, z, out) => {
-      const d = Math.hypot(x - top.x, z - top.z) / 4.2;
-      return out.copy(dark).lerp(light, Math.min(1, d + (rng() - 0.5) * 0.05));
+    const light = 0.8 + rng() * 0.3 - 0.2 * layer;
+    const reach = (x, z) => Math.hypot(x - top.x, z - top.z) / 4.2;
+    shape.add(leaf, {
+      sheet: SHEET.frond,
+      sway: (x, y, z) => 0.02 + 0.28 * reach(x, z) ** 2,
+      color: (x, y, z, out) => (dry ? out.copy(DRY_PALM) : out.copy(DARK_PALM).lerp(LIGHT_PALM, Math.min(1, reach(x, z)))).multiplyScalar(light),
     });
   }
 }
 
 // The coconuts are not part of this model: they hang in coconuts.js, so they
 // can be plucked. The geometry only tells where the top of the trunk is.
-export function makePalm(rng) {
+export function makePalm(rng, far = false) {
   const shape = new ShapeCollector();
   const height = 6.5 + rng() * 3, bend = (rng() - 0.3) * 3.2;
   const top = new THREE.Vector3(bend, height, 0);
-  addPalmTrunk(shape, height, bend);
-  addPalmLeaves(shape, top, rng);
+  shape.add(bentTrunk(height, bend, 0.27, 0.15, far ? { rings: 3, radial: 5 } : { rings: 12, radial: 10 }), { color: col('#a88f6c'), bark: 1 });
+  addPalmLeaves(shape, top, rng, far);
   const geometry = shape.build();
   geometry.userData.crown = top;
   return geometry;
@@ -122,47 +107,84 @@ export function makePalm(rng) {
 
 // ---- leafy tree ------------------------------------------------------------
 
-function addLeafyTrunk(shape, height) {
-  const trunk = new THREE.CylinderGeometry(0.2, 0.42, height, 7, 1, true);
-  trunk.translate(0, height / 2, 0);
-  shape.add(trunk, (x, y, z, out) => out.set('#5b4128').lerp(col('#7a6044'), (Math.sin(y * 9 + x * 5) + 1) * 0.18));
+function addLeafyTrunk(shape, height, blobs, far) {
+  const trunk = new THREE.CylinderGeometry(0.2, 0.36, height, far ? 5 : 9, far ? 1 : 4, true).translate(0, height / 2, 0);
+  const pos = trunk.attributes.position;
+  for (let i = 0; i < pos.count; i++) { // roots spread out at the foot
+    const wider = 1 + 0.7 * Math.exp(-pos.getY(i) * 3);
+    pos.setX(i, pos.getX(i) * wider);
+    pos.setZ(i, pos.getZ(i) * wider);
+  }
+  const wood = { color: col('#86694a'), bark: 2 };
+  shape.add(trunk, wood);
+  if (far) return;
+  for (const { middle } of blobs.slice(1)) { // a branch to every bunch of leaves
+    const from = new THREE.Vector3(0, height * 0.8, 0), way = middle.clone().sub(from);
+    const branch = new THREE.CylinderGeometry(0.06, 0.13, way.length(), 5, 1, true).translate(0, way.length() / 2, 0);
+    branch.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, way.normalize()));
+    branch.translate(from.x, from.y, from.z);
+    shape.add(branch, wood);
+  }
 }
 
-// a ball of leaves with bumps; a different `seed` gives different bumps
-function leafBlob(radius, seed) {
-  const blob = new THREE.SphereGeometry(radius, 9, 7);
+// a dark ball inside the leaves, so you can't look right through the crown
+function core({ middle, radius }, size, far) {
+  const blob = new THREE.IcosahedronGeometry(radius * size, far ? 1 : 2);
   const p = blob.attributes.position;
   for (let v = 0; v < p.count; v++) {
     const x = p.getX(v), y = p.getY(v), z = p.getZ(v);
-    const bump = 1 + fbm(x * 0.9 + seed * 7, y * 0.9 + z * 0.9, 2) * 0.22;
+    const bump = 1 + fbm(x * 0.9 + middle.x * 7, y * 0.9 + z * 0.9, 2) * 0.25;
     p.setXYZ(v, x * bump, y * bump * 0.8, z * bump);
   }
-  return blob;
+  return blob.translate(middle.x, middle.y, middle.z);
 }
 
-function addLeafyCrown(shape, trunkHeight, rng) {
-  const baseGreen = col('#3f7a2c').lerp(col('#6a9a34'), rng() * 0.6);
-  const count = 4 + Math.floor(rng() * 3);
-  for (let k = 0; k < count; k++) {
-    const middle = k === 0; // the first blob sits on top of the trunk, the rest around it
-    const r = 1.9 + rng() * 1.1;
-    const a = rng() * Math.PI * 2, d = middle ? 0 : 0.9 + rng() * 1.2;
-    const cy = trunkHeight + 0.8 + rng() * 1.6 + (middle ? 0.8 : 0);
-    const blob = leafBlob(r, k);
-    blob.translate(Math.cos(a) * d, cy, Math.sin(a) * d);
-    const tint = baseGreen.clone().offsetHSL((rng() - 0.5) * 0.03, 0, (rng() - 0.5) * 0.06);
-    shape.add(blob, (x, y, z, out) => {
-      // darker underneath, sunlit on top
-      const t = clamp((y - (cy - r)) / (r * 1.7), 0, 1);
-      return out.copy(tint).multiplyScalar(0.55 + 0.6 * t);
+// cards with leaves all over a ball
+function addLeafCards(shape, { middle, radius }, crownMiddle, paint) {
+  const rng = mulberry32(Math.round(middle.x * 1000 + middle.y * 77));
+  const CARDS = 24;
+  const facing = new THREE.Vector3(), turn = new THREE.Quaternion(), front = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < CARDS; i++) {
+    const up = 1 - (2 * (i + 0.5)) / CARDS, around = i * 2.39996 + rng() * 0.5, flat = Math.sqrt(1 - up * up);
+    facing.set(Math.cos(around) * flat, up, Math.sin(around) * flat);
+    const at = facing.clone().multiply(new THREE.Vector3(1, 0.8, 1)).multiplyScalar(radius * (0.82 + rng() * 0.2)).add(middle);
+    facing.add(new THREE.Vector3(rng() - 0.5, rng() * 0.6, rng() - 0.5)).normalize();
+    const size = radius * (0.95 + rng() * 0.35);
+    const card = new THREE.PlaneGeometry(size, size).rotateZ(rng() * Math.PI * 2);
+    card.applyQuaternion(turn.setFromUnitVectors(front, facing)).translate(at.x, at.y, at.z);
+    const light = 0.85 + rng() * 0.3;
+    shape.add(card, {
+      sheet: SHEET.clump, sway: 0.09, outward: middle.clone().lerp(crownMiddle, 0.5),
+      color: (x, y, z, out) => paint(y, out).multiplyScalar(light),
     });
   }
 }
 
-export function makeLeafy(rng) {
+// a few bunches of leaves: the first on top of the trunk, the rest around it
+function leafBunches(trunkHeight, rng) {
+  const count = 4 + Math.floor(rng() * 3);
+  const turned = rng() * Math.PI * 2;
+  return Array.from({ length: count }, (_, k) => {
+    const around = turned + (k / (count - 1)) * Math.PI * 2, out = k === 0 ? 0 : 1.2 + rng() * 0.8;
+    const middle = new THREE.Vector3(Math.cos(around) * out, trunkHeight + 0.7 + rng() * 1.1 + (k === 0 ? 1.4 : 0), Math.sin(around) * out);
+    return { middle, radius: 1.5 + rng() * 0.8 };
+  });
+}
+
+export function makeLeafy(rng, far = false) {
   const shape = new ShapeCollector();
   const trunkHeight = 3 + rng() * 2.2;
-  addLeafyTrunk(shape, trunkHeight);
-  addLeafyCrown(shape, trunkHeight, rng);
+  const bunches = leafBunches(trunkHeight, rng);
+  addLeafyTrunk(shape, trunkHeight + 0.6, bunches, far);
+
+  const green = col('#55893a').lerp(col('#93b34e'), rng() * 0.6);
+  const crownMiddle = new THREE.Vector3(0, trunkHeight + 1, 0);
+  // darker underneath, sunlit on top
+  const paint = (y, out) => out.copy(green).multiplyScalar(0.5 + 0.65 * clamp((y - trunkHeight + 0.8) / 4.2, 0, 1));
+  for (const bunch of bunches) {
+    const inside = far ? 0.72 : 0.5;
+    shape.add(core(bunch, far ? 1.05 : 0.8, far), { color: (x, y, z, out) => paint(y, out).multiplyScalar(inside), sway: 0.05, outward: bunch.middle });
+    if (!far) addLeafCards(shape, bunch, crownMiddle, paint);
+  }
   return shape.build();
 }

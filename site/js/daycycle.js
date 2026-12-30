@@ -11,9 +11,9 @@ const AFTERNOON = 0.62; // the first day waits here until the night may come
 const SUN_TILT = 0.35; // how far the sun's path leans to the south, so shadows are never straight down
 
 const SKY = {
-  day: { horizon: new THREE.Color('#c4dfee'), top: new THREE.Color('#5c97d4'), sun: new THREE.Color('#fff1d6') },
-  dusk: { horizon: new THREE.Color('#f0a070'), top: new THREE.Color('#4a5a9a'), sun: new THREE.Color('#ffb066') },
-  night: { horizon: new THREE.Color('#0c1634'), top: new THREE.Color('#040818'), sun: new THREE.Color('#4a5fa0') },
+  day: { horizon: new THREE.Color('#b4e2f4'), top: new THREE.Color('#1f78d0'), sun: new THREE.Color('#fff0d2') },
+  dusk: { horizon: new THREE.Color('#ff9d6b'), top: new THREE.Color('#4b4f9e'), sun: new THREE.Color('#ff9a4a') },
+  night: { horizon: new THREE.Color('#16265a'), top: new THREE.Color('#060c26'), sun: new THREE.Color('#4a5fa0') },
 };
 
 export function createDayCycle() {
@@ -52,6 +52,13 @@ export function createDayCycle() {
     advanceBy: {
       value(fraction) {
         time = (time + fraction) % 1;
+        recompute();
+      },
+    },
+    save: { value: () => ({ time, nightMayCome }) },
+    load: {
+      value(data) {
+        ({ time, nightMayCome } = data);
         recompute();
       },
     },

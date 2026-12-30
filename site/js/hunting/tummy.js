@@ -51,6 +51,12 @@ export function createTummy(hud, sound, needs, onEmpty) {
       started = true;
       hud.revealNeed('hunger');
     },
+    save: () => ({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes, meals, started }),
+    load(data) {
+      ({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes, meals, started } = data);
+      if (started) hud.revealNeed('hunger');
+      show();
+    },
     addChickenLeg() { chickenLegs++; show(); },
     // a bite that does not come out of your bag
     snack(fills) { tummy = Math.min(FULL, tummy + fills); show(); },
@@ -68,6 +74,7 @@ export function createTummy(hud, sound, needs, onEmpty) {
     },
     get level() { return tummy; },
     get meals() { return meals; },
+    get full() { return tummy > TOO_FULL_TO_EAT; },
     // after fainting from hunger: a little bit full again, and a coconut as a present
     wakeUp() {
       tummy = Math.max(tummy, WAKE_UP_TUMMY);
