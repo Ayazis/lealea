@@ -17,8 +17,21 @@ export const ISLAND = ISLANDS[0]; // where you start
 // The giant mountain in the middle of the mainland: where it stands and how wide its foot is.
 export const MOUNTAIN = { x: -120, z: -1180, radius: 80 };
 
+// The city on the mainland, south of the mountain: a flat rectangle of ground.
+export const CITY = { x: -110, z: -985, halfWidth: 150, halfDepth: 90, height: 6 };
+const CITY_SLOPE = 25; // metres in which the land around the city comes down to it
+
+export const inCity = (x, z, margin = 0) => Math.abs(x - CITY.x) <= CITY.halfWidth + margin && Math.abs(z - CITY.z) <= CITY.halfDepth + margin;
+
+// 1 = on the flat ground of the city, 0 = untouched land
+function cityWeight(x, z) {
+  const dx = Math.max(Math.abs(x - CITY.x) - CITY.halfWidth, 0), dz = Math.max(Math.abs(z - CITY.z) - CITY.halfDepth, 0);
+  return 1 - smoothstep(0, CITY_SLOPE, Math.hypot(dx, dz));
+}
+
 const holes = []; // dug by the player: { x, z, radius, depth }
 export function dig(x, z, radius, depth) { holes.push({ x, z, radius, depth }); }
+export const isDug = (x, z) => holes.some((hole) => Math.hypot(x - hole.x, z - hole.z) < hole.radius);
 
 function holeDepthAt(x, z) {
   let depth = 0;
@@ -63,7 +76,7 @@ export function heightAt(x, z) {
   let h = SEA_FLOOR;
   for (const island of ISLANDS) h = Math.max(h, islandHeight(island, x, z));
   // ripples in the sand under water, little bumps on land
-  return h + simplex2(x * 0.3, z * 0.3) * 0.06 - holeDepthAt(x, z);
+  return lerp(h + simplex2(x * 0.3, z * 0.3) * 0.06, CITY.height, cityWeight(x, z)) - holeDepthAt(x, z);
 }
 
 // The island whose middle is closest to this spot.

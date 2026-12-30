@@ -1,44 +1,69 @@
 // The wings you see at your sides while you fly.
 import * as THREE from 'three';
-import { matte } from './materials.js';
+import { createFeatherMaterial } from './wings/feather-material.js';
+import { DETAIL, FeatherCollector, WRIST, addArm, addHand } from './wings/wing-shape.js';
 
-const FEATHERS = 7;
-const SHOULDER = { x: 0.22, y: -0.04, z: -0.4 };
-const FLAP_ANGLE = 0.55;
+const SHOULDER = { x: 0.27, y: -0.17, z: -0.6 };
+const SIZE = 0.5;
+const TILT = 0.42; // the top of the wing turns towards you, so you can see it
+const FLAP_ANGLE = 0.38;
 const FLAP_SPEED = 7;
+const HAND_DELAY = 0.9; // the hand follows the arm, like a real bird's
+const UNFOLD_SECONDS = 0.6;
+const FEATHER_BEND = 0.1; // metres
 
-function createWing(side) {
-  const pivot = new THREE.Group();
-  pivot.position.set(SHOULDER.x * side, SHOULDER.y, SHOULDER.z);
-  const white = matte('#ffffff'), tip = matte('#cfe6ff');
-  for (let i = 0; i < FEATHERS; i++) {
-    const length = 0.55 + i * 0.07;
-    const feather = new THREE.Mesh(new THREE.BoxGeometry(length, 0.012, 0.09), i % 2 ? white : tip);
-    feather.position.x = side * length / 2; // so it turns around its root
-    const root = new THREE.Group();
-    root.position.z = i * 0.085;
-    root.rotation.y = -side * i * 0.14; // the feathers fan out backwards
-    root.add(feather);
-    pivot.add(root);
-  }
-  return pivot;
+const color = (value) => new THREE.Color(value);
+const LOOK = {
+  long: [color('#ffffff'), color('#8cc8ff')],
+  middle: [color('#ffffff'), color('#d3ebff')],
+  short: [color('#ffffff'), color('#fffaf0')],
+};
+
+function geometryOf(addPart) {
+  const feathers = new FeatherCollector(DETAIL.fine);
+  addPart(feathers, LOOK);
+  return feathers.build();
+}
+
+// side: 1 = right, -1 = left (the same wing in the mirror)
+function createWing(side, armGeometry, handGeometry, material) {
+  const mirror = new THREE.Group();
+  mirror.scale.x = side;
+  const arm = new THREE.Mesh(armGeometry, material);
+  arm.position.set(0, SHOULDER.y, SHOULDER.z);
+  arm.scale.setScalar(SIZE);
+  const hand = new THREE.Mesh(handGeometry, material);
+  hand.position.copy(WRIST);
+  arm.add(hand);
+  mirror.add(arm);
+  return { mirror, arm, hand };
 }
 
 export function createWings(camera) {
+  const { material, bend } = createFeatherMaterial();
+  const armGeometry = geometryOf(addArm), handGeometry = geometryOf(addHand);
+  const both = [1, -1].map((side) => createWing(side, armGeometry, handGeometry, material));
   const wings = new THREE.Group();
-  const left = createWing(-1), right = createWing(1);
-  wings.add(left, right);
+  wings.add(...both.map(({ mirror }) => mirror));
   wings.visible = false;
   camera.add(wings);
   let flap = 0;
+  let open = 0; // 0 = folded, 1 = spread out
+
   return {
     update(dt, { flying, climbing }) {
       wings.visible = flying;
-      if (!flying) return;
+      if (!flying) { open = 0; return; }
+      open = Math.min(1, open + dt / UNFOLD_SECONDS);
       flap += dt * FLAP_SPEED * (climbing ? 1.6 : 1);
-      const angle = Math.sin(flap) * FLAP_ANGLE - 0.2;
-      right.rotation.z = angle;
-      left.rotation.z = -angle;
+      const shoulderX = Math.min(SHOULDER.x, camera.aspect * 0.24); // stay inside a narrow screen
+      const folded = (1 - open) ** 2;
+      for (const { arm, hand } of both) {
+        arm.position.x = shoulderX;
+        arm.rotation.set(TILT, -folded * 0.9, Math.sin(flap) * FLAP_ANGLE + 0.1);
+        hand.rotation.set(0, -folded * 1.6, Math.sin(flap - HAND_DELAY) * FLAP_ANGLE * 0.8);
+      }
+      bend.value = -Math.cos(flap - HAND_DELAY) * FEATHER_BEND; // the air pushes them the other way
     },
   };
 }

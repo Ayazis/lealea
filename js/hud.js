@@ -1,8 +1,8 @@
 // All texts and meters on the screen. The rest of the game says *what*
 // happened; only this file knows which element shows it.
 import { IS_TOUCH } from './device.js';
+import { createMessages, replay } from './hud/messages.js';
 
-const PARTY_MS = 7000;
 const HUNGRY_BELOW = 25;
 const FOODS = [
   { key: 'chickenLegs', icon: '🍗' }, { key: 'fishes', icon: '🐟' }, { key: 'coconuts', icon: '🥥' },
@@ -10,14 +10,14 @@ const FOODS = [
 ];
 
 const KEY = IS_TOUCH
-  ? { interact: 'Tik op 💛', build: 'Tik op 🔨', play: 'Tik op 🎮', up: '⤴️', down: '⤵️', eat: 'Tik op 🍗 om te eten!' }
-  : { interact: 'Druk op E', build: 'Druk op B', play: 'Druk op G', up: 'Spatie', down: 'Shift', eat: 'Druk op Q om te eten!' };
+  ? { interact: 'Tik op 💛', build: 'Tik op 🔨', play: 'Tik op 🎮', down: '⤵️', eat: 'Tik op 🍗 om te eten!' }
+  : { interact: 'Druk op E', build: 'Druk op B', play: 'Druk op G', down: 'Shift', eat: 'Druk op Q om te eten!' };
 
 // messages are written for the keyboard; a touch screen has buttons instead
-const TOUCH_BUTTONS = { E: '💛', B: '🔨', G: '🎮', V: '🪽', Q: '🍗', K: '🗺️', Z: '😴' };
+const TOUCH_BUTTONS = { E: '💛', B: '🔨', G: '🎮', V: '🪽', Q: '🍗', K: '🗺️', Z: '😴', P: '☂️' };
 const TOUCH_WORDS = [
-  [/([Dd])ruk op ([EBGVQKZ])(?![a-z])/g, (_, d, key) => `${d === 'D' ? 'T' : 't'}ik op ${TOUCH_BUTTONS[key]}`],
-  [/\(([EBGVQKZ])\)/g, (_, key) => `(${TOUCH_BUTTONS[key]})`],
+  [/([Dd])ruk op ([EBGVQKZP])(?![a-z])/g, (_, d, key) => `${d === 'D' ? 'T' : 't'}ik op ${TOUCH_BUTTONS[key]}`],
+  [/\(([EBGVQKZP])\)/g, (_, key) => `(${TOUCH_BUTTONS[key]})`],
   [/\(klik\)/g, '(tik)'],
   [/Spatie/g, '⤴️'],
   [/Shift/g, '⤵️'],
@@ -44,18 +44,12 @@ function createBar(parent, { label, color }) {
   row.append(track);
   parent.append(row);
   return {
+    row,
     show(level) {
       fill.style.width = `${level}%`;
       fill.style.background = level < LOW_NEED ? '#e2553d' : color;
     },
   };
-}
-
-// restart a CSS animation, even if it is still running
-function replay(element, className) {
-  element.classList.remove(className);
-  void element.offsetWidth;
-  element.classList.add(className);
 }
 
 // the food in your bag: one counter per kind, that bounces when it goes up
@@ -93,50 +87,56 @@ export function createHud(root, onCelebrate) {
   const friends = find('friends');
   const hint = find('hint');
   const buildHint = find('build-hint');
-  const party = find('party');
   const dive = find('dive');
   const food = find('food');
   const tummyFill = find('tummy-fill');
   const showBag = createBag(find('bag'));
   const album = find('album');
-  const message = find('message');
   const wood = find('wood');
-  const speech = find('speech');
   const goal = find('goal');
   const dark = find('dark');
+  const pace = find('pace');
   const bars = Object.fromEntries(NEEDS.map((need) => [need.key, createBar(find('needs'), need)]));
-  const secondary = { build: null, play: null }; // the second kind of hint: building, or playing
+  for (const { row } of Object.values(bars)) row.hidden = true;
+  const messages = createMessages({ message: find('message'), speech: find('speech'), party: find('party') }, { translate: forThisDevice, onCelebrate });
+  const hints = { action: '', dive: '', play: '', build: '' }; // from most to least important
+  const hintElements = { action: hint, dive, play: buildHint, build: buildHint };
   let hasDived = false; // the dive tip is only for the first time
-  let messageTime = 0;
-  let speechTime = 0;
   let lastTold = { text: '', age: Infinity };
-  let partyTimer = null;
 
-  // only one hint at a time: the action hint wins, and no hint while a message is up
-  function applyBuildHint() {
-    const kind = ['play', 'build'].find((name) => secondary[name]);
-    const show = kind && hint.hidden && message.hidden;
-    buildHint.textContent = show ? `${KEY[kind]}: ${secondary[kind]}` : '';
-    buildHint.hidden = !show;
+  // only one hint at a time, and none while something is being said
+  function applyHints() {
+    const name = messages.quiet ? Object.keys(hints).find((key) => hints[key]) : null;
+    for (const element of [hint, dive, buildHint]) element.hidden = element !== hintElements[name];
+    if (name && hintElements[name].textContent !== hints[name]) hintElements[name].textContent = hints[name];
+  }
+
+  function setHint(name, text) {
+    hints[name] = text;
+    applyHints();
+  }
+
+  function tell(text, seconds = 2.5) {
+    lastTold = { text, age: 0 };
+    messages.tell(text, seconds);
+    applyHints();
+  }
+
+  // something that can wait: only said when it is quiet; returns true if it was said
+  function mention(text, seconds) {
+    if (!messages.quiet) return false;
+    tell(text, seconds);
+    return true;
   }
 
   return {
-    // a short message that goes away by itself
-    tell(text, seconds = 2.5) {
-      lastTold = { text, age: 0 };
-      message.textContent = forThisDevice(text);
-      message.hidden = false;
-      replay(message, 'pop');
-      messageTime = seconds;
-    },
+    // a short message about what you just did; it stays long enough to read
+    tell,
+    mention,
+    // true when nothing is being said
+    get quiet() { return messages.quiet; },
     // a big banner for something really special
-    celebrate(text) {
-      onCelebrate();
-      party.textContent = text;
-      party.classList.add('show');
-      clearTimeout(partyTimer);
-      partyTimer = setTimeout(() => party.classList.remove('show'), PARTY_MS);
-    },
+    celebrate(text) { messages.celebrate(text); applyHints(); },
     // what the last short message said, if it was said recently (the parrot repeats it)
     recentlyTold(seconds) { return lastTold.age < seconds ? lastTold.text : ''; },
     // the job you are working on; null = none
@@ -145,49 +145,45 @@ export function createHud(root, onCelebrate) {
       if (goal.textContent !== words) goal.textContent = words;
       goal.hidden = !words;
     },
-    // a longer text in a big box: riddles, secrets, what a parrot says
-    speak(text, seconds = 7) {
-      speech.textContent = forThisDevice(text);
-      speech.hidden = false;
-      speechTime = seconds;
-    },
+    // a longer text in a big box: riddles, secrets, what a parrot says; a list = one page after another
+    speak(texts, seconds) { messages.speak(texts, seconds); applyHints(); },
+    endSpeech(text) { messages.endSpeech(text); },
     // 0 = see-through, 1 = all black, with an optional text in the middle
     shade(opacity, text = '') {
       dark.style.opacity = opacity;
       dark.textContent = text;
+    },
+    // how fast the game runs; the normal speed (1) needs no sign
+    showSpeed(speed) {
+      pace.hidden = speed === 1;
+      pace.textContent = `${speed > 1 ? '⏩' : '🐌'} ${String(speed).replace('.', ',')}×`;
     },
     showFriends(count, total, secrets = 0) {
       friends.textContent = `💛 Vriendjes: ${count} / ${total}${secrets ? `   ⭐ ${secrets}` : ''}`;
       replay(friends, 'bump');
     },
     // what the action button does right now, if anything
-    showHint(text) {
-      hint.textContent = text ? `${KEY.interact}: ${text}` : '';
-      hint.hidden = !text;
-      applyBuildHint();
-    },
+    showHint(text) { setHint('action', text ? `${KEY.interact}: ${text}` : ''); },
     // what the building button would build right now, if anything
-    showBuildHint(text) {
-      secondary.build = text;
-      applyBuildHint();
-    },
-    showPlayHint(text) {
-      secondary.play = text;
-      applyBuildHint();
+    showBuildHint(text) { setHint('build', text ? `${KEY.build}: ${text}` : ''); },
+    showPlayHint(text) { setHint('play', text ? `${KEY.play}: ${text}` : ''); },
+    // a meter shows up once it matters: hunger, sleep, fun or thirst
+    revealNeed(key) {
+      const row = key === 'hunger' ? find('tummy-row') : bars[key].row;
+      if (!row.hidden) return;
+      row.hidden = false;
+      replay(row, 'appear');
     },
     // how full each meter is (0..100): sleep, fun and thirst
     showNeeds(levels) {
       for (const { key } of NEEDS) bars[key].show(levels[key]);
     },
-    showWood(sticks) {
-      wood.textContent = `🪵 ${sticks}`;
+    showWood(sticks, treasures) {
+      wood.textContent = [`🪵 ${sticks}`, ...treasures].join('  ');
     },
     showDiveHint({ swimming, under }) {
       hasDived ||= under;
-      dive.hidden = !swimming || hasDived;
-      dive.textContent = under
-        ? `🫧 ${KEY.up} = omhoog · ${KEY.down} = omlaag`
-        : `🤿 Houd ${KEY.down} ingedrukt om te duiken`;
+      setHint('dive', swimming && !hasDived ? `🤿 Houd ${KEY.down} ingedrukt om te duiken` : '');
     },
     showFood({ tummy, ...bag }) {
       tummyFill.style.width = `${tummy}%`;
@@ -195,7 +191,7 @@ export function createHud(root, onCelebrate) {
       showBag(bag);
     },
     warnHungry(hasFood) {
-      this.tell(`Grrr... je buik knort! ${hasFood ? KEY.eat : 'Zoek een kip, een vis of een kokosnoot!'}`, 4);
+      return mention(`Grrr... je buik knort! ${hasFood ? KEY.eat : 'Zoek iets te eten!'}`);
     },
     // the friends you made, and the ones still to find: [{ name, emoji, friend }]
     showAlbum(animals) {
@@ -204,17 +200,8 @@ export function createHud(root, onCelebrate) {
     },
     update(dt) {
       lastTold.age += dt;
-      applyBuildHint();
-      if (messageTime > 0) {
-        messageTime -= dt;
-        if (messageTime <= 0) message.hidden = true;
-      }
-      // a longer text waits until the big banner is gone
-      if (speechTime > 0) {
-        const banner = party.classList.contains('show');
-        if (!banner) speechTime -= dt;
-        speech.hidden = banner || speechTime <= 0;
-      }
+      messages.update(dt);
+      applyHints();
     },
   };
 }

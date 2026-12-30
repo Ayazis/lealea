@@ -24,7 +24,7 @@ export function createDolphinRide(player, animals, hud, sound, needs) {
     dolphin.ridden = true;
     ride = { dolphin, heading: player.yaw, time: 0 };
     sound.play('splash');
-    hud.tell(`🐬 Hou je vast! ${dolphin.name} zwemt waar jij naartoe kijkt. Druk op E om af te stappen.`, 5);
+    hud.tell('🐬 Hou je vast! Kijk waar je heen wilt.', 5);
   }
 
   function dismount() {

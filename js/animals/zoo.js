@@ -1,8 +1,8 @@
 // Who lives on the island, and where. Add a new animal here.
 import { rand } from '../noise.js';
 import { createPlaces } from '../places.js';
-import { distanceToHeight, heightAt, ISLANDS, pointAt, WATER_LEVEL } from '../world.js';
-import { bird, butterfly, chicken, crab, dolphin, fish, pig, turtle } from './models.js';
+import { distanceToHeight, heightAt, inCity, ISLANDS, pointAt, WATER_LEVEL } from '../world.js';
+import { butterfly, chicken, crab, dolphin, fish, gull, parrot, pig, turtle } from './models.js';
 import { addTreeMonkey, addWildlife } from './wildlife.js';
 
 const BUTTERFLY_COLORS = ['#ffd21e', '#b45cf0', '#30b8f0', '#ff5fa0'];
@@ -20,8 +20,8 @@ function addLandAnimals(add, { start, palm }) {
 }
 
 function addFlyers(add, { start, beach }) {
-  add('flyer', bird('#e03a2c', '#2b6fd6', '#f2c230', 0.45), start(12, 0), { name: 'Papegaai Pip', voice: 'parrot', hello: 'Koekje? Koekje? Hoi!', radius: 5, height: 2.6, pace: 0.5, flap: 9, size: 1.2 });
-  add('flyer', bird('#f4f6f8', '#aab4be', '#f2a01e', 0.75), beach(-6, -4), { name: 'Meeuw Mia', voice: 'gull', hello: 'Kriii! Leuk je te zien!', radius: 13, height: 6, pace: 0.3, flap: 4 });
+  add('flyer', parrot('#e03a2c', '#2b6fd6', '#f2c230'), start(12, 0), { name: 'Papegaai Pip', voice: 'parrot', hello: 'Koekje? Koekje? Hoi!', radius: 5, height: 2.6, pace: 0.5, flap: 9, size: 1.2 });
+  add('flyer', gull(), beach(-6, -4), { name: 'Meeuw Mia', voice: 'gull', hello: 'Kriii! Leuk je te zien!', radius: 13, height: 6, pace: 0.3, flap: 4 });
   add('flyer', butterfly('#ff8a1e'), start(6, -2), { name: 'Vlinder Fien', voice: 'butterfly', hello: '*kriebel kriebel*', radius: 2.5, height: 1.5, pace: 0.7, flap: 16, size: 1.3 });
   // more butterflies, just for the view
   BUTTERFLY_COLORS.forEach((color, i) => {
@@ -83,7 +83,7 @@ function createIslandPlaces(island, { scale, friends }) {
       for (let tries = 0; tries < LAND_TRIES; tries++) {
         const spot = pointAt(rand(0, Math.PI * 2), Math.sqrt(Math.random()) * island.radius, island);
         const height = heightAt(spot.x, spot.z);
-        if (height >= lowest && height <= highest) return spot;
+        if (height >= lowest && height <= highest && !inCity(spot.x, spot.z)) return spot;
       }
       return shore(0, 4);
     },

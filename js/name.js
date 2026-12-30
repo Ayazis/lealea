@@ -14,6 +14,13 @@ let name = load();
 // puts the name where a text says {naam}
 export const withName = (text) => text.replaceAll('{naam}', name || 'vriendje');
 
+// the other way round: takes the name out again (whole words only)
+export function withoutName(text) {
+  if (!name) return text;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, 'giu'), 'vriendje');
+}
+
 export function setupNameField(input, greeting, onEnter) {
   const greet = () => { greeting.textContent = `Hallo ${name || 'ontdekker'}! Zullen we samen het eiland gaan ontdekken?!`; };
   input.value = name;

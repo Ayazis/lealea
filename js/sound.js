@@ -2,11 +2,12 @@
 // only this module (and sound/) knows what that sounds like.
 //
 // In sound/: synth.js = the building blocks, effects.js = things that happen,
-// voices.js = animals, ambience.js = the island, footsteps.js = you.
+// voices.js = animals, speech.js = talking, ambience.js = the island, footsteps.js = you.
 import { WATER_LEVEL } from './world.js';
 import { createAmbience } from './sound/ambience.js';
 import { effects } from './sound/effects.js';
 import { createFootsteps } from './sound/footsteps.js';
+import { createSpeech } from './sound/speech.js';
 import { createSynth } from './sound/synth.js';
 import { voices } from './sound/voices.js';
 
@@ -24,7 +25,9 @@ export function createSound(player) {
 
   const synth = createSynth(context, muffle);
   const ambience = createAmbience(synth);
+  const speech = createSpeech(context, master);
   let muted = false;
+  let paused = false;
   let rainLevel = 0;
 
   // while paused nothing is queued, or it would all sound at once later
@@ -35,14 +38,18 @@ export function createSound(player) {
   return {
     play,
     say(voice, volume = 1) { if (audible()) voices[voice](synth, volume); },
+    // `who`: 'opa' or 'parrot' says the text aloud
+    speak(who, text) { if (!muted && !paused) speech.speak(who, text); },
+    hush: speech.hush,
     // browsers only allow sound after a click or tap, so call this from one
-    resume() { context.resume(); },
-    pause() { context.suspend(); },
+    resume() { paused = false; context.resume(); },
+    pause() { paused = true; speech.hush(); context.suspend(); },
     // returns true when the sound is now off
     setRain(level) { rainLevel = level; },
     quiet() { if (audible()) ambience.silence(); },
     toggleMute() {
       muted = !muted;
+      if (muted) speech.hush();
       master.gain.value = muted ? 0 : VOLUME;
       return muted;
     },

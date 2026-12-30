@@ -1,7 +1,6 @@
 // Fun things all over the bottom of the sea, also far from any island. The sea
 // is cut into squares; each square always holds the same surprise.
 import * as THREE from 'three';
-import { textSprite } from '../animals/text-sprite.js';
 import { mulberry32 } from '../noise.js';
 import { heightAt } from '../world.js';
 import { KINDS } from './wonder-kinds.js';
@@ -25,7 +24,7 @@ export function createWonders({ scene, player, hud, sound, needs }) {
     const floor = heightAt(x, z);
     if (floor > DEEP_ENOUGH) return null;
     const kind = KINDS[Math.floor(random() * KINDS.length)];
-    const { object, animate } = kind.create((emoji, size) => textSprite(emoji, size, false));
+    const { object, animate } = kind.create();
     object.position.set(x, floor, z);
     scene.add(object);
     return { kind, object, animate, phase: random() * 10 };
@@ -41,21 +40,12 @@ export function createWonders({ scene, player, hud, sound, needs }) {
     hud.tell(kind.say, 5);
   }
 
-  function remove({ object }) {
-    scene.remove(object);
-    object.traverse((child) => {
-      child.material?.map?.dispose();
-      child.material?.dispose();
-      if (child.isMesh) child.geometry.dispose();
-    });
-  }
-
   // squares you swam far away from are forgotten; they come back the same
   function forgetFar(cx, cz) {
     for (const [key, wonder] of cells) {
       const [x, z] = key.split(',').map(Number);
       if (Math.abs(x - cx) <= AROUND && Math.abs(z - cz) <= AROUND) continue;
-      if (wonder) remove(wonder);
+      if (wonder) scene.remove(wonder.object); // (all copies share their shapes, so there is nothing else to clean up)
       cells.delete(key);
     }
   }

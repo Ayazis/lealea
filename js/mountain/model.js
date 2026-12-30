@@ -10,6 +10,7 @@ const UP = 90;
 const BUMPS = 0.16; // how rough the rock is, as a share of its width
 const SMOOTH_NEAR_ROPE = 0.5; // radians
 const FOG_SHARE = 0.3; // less haze than everything else: you see it from far away
+const HAZY_FOOT = 90; // metres: the foot fades into the haze like the land around it
 const SNOW_FROM = 0.72;
 const STONES = 260;
 
@@ -18,9 +19,15 @@ const FOOT = new THREE.Color('#5f7040'), SNOW = new THREE.Color('#f4f8ff');
 
 function seeThroughHaze(material) {
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `
-      float farHaze = 1.0 - exp(-pow(fogDensity * ${FOG_SHARE} * vFogDepth, 2.0));
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, farHaze);`);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vUp;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvUp = (modelMatrix * vec4(transformed, 1.0)).y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vUp;')
+      .replace('#include <fog_fragment>', `
+        float hazeShare = mix(1.0, ${FOG_SHARE}, smoothstep(0.0, ${HAZY_FOOT.toFixed(1)}, vUp));
+        float farHaze = 1.0 - exp(-pow(fogDensity * hazeShare * vFogDepth, 2.0));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, farHaze);`);
   };
   return material;
 }

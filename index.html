@@ -50,6 +50,8 @@
     #goal { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); width: max-content; max-width: 46vw; text-align: center; color: #3a2000; background: rgba(255,226,150,.95); font-weight: 800; border-radius: 18px; padding: .5em 1.1em; box-shadow: 0 4px 14px rgba(0,0,0,.25); pointer-events: none; }
     #goal[hidden] { display: none; }
     body.touch #goal { left: auto; transform: none; right: calc(8px + env(safe-area-inset-right)); top: calc(64px + env(safe-area-inset-top)); font-size: .85rem; max-width: 48vw; }
+    #pace { position: fixed; left: 16px; bottom: 16px; pointer-events: none; color: #1d5a72; background: rgba(255,255,255,.93); font-size: 1.2rem; font-weight: 700; border-radius: 999px; padding: .4em 1em; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+    #pace[hidden] { display: none; }
     #friends { left: 16px; top: 16px; font-size: 1.2rem; }
     #build-hint { left: 50%; bottom: 6%; transform: translateX(-50%); font-size: 1.15rem; white-space: nowrap; background: rgba(255,244,214,.93); }
     #build-hint[hidden] { display: none; }
@@ -66,10 +68,12 @@
     @keyframes blink { 50% { opacity: .35; } }
     .bump { animation: bump .45s ease-out; }
     @keyframes bump { 30% { transform: scale(1.45); } }
+    .appear { animation: appear 1.2s ease-out; } @keyframes appear { from { opacity: 0; } }
     #message.pop { animation: pop .3s ease-out; }
     @keyframes pop { from { transform: translateX(-50%) scale(.7); opacity: 0; } }
     #needs { margin-top: .3em; font-size: .85em; }
     .need { display: flex; align-items: center; justify-content: space-between; gap: .6em; }
+    .need[hidden] { display: none; }
     .need .track { width: 7em; height: .55em; background: #dde6ea; border-radius: 99px; overflow: hidden; }
     .need .track div { height: 100%; }
     #map { position: fixed; right: 16px; top: 64px; padding: 8px 10px 10px; background: #f3e2b3; border: 5px solid #8a5a2b; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.4); color: #5a3a14; text-align: center; pointer-events: none; z-index: 2; }
@@ -112,16 +116,18 @@
     #fly { --x: 16px; --y: 236px; }
     #map-button { --x: 88px; --y: 236px; }
     #sleep-button { --x: 160px; --y: 20px; }
+    #umbrella { --x: 160px; --y: 164px; }
     #touch #pause { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
+    #touch #save { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(120px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
     #touch #sound { width: 48px; height: 48px; font-size: 20px; bottom: auto; right: calc(64px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); }
-    body:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #build-hint, #message, #crosshair, #goal, #speech) { visibility: hidden; }
+    body:has(#overlay:not(.hidden)) :is(#friends, #food, #dive, #hint, #build-hint, #message, #crosshair, #goal, #speech, #party, #map, #build-menu, #pace) { visibility: hidden; }
     body.touch #build-hint { bottom: auto; top: 34%; font-size: .95rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #hint { bottom: auto; top: 24%; font-size: 1rem; white-space: normal; width: max-content; max-width: 80vw; text-align: center; }
     body.touch #message { bottom: auto; top: 44%; font-size: 1rem; max-width: 80vw; }
     body.touch:has(#party.show) :is(#hint, #build-hint) { visibility: hidden; }
     body.touch:has(#speech:not([hidden])) #build-hint { visibility: hidden; }
     body.touch:has(#speech:not([hidden])) #message { top: 62%; }
-    body.moon #touch :is(#eat, #sling, #fly, #map-button) { display: none; }
+    body.moon #touch :is(#eat, #sling, #fly, #map-button, #umbrella) { display: none; }
     body.touch #friends { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); font-size: .9rem; }
     body.touch #food { left: calc(8px + env(safe-area-inset-left)); top: calc(52px + env(safe-area-inset-top)); font-size: .7rem; padding: .35em .8em; }
     body.touch #dive { right: calc(8px + env(safe-area-inset-right)); top: calc(150px + env(safe-area-inset-top)); font-size: .85rem; }
@@ -137,15 +143,17 @@
       #album .card .emoji { font-size: 1.4rem; }
       #overlay .go { font-size: 1.1rem; margin-bottom: .6em; }
     }
+    #restart { font: inherit; font-size: .85rem; color: #fff; background: rgba(0,40,60,.5); border: 2px solid rgba(255,255,255,.5); border-radius: 2em; padding: .4em 1em; margin-bottom: 1em; cursor: pointer; flex-shrink: 0; }
+    #restart[hidden] { display: none; }
   </style>
   <script type="importmap">
-    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+    { "imports": { "three": "./vendor/three.module.js" } }
   </script>
 </head>
 <body>
   <div id="crosshair"></div>
   <div id="friends"></div>
-  <div id="food">Buik<div id="tummy"><div id="tummy-fill"></div></div><div id="bag"></div><div id="wood"></div><div id="needs"></div></div>
+  <div id="food"><div id="tummy-row" hidden>Buik<div id="tummy"><div id="tummy-fill"></div></div></div><div id="bag"></div><div id="wood"></div><div id="needs"></div></div>
   <div id="goal" hidden></div>
   <div id="message" hidden></div>
   <div id="dive" hidden></div>
@@ -154,6 +162,7 @@
   <div id="speech" hidden></div>
   <div id="build-menu" hidden></div>
   <div id="map" hidden><b>🗺️ Schatkaart</b><canvas></canvas></div>
+  <div id="pace" hidden></div>
   <div id="dark"></div>
   <div id="party"></div>
   <div id="touch" hidden>
@@ -166,10 +175,12 @@
     <div id="fly" class="button">🪽</div>
     <div id="map-button" class="button" hidden>🗺️</div>
     <div id="sleep-button" class="button" hidden>😴</div>
+    <div id="umbrella" class="button" hidden>☂️</div>
     <div id="eat" class="button">🍗</div>
     <div id="sling" class="button">🏹</div>
     <div id="pause" class="button">⏸️</div>
     <div id="sound" class="button">🔊</div>
+    <div id="save" class="button">💾</div>
   </div>
   <div id="overlay">
     <h1>🏝️ EilandenWorld</h1>
@@ -177,6 +188,7 @@
     <div class="hello"></div>
     <label class="name">Hoe heet jij? <input id="name" type="text" maxlength="16" placeholder="Typ je naam" autocomplete="off" spellcheck="false"></label>
     <div class="go">Klik om te beginnen</div>
+    <button id="restart" type="button" hidden>🔄 Opnieuw beginnen</button>
     <section class="album-box" hidden>
       <h2>💛 Jouw vriendjes</h2>
       <div id="album"></div>
@@ -192,8 +204,10 @@
       <div><b>🪽</b>vliegen</div>
       <div><b>🗺️</b>schatkaart</div>
       <div><b>😴</b>slapen</div>
+      <div><b>☂️</b>paraplu (als het regent)</div>
       <div><b>🏹</b>katapult pakken / wegstoppen</div>
       <div><b>🍗</b>eten</div>
+      <div><b>💾</b>opslaan</div>
     </div>
     <div class="keys keyboard-only">
       <div><b><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></b>lopen</div>
@@ -207,9 +221,12 @@
       <div><b><kbd>V</kbd></b>vliegen</div>
       <div><b><kbd>K</kbd></b>schatkaart</div>
       <div><b><kbd>Z</kbd></b>slapen</div>
+      <div><b><kbd>P</kbd></b>paraplu (als het regent)</div>
       <div><b><kbd>F</kbd></b>katapult pakken / wegstoppen</div>
       <div><b><kbd>Q</kbd></b>eten</div>
       <div><b><kbd>M</kbd></b>geluid aan / uit</div>
+      <div><b><kbd>O</kbd></b>opslaan (gaat ook vanzelf)</div>
+      <div><b><kbd>+</kbd><kbd>-</kbd></b>sneller · langzamer (om te testen)</div>
       <div><b><kbd>Esc</kbd></b>pauze</div>
     </div>
   </div>

@@ -72,7 +72,7 @@ export function createClimbing(player, trees, hud, shakeDown) {
     climb.timer += dt;
     if (climb.mode === 'up') {
       move(dt);
-      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell('Je zit bovenin! Druk op G om te schudden!', 3); }
+      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell('Druk op G om te schudden!', 3); }
     } else if (climb.mode === 'top' && climb.timer > WAIT_AT_TOP) {
       slideDown();
     } else if (climb.mode === 'shaking' && climb.timer > SHAKE_SECONDS) {
@@ -100,7 +100,7 @@ export function createClimbing(player, trees, hud, shakeDown) {
       const dropped = shakeDown(climb.palm);
       climb.mode = 'shaking';
       climb.timer = 0;
-      hud.tell(dropped ? '🥥 Hoera! Het regent kokosnoten!' : 'Deze palm heeft geen kokosnoten meer. Straks groeit er een nieuwe!', 3);
+      hud.tell(dropped ? '🥥 Hoera! Het regent kokosnoten!' : 'Deze palm is leeg. Straks groeit er een nieuwe!', 3);
     },
     update,
   };

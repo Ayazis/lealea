@@ -24,28 +24,35 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
     return trees.find((tree) => distance(tree, player.pos) < TREE_REACH + tree.radius && huts.every((hut) => distance(hut, player.pos) > HUTS_APART));
   }
 
-  function buildHut() {
-    const tree = treeInReach();
-    inventory.useSticks(HUT_COST);
+  // `facing`: the side of the tree the hut leans against
+  function placeHut(tree, facing) {
     const model = createHutModel();
-    const facing = Math.atan2(player.pos.z - tree.z, player.pos.x - tree.x);
     model.position.set(tree.x, heightAt(tree.x + Math.cos(facing) * 1.4, tree.z + Math.sin(facing) * 1.4) - 0.05, tree.z);
     model.rotation.y = -facing;
     scene.add(model);
-    huts.push({ tree, x: tree.x + Math.cos(facing) * 1.8, z: tree.z + Math.sin(facing) * 1.8 });
+    huts.push({ tree, facing, x: tree.x + Math.cos(facing) * 1.8, z: tree.z + Math.sin(facing) * 1.8 });
+  }
+
+  function placeCastle(x, z, growing) {
+    const model = createSandcastleModel();
+    model.position.set(x, heightAt(x, z) - 0.05, z);
+    model.scale.setScalar(Math.max(0.01, growing));
+    scene.add(model);
+    castles.push({ model, x, z, growing });
+  }
+
+  function buildHut() {
+    const tree = treeInReach();
+    inventory.useSticks(HUT_COST);
+    placeHut(tree, Math.atan2(player.pos.z - tree.z, player.pos.x - tree.x));
     sound.play('build');
     sound.play('fanfare');
     needs.delight(30);
-    hud.tell('🛖 Je hutje is klaar! Loop erin om te slapen (Z). Een kampvuur maak je buiten met 3 takken (B).', 6);
+    hud.tell('🛖 Je hutje is klaar! Hier slaap je heerlijk.', 3);
   }
 
   function buildSandcastle() {
-    const model = createSandcastleModel();
-    const x = player.pos.x - Math.sin(player.yaw) * 1.6, z = player.pos.z - Math.cos(player.yaw) * 1.6;
-    model.position.set(x, heightAt(x, z) - 0.05, z);
-    model.scale.setScalar(0.01);
-    scene.add(model);
-    castles.push({ model, x, z, growing: 0 });
+    placeCastle(player.pos.x - Math.sin(player.yaw) * 1.6, player.pos.z - Math.cos(player.yaw) * 1.6, 0);
     sound.play('build');
     needs.delight(22);
     hud.tell('🏰 Een zandkasteel! Wat mooi!', 3);
@@ -69,6 +76,14 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
       },
     ],
     get spots() { return [...huts, ...castles]; },
+    save: () => ({
+      huts: huts.map(({ tree, facing }) => ({ tree: trees.indexOf(tree), facing })),
+      castles: castles.map(({ x, z }) => ({ x, z })),
+    }),
+    load(saved) {
+      for (const { tree, facing } of saved.huts) placeHut(trees[tree], facing);
+      for (const { x, z } of saved.castles) placeCastle(x, z, 1);
+    },
     comfortAt(pos) {
       const inside = huts.some((hut) => distance(hut, pos) < HUT_SHELTER);
       return inside ? { bonus: 0.5, text: '🛖 Lekker beschut in je hutje...' } : { bonus: 0, text: '' };

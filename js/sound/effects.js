@@ -39,4 +39,7 @@ export const effects = {
   creak: (s) => s.tone({ from: 150, to: 90, duration: 0.5, volume: 0.1, type: 'sawtooth' }),
   magic: (s) => notes(s, [523, 659, 784, 1047, 1319, 1568], 0.08, { duration: 0.5, volume: 0.1 }),
   flap: (s) => s.noise({ from: 700, to: 300, duration: 0.18, volume: 0.12, filter: 'bandpass' }),
+  toot: (s) => [0, 0.22].forEach((delay) => s.tone({ from: 420, to: 420, duration: 0.14, volume: 0.1, type: 'square', delay })),
+  trainHorn: (s) => [370, 466].forEach((pitch) => s.tone({ from: pitch, to: pitch, duration: 0.8, volume: 0.08, type: 'sawtooth' })),
+  bell: (s) => notes(s, [1319, 1047, 1319, 1047], 0.14, { duration: 0.3, volume: 0.08, type: 'triangle' }),
 };

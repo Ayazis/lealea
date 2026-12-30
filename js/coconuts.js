@@ -17,7 +17,7 @@ const GOLDEN_CHANCE = 0.1;
 const GRAVITY = 14;
 const BOUNCE = 0.35; // share of the speed that is left after hitting the ground
 
-const GEOMETRY = new THREE.SphereGeometry(NUT_RADIUS, 8, 6);
+const GEOMETRY = new THREE.SphereGeometry(NUT_RADIUS, 14, 10);
 const BROWN = matte('#4a3320');
 const GOLD = matte('#ffc933', { metalness: 0.6, roughness: 0.35, emissive: '#6b4a00' });
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
