@@ -7,7 +7,6 @@ import { createPuffs } from './campfire/puffs.js';
 import { heightAt } from './world.js';
 
 const BUILD_COST = 3;
-const RELIGHT_COST = 1;
 const REACH = 2.6;
 const WARM_REACH = 6;
 const ROAST_SECONDS = 6;
@@ -16,7 +15,7 @@ const PLACE_AHEAD = 1.8;
 const KEEP_APART = 4;
 const MAX_FIRES = 3;
 const HIGHEST_WET_SAND = 0.8;
-const LIGHT_POWER = 45;
+const LIGHT_POWER = 17;
 const LIGHT_REACH = 40; // metres: further away the fire is only drawn, it does not shine
 const SMOKE_SECONDS = 1.6;
 const NAMES = { leg: 'kippenboutje', fish: 'vis' };
@@ -31,13 +30,26 @@ export function createCampfires(scene, player, inventory, tummy, hud, sound, nee
   const distanceTo = (fire) => Math.hypot(fire.x - player.pos.x, fire.z - player.pos.z);
   const nearestFire = () => fires.filter((fire) => distanceTo(fire) < REACH).sort((a, b) => distanceTo(a) - distanceTo(b))[0];
 
-  function build() {
-    const x = player.pos.x - Math.sin(player.yaw) * PLACE_AHEAD;
-    const z = player.pos.z - Math.cos(player.yaw) * PLACE_AHEAD;
+  function place(x, z) {
     const pit = createFirePit();
     pit.group.position.set(x, heightAt(x, z), z);
     scene.add(pit.group);
-    fires.push({ x, z, pit, lit: true, jobs: [], smoke: 0 });
+    const fire = { x, z, pit, lit: true, jobs: [], smoke: 0 };
+    fires.push(fire);
+    return fire;
+  }
+
+  // food on the spit: `time` is how long it has been roasting
+  function spit(fire, kind, slot, time = 0) {
+    const roast = createRoast(kind);
+    roast.object.position.copy(fire.pit.spit(slot));
+    roast.cook(Math.min(1, time / ROAST_SECONDS));
+    fire.pit.group.add(roast.object);
+    fire.jobs.push({ kind, slot, roast, time, ready: time >= ROAST_SECONDS });
+  }
+
+  function build() {
+    place(player.pos.x - Math.sin(player.yaw) * PLACE_AHEAD, player.pos.z - Math.cos(player.yaw) * PLACE_AHEAD);
     inventory.useSticks(BUILD_COST);
     needs.delight(20);
     sound.play('whoosh');
@@ -45,7 +57,6 @@ export function createCampfires(scene, player, inventory, tummy, hud, sound, nee
   }
 
   function relight(fire) {
-    inventory.useSticks(RELIGHT_COST);
     fire.lit = true;
     fire.pit.setLit(true);
     sound.play('whoosh');
@@ -63,10 +74,7 @@ export function createCampfires(scene, player, inventory, tummy, hud, sound, nee
   function startRoasting(fire) {
     const kind = tummy.takeRaw();
     const slot = [...Array(SLOTS).keys()].find((i) => !fire.jobs.some((job) => job.slot === i));
-    const roast = createRoast(kind);
-    roast.object.position.copy(fire.pit.spit(slot));
-    fire.pit.group.add(roast.object);
-    fire.jobs.push({ kind, slot, roast, time: 0, ready: false });
+    spit(fire, kind, slot);
     sound.play('sizzle');
     hud.tell(`Je legt een ${NAMES[kind]} op het vuur... 🔥`, 2.5);
   }
@@ -85,7 +93,7 @@ export function createCampfires(scene, player, inventory, tummy, hud, sound, nee
   const choices = [
     { prompt: (fire) => fire?.jobs.some((job) => job.ready) && `je gebraden ${NAMES[fire.jobs.find((job) => job.ready).kind]} pakken 😋`, act: collect },
     { prompt: (fire) => fire?.lit && tummy.hasRaw && fire.jobs.length < SLOTS && 'eten roosteren 🍖', act: startRoasting },
-    { prompt: (fire) => fire && !fire.lit && inventory.sticks >= RELIGHT_COST && `het vuur aansteken (${RELIGHT_COST} 🪵)`, act: relight },
+    { prompt: (fire) => fire && !fire.lit && 'het vuur weer aansteken 🔥', act: relight },
     { prompt: (fire) => fire?.lit && 'het vuur doven 💨', act: putOut },
   ];
 
@@ -130,6 +138,15 @@ export function createCampfires(scene, player, inventory, tummy, hud, sound, nee
   let nextCrackle = 0;
   return {
     get count() { return fires.length; },
+    save: () => fires.map(({ x, z, lit, jobs }) => ({ x, z, lit, jobs: jobs.map(({ kind, slot, time }) => ({ kind, slot, time })) })),
+    load(saved) {
+      for (const { x, z, lit, jobs } of saved) {
+        const fire = place(x, z);
+        fire.lit = lit;
+        fire.pit.setLit(lit);
+        for (const job of jobs) spit(fire, job.kind, job.slot, job.time);
+      }
+    },
     get spots() { return fires; },
     source: {
       prompt: () => choice()?.text ?? null,

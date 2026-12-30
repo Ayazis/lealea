@@ -1,14 +1,15 @@
 // Little streams that run from the hills down to the sea. You can drink from them.
 import * as THREE from 'three';
+import { createBrookMaterial } from './nature/brook-material.js';
 import { mulberry32 } from './noise.js';
-import { heightAt, ISLAND } from './world.js';
+import { heightAt, inCity, ISLANDS, MOUNTAIN } from './world.js';
 
-const STREAMS = 5;
-const TRIES = 16; // sources to try; some water gets stuck in a hollow and is skipped
+const HOME_STREAMS = 5; // streams on the first island; bigger islands get more
+const TRIES_PER_STREAM = 4; // sources to try; some water gets stuck in a hollow and is skipped
 const SOURCE_HEIGHT = [8, 18]; // where a stream starts, metres above the sea
 const STEP = 2; // metres between two points of a stream
 const MAX_POINTS = 160;
-const WIDTH = 1.3;
+const WIDTH = 1.7; // the sides are see-through, so the water looks smaller
 const LIFT = 0.07; // the water lies this far above the ground
 const REACH = 1.6; // how close you must be to drink
 const MIN_LENGTH = 12; // points; shorter streams are just puddles
@@ -46,14 +47,29 @@ function flowDownhill(x, z, rng) {
   return points[points.length - 1].y < SEA_REACHED ? points : null;
 }
 
-function findSource(rng) {
+function findSource(island, rng) {
   for (let tries = 0; tries < 400; tries++) {
-    const angle = rng() * Math.PI * 2, distance = Math.sqrt(rng()) * ISLAND.radius * 0.8;
-    const x = ISLAND.x + Math.cos(angle) * distance, z = ISLAND.z + Math.sin(angle) * distance;
+    const angle = rng() * Math.PI * 2, distance = Math.sqrt(rng()) * island.radius * 0.8;
+    const x = island.x + Math.cos(angle) * distance, z = island.z + Math.sin(angle) * distance;
     const y = heightAt(x, z);
     if (y >= SOURCE_HEIGHT[0] && y <= SOURCE_HEIGHT[1]) return { x, z };
   }
   return null;
+}
+
+// the mountain stands on top of the ground, so water there would be hidden inside the rock
+const underMountain = (point) => Math.hypot(point.x - MOUNTAIN.x, point.z - MOUNTAIN.z) < MOUNTAIN.radius;
+
+function streamsOn(island, rng) {
+  const wanted = Math.round(HOME_STREAMS * island.radius / ISLANDS[0].radius);
+  const paths = [];
+  for (let attempt = 0; attempt < wanted * TRIES_PER_STREAM && paths.length < wanted; attempt++) {
+    const source = findSource(island, rng);
+    const points = source && flowDownhill(source.x, source.z, rng);
+    if (!points || points.length < MIN_LENGTH || points.some(underMountain) || points.some(({ x, z }) => inCity(x, z, 4))) continue;
+    paths.push(points);
+  }
+  return paths;
 }
 
 function ribbon(points) {
@@ -78,40 +94,14 @@ function ribbon(points) {
   return geometry;
 }
 
-// stripes that slide along the stream
-function flowTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 32; canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#4fb8dc';
-  ctx.fillRect(0, 0, 32, 64);
-  ctx.strokeStyle = 'rgba(255,255,255,.55)';
-  ctx.lineWidth = 2;
-  for (const [x, y] of [[8, 10], [22, 30], [12, 48], [26, 58]]) {
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 3, y + 6, x, y + 12); ctx.stroke();
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  return texture;
-}
-
 export function createStreams(scene, player, hud, sound, needs) {
   const rng = mulberry32(555);
-  const texture = flowTexture();
-  const material = new THREE.MeshStandardMaterial({
-    map: texture, transparent: true, opacity: 0.88, roughness: 0.15, metalness: 0.1,
-    polygonOffset: true, polygonOffsetFactor: -2,
-  });
-  const streams = [];
-  for (let attempt = 0; attempt < TRIES && streams.length < STREAMS; attempt++) {
-    const source = findSource(rng);
-    const points = source && flowDownhill(source.x, source.z, rng);
-    if (!points || points.length < MIN_LENGTH) continue;
+  const material = createBrookMaterial();
+  const streams = ISLANDS.flatMap((island) => streamsOn(island, rng));
+  for (const points of streams) {
     const mesh = new THREE.Mesh(ribbon(points), material);
     mesh.receiveShadow = true;
     scene.add(mesh);
-    streams.push(points);
   }
 
   // the stream point closest to you: { path, index, distance }
@@ -133,7 +123,7 @@ export function createStreams(scene, player, hud, sound, needs) {
   function startSliding({ path, index }) {
     slide = { path, position: index };
     sound.play('splash');
-    hud.tell('🛝 Wheee! Je glijdt met het water mee! Druk op G om op te staan.', 4);
+    hud.tell('🛝 Wheee! Druk op G om op te staan.', 4);
   }
 
   function stopSliding(message) {
@@ -162,8 +152,9 @@ export function createStreams(scene, player, hud, sound, needs) {
   return {
     paths: streams,
     get drinks() { return drinks; },
+    save: () => drinks,
+    load(count) { drinks = count; },
     update(dt) {
-      texture.offset.y -= dt * 0.6;
       if (slide) { glide(dt); return; }
       nearWater = !player.swimming && nearestPoint().distance < REACH;
     },

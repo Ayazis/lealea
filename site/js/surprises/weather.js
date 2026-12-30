@@ -8,9 +8,9 @@ const DROPS = 1600;
 const BOX = { width: 36, height: 22 }; // the rain that falls around the camera
 const FALL_SPEED = 22;
 const DROP_LENGTH = 0.7;
-const FIRST_SHOWER = [90, 160]; // seconds after the game starts
-const BETWEEN_SHOWERS = [200, 400];
-const SHOWER_LENGTH = [40, 70];
+const FIRST_SHOWER = [240, 360]; // seconds after the game starts
+const BETWEEN_SHOWERS = [500, 800];
+const SHOWER_LENGTH = [25, 35]; // short: opa waits for it
 const FADE_SECONDS = 6;
 const WIND = 3;
 
@@ -25,7 +25,7 @@ function createRain() {
   return { lines, spots, positions };
 }
 
-// onStop() is called when a shower ends
+// onStop() is called when a shower ends; it returns true if a rainbow comes out
 export function createWeather(scene, camera, sky, cycle, sound, hud, onStop) {
   const rain = createRain();
   scene.add(rain.lines);
@@ -44,16 +44,17 @@ export function createWeather(scene, camera, sky, cycle, sound, hud, onStop) {
     rain.lines.geometry.attributes.position.needsUpdate = true;
   }
 
-  function schedule() {
+  function schedule(mayStart) {
     if (raining) {
       raining = false;
       timer = rand(...BETWEEN_SHOWERS);
-      hud.tell('☀️ De regen is voorbij!', 3);
-      onStop();
+      if (!onStop()) hud.mention('☀️ De regen is voorbij!');
+    } else if (!mayStart) {
+      timer = 0; // there is something else to do right now: wait for a quiet moment
     } else if (cycle.daylight > 0.5) {
       raining = true;
       timer = rand(...SHOWER_LENGTH);
-      hud.tell('🌧️ Het begint te regenen! Pas op, je wordt nat!', 4);
+      hud.mention('🌧️ Het regent! Druk op P voor je paraplu.');
     } else {
       timer = 20; // not at night: try again later
     }
@@ -61,9 +62,10 @@ export function createWeather(scene, camera, sky, cycle, sound, hud, onStop) {
 
   return {
     get raining() { return raining; },
-    update(dt) {
+    // `mayStart`: is this a good moment for a shower?
+    update(dt, { mayStart }) {
       timer -= dt;
-      if (timer <= 0) schedule();
+      if (timer <= 0) schedule(mayStart);
       level = clamp(level + (raining ? dt : -dt) / FADE_SECONDS, 0, 1);
       sky.gloom = level;
       sound.setRain(level);

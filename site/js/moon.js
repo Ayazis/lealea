@@ -22,6 +22,7 @@ export function createMoon({ player, camera, renderer, controls, hud, sound, nee
   let scenery = null; // built at the first visit
   let active = false;
   let time = 0, talks = 0, ateCheese = false;
+  let visited = false; // you have been here, with or without meeting Zoep
   const pos = { x: 0, y: 0, z: 0 };
   let velY = 0;
 
@@ -32,6 +33,7 @@ export function createMoon({ player, camera, renderer, controls, hud, sound, nee
     const rocket = createRocketModel();
     rocket.group.position.set(ROCKET_SPOT.x, moonHeight(ROCKET_SPOT.x, ROCKET_SPOT.z), ROCKET_SPOT.z);
     scenery.scene.add(rocket.group);
+    scenery.cheese.visible = !ateCheese;
   }
 
   function talk() {
@@ -92,6 +94,9 @@ export function createMoon({ player, camera, renderer, controls, hud, sound, nee
     }
     camera.position.set(pos.x, pos.y + EYE, pos.z);
     camera.rotation.set(player.pitch, player.yaw, 0);
+    // the camera belongs to the island's scene, so drawing the moon does not
+    // move it by itself: without this the picture stays where you took off
+    camera.updateMatrixWorld();
   }
 
   // Zoep hops around and keeps looking at you
@@ -105,13 +110,20 @@ export function createMoon({ player, camera, renderer, controls, hud, sound, nee
 
   return {
     get active() { return active; },
-    get visited() { return talks > 0; }, // you met Zoep
+    get visited() { return visited; },
+    get met() { return talks > 0; }, // you met Zoep
+    save: () => ({ talks, ateCheese, visited }),
+    load(data) {
+      ({ talks, ateCheese } = data);
+      visited = data.visited ?? talks > 0; // older saves only know about Zoep
+    },
     get scene() { return scenery.scene; },
     get hasAction() { return active && action() !== null; },
     act() { action()?.run(); },
     arrive() {
       if (!scenery) build();
       active = true;
+      visited = true;
       document.body.classList.add('moon');
       Object.assign(pos, { x: ROCKET_SPOT.x, z: ROCKET_SPOT.z - 4, y: moonHeight(ROCKET_SPOT.x, ROCKET_SPOT.z - 4) });
       velY = 0;
@@ -122,7 +134,7 @@ export function createMoon({ player, camera, renderer, controls, hud, sound, nee
       hud.showPlayHint(null);
       sound.play('magic');
       hud.celebrate('🌙 Je bent op de MAAN! Spring maar eens! 🚀');
-      hud.tell('Naar huis? Loop terug naar je raket, die staat achter je! 🚀', 9);
+      hud.tell('Naar huis? Je raket staat achter je! 🚀', 9);
     },
     update(dt) {
       time += dt;

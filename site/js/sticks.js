@@ -78,7 +78,7 @@ export function createSticks(scene, trees, player, inventory, hud, sound) {
         changed = true;
         inventory.addSticks(1);
         sound.play('pick');
-        hud.tell(`🪵 Een tak! Nu heb je er ${inventory.sticks}.`, 1.5);
+        hud.tell(inventory.sticks === 1 ? '🪵 Een tak!' : `🪵 ${inventory.sticks} takken!`, 1.5);
       }
       if (changed) mesh.instanceMatrix.needsUpdate = true;
     },

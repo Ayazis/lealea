@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { rand } from './noise.js';
 import { heightAt } from './world.js';
 import { withName } from './name.js';
+import { readingSeconds } from './reading-time.js';
 import { textSprite } from './animals/text-sprite.js';
 import { distanceTo, lookAt, step } from './animals/behaviours.js';
 import { grandpa as createModel } from './grandpa/model.js';
@@ -14,14 +15,13 @@ const STAY_CLOSE = 3.2; // metres he likes to stay from you
 const LOST_DISTANCE = 40; // further away than this, he hops over to you
 const MIN_GROUND = 0.25; // opa keeps his feet dry
 const BUBBLE_HEIGHT = 2.35;
-const BUBBLE_SECONDS = 5;
 const CHAT_PAUSE = [14, 28];
 const SWING = 0.6;
 
-const FIRST_WORDS = 'Gelukkig, {naam}! We leven nog! Het schip is weg, maar wij zijn heel.';
+const FIRST_WORDS = 'Gelukkig, {naam}! We leven nog!';
 const CHAT = [
   'Wat een schipbreuk, hè? Een hele plons!',
-  'Kijk eens naar die regenboog. Dat brengt geluk!',
+  'Na de regen komt vaak een regenboog. Dat brengt geluk!',
   'Ik zocht mijn pantoffels, maar de zee heeft ze gestolen.',
   'Eilandkoorts? Nee hoor, ik heb alleen honger.',
   'Zullen we kokosnoten zoeken, {naam}?',
@@ -33,7 +33,7 @@ const CHAT = [
 ];
 
 // `spot` is where opa wakes up: {x, z}
-export function createGrandpa(scene, spot) {
+export function createGrandpa(scene, spot, sound) {
   const { body, legs, arms } = createModel();
   const opa = { x: spot.x, z: spot.z, heading: 0, time: 0 };
   scene.add(body);
@@ -45,7 +45,8 @@ export function createGrandpa(scene, spot) {
   function say(text) {
     if (bubble) scene.remove(bubble);
     bubble = textSprite(withName(text), 0.34);
-    bubbleTime = BUBBLE_SECONDS;
+    sound.speak('opa', withName(text));
+    bubbleTime = readingSeconds(text);
     scene.add(bubble);
   }
 
@@ -57,11 +58,12 @@ export function createGrandpa(scene, spot) {
     return step(opa, p, distance > HURRY_DISTANCE ? HURRY_SPEED : WALK_SPEED, dt, MIN_GROUND);
   }
 
-  function chat(dt, p) {
+  function chat(dt, p, mayChat) {
     if (bubble) {
       bubbleTime -= dt;
       if (bubbleTime <= 0) { scene.remove(bubble); bubble = null; }
     }
+    if (!mayChat) return;
     nextChat -= dt;
     if (nextChat > 0) return;
     nextChat = rand(...CHAT_PAUSE);
@@ -79,15 +81,22 @@ export function createGrandpa(scene, spot) {
 
   return {
     position: opa,
+    get chatting() { return bubble !== null; },
+    save: () => ({ x: opa.x, z: opa.z, greeted }),
+    load(data) {
+      Object.assign(opa, { x: data.x, z: data.z });
+      greeted = data.greeted;
+    },
     // the first time you start playing, opa is glad you both made it
     greet() {
       if (!greeted) say(FIRST_WORDS);
       greeted = true;
     },
-    update(dt, playerPos) {
+    // `mayChat`: nobody else is talking, and there is no job to do
+    update(dt, playerPos, mayChat) {
       const moving = follow(dt, playerPos);
       swing(moving, dt);
-      chat(dt, playerPos);
+      chat(dt, playerPos, mayChat);
       body.position.set(opa.x, heightAt(opa.x, opa.z), opa.z);
       body.rotation.y = opa.heading;
       bubble?.position.set(opa.x, body.position.y + BUBBLE_HEIGHT, opa.z);

@@ -27,8 +27,7 @@ const lowestAround = () => Math.min(...Array.from({ length: FOOT_SAMPLES }, (_, 
   return heightAt(MOUNTAIN.x + Math.cos(angle) * MOUNTAIN.radius, MOUNTAIN.z + Math.sin(angle) * MOUNTAIN.radius);
 }));
 
-// `canFly()` says whether you have your wings already
-export function createMountain({ scene, player, controls, hud, sound, needs, tummy, canFly }) {
+export function createMountain({ scene, player, controls, hud, sound, needs, tummy }) {
   const baseY = lowestAround() - SUNK;
   const summitY = baseY + HEIGHT;
   const radiusAt = (t) => lerp(SUMMIT_RADIUS, MOUNTAIN.radius, (1 - clamp(t, 0, 1)) ** 2.2);
@@ -107,8 +106,7 @@ export function createMountain({ scene, player, controls, hud, sound, needs, tum
     reachedTop = true;
     sound.play('fanfare');
     hud.celebrate('🏔️ JE STAAT OP DE HOOGSTE BERG VAN DE WERELD! 🎉');
-    const fly = canFly() ? '\nOf druk op V en vlieg naar beneden. 🪽' : '';
-    hud.speak(`Wauw, wat is alles klein!\nDruk op G om langs het touw te glijden.${fly}`, 9);
+    hud.speak(`Wauw, wat is alles klein!\nDruk op G om langs het touw te glijden.\nOf druk op V en vlieg naar beneden. 🪽`, 9);
   }
 
   function climbUp(dt) {
@@ -124,10 +122,10 @@ export function createMountain({ scene, player, controls, hud, sound, needs, tum
     if (ledge) {
       Object.assign(climb, { t: ledge, mode: 'ledge', letGo: false });
       sound.play('chime');
-      hud.tell('🪨 Een richeltje! Even uitrusten en een hapje eten?', 4);
+      hud.tell('🪨 Een richeltje! Even uitrusten?', 4);
     } else if (!tired && climb.strength <= 0) {
       sound.play('yawn');
-      hud.tell('💪 Oef, je armen worden moe... Rust uit op een richeltje!', 4);
+      hud.tell('💪 Oef, je armen zijn moe! Zoek een richeltje.', 4);
     } else if (climb.t >= 1) {
       arriveAtTop();
     }
@@ -155,12 +153,14 @@ export function createMountain({ scene, player, controls, hud, sound, needs, tum
     tummy.snack(SNACK);
     climb.strength = ARM_STRENGTH;
     sound.play('eat');
-    hud.tell('🍌 Smak, smak... en even uitpuffen. Je armen zijn weer sterk! 💪', 4);
+    hud.tell('🍌 Mmm! Je armen zijn weer sterk! 💪', 4);
   }
 
   return {
     get busy() { return climb !== null; },
     get conquered() { return reachedTop; },
+    save: () => ({ reachedTop }),
+    load(data) { ({ reachedTop } = data); },
     foot: spotAt(footT),
     // E on a ledge
     source: { prompt: () => (climb?.mode === 'ledge' ? 'uitrusten en een hapje eten 🍌😴' : null), act: rest },

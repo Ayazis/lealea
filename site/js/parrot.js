@@ -18,17 +18,6 @@ const SECRETS = [
   'Psst! Sommige dieren zijn zo verlegen dat je ze alleen kunt vinden als je goed zoekt! 🔍',
 ];
 
-// the browser can read text aloud, in a squeaky parrot voice
-function squawk(text) {
-  if (!('speechSynthesis' in window)) return;
-  try {
-    const talk = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?']/gu, ''));
-    Object.assign(talk, { lang: 'nl-NL', pitch: 1.9, rate: 1.1, volume: 0.8 });
-    speechSynthesis.cancel();
-    speechSynthesis.speak(talk);
-  } catch { /* no voice available: the speech bubble is enough */ }
-}
-
 export function createParrot(animals, player, hud, sound) {
   let nextSecret = 0;
   let lastEcho = '';
@@ -41,7 +30,7 @@ export function createParrot(animals, player, hud, sound) {
   function say(parrot, text, seconds) {
     animals.say(parrot, `${text} Kraak!`, seconds);
     sound.say('parrot');
-    squawk(withName(text));
+    sound.speak('parrot', withName(text));
   }
 
   return {
@@ -49,7 +38,7 @@ export function createParrot(animals, player, hud, sound) {
       const secret = SECRETS[nextSecret++ % SECRETS.length];
       say(parrot, 'Hoi {naam}!', 2.5);
       hud.speak(`🦜 ${parrot.name}: "${secret}"`, 8);
-      setTimeout(() => squawk(secret), 1200);
+      setTimeout(() => sound.speak('parrot', secret), 1200);
     },
     update(dt) {
       cooldown -= dt;

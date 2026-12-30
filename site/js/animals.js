@@ -29,7 +29,7 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
   const hearts = createHearts(group);
   const list = [];
   let friendCount = 0;
-  let nearest = null; // closest animal that can become a friend right now
+  let nearby = []; // animals close enough to become a friend right now, the closest first
   let nextCall = 4; // seconds until some animal nearby makes a noise
 
   function add(type, model, home, { size = 1, ...options } = {}) {
@@ -48,32 +48,32 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
   let secretsFound = 0;
   hud.showFriends(friendCount, regular.length, secretsFound);
 
-  function befriendNearest() {
-    if (!nearest) return;
-    const animal = nearest;
-    nearest = null;
+  function join(animal) {
     animal.friend = true;
     animal.slot = (friendCount + secretsFound) * 1.7;
     if (animal.secret) secretsFound++; else friendCount++;
     hud.showFriends(friendCount, regular.length, secretsFound);
+    labels.addNameTag(animal);
+  }
+
+  function befriend(animal) {
+    nearby = nearby.filter((other) => other !== animal);
+    join(animal);
     if (animal.secret) hud.celebrate(`⭐ Wauw! Je hebt een GEHEIM dier gevonden: ${animal.name}! ⭐`);
     labels.say(animal, animal.hello, 4);
     sound.play('friend');
     sound.say(animal.voice);
     hearts.burst(animal.body.position);
-    labels.addNameTag(animal);
     needs.delight(BEFRIEND_JOY);
     if (!animal.secret && friendCount === regular.length) hud.celebrate('🎉 Alle dieren zijn nu je vriendjes! Dierenfeest! 🎉');
   }
 
-  function findNearest(pos) {
-    let closest = 1; // as a share of the animal's reach: the dolphin can be befriended from the beach
-    let found = null;
-    for (const animal of befriendable) {
-      const closeness = Math.hypot(pos.x - animal.x, pos.z - animal.z) / animal.reach;
-      if (!animal.friend && animal.present && closeness < closest) { closest = closeness; found = animal; }
-    }
-    return found;
+  function findNearby(pos) {
+    // as a share of the animal's reach: the dolphin can be befriended from the beach
+    const closeness = (animal) => Math.hypot(pos.x - animal.x, pos.z - animal.z) / animal.reach;
+    return befriendable
+      .filter((animal) => !animal.friend && animal.present && closeness(animal) < 1)
+      .sort((a, b) => closeness(a) - closeness(b));
   }
 
   // now and then one of the animals around you calls out
@@ -98,8 +98,20 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
 
   return {
     list,
-    befriendNearest,
-    get nearest() { return nearest; },
+    befriend,
+    // your friends in the order you made them, and where they are
+    save: () => befriendable.filter((animal) => animal.friend)
+      .sort((a, b) => a.slot - b.slot)
+      .map(({ name, x, z }) => ({ name, x, z })),
+    load(friends) {
+      for (const { name, x, z } of friends) {
+        const animal = befriendable.find((candidate) => candidate.name === name);
+        if (!animal || animal.friend) continue;
+        Object.assign(animal, { x, z });
+        join(animal);
+      }
+    },
+    get nearby() { return nearby; },
     get friendCount() { return friendCount + secretsFound; },
     // the friends album: every regular friend, and the secret ones you found
     get album() {
@@ -145,7 +157,7 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
       }
       chatter(dt, playerPos);
       hearts.update(dt);
-      nearest = findNearest(playerPos);
+      nearby = findNearby(playerPos);
     },
   };
 }
