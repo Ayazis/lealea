@@ -171,11 +171,12 @@ function leafBunches(trunkHeight, rng) {
   });
 }
 
-export function makeLeafy(rng, far = false) {
+// `withTrunk`: false gives only the leaves
+export function makeLeafy(rng, far = false, withTrunk = true) {
   const shape = new ShapeCollector();
   const trunkHeight = 3 + rng() * 2.2;
   const bunches = leafBunches(trunkHeight, rng);
-  addLeafyTrunk(shape, trunkHeight + 0.6, bunches, far);
+  if (withTrunk) addLeafyTrunk(shape, trunkHeight + 0.6, bunches, far);
 
   const green = col('#55893a').lerp(col('#93b34e'), rng() * 0.6);
   const crownMiddle = new THREE.Vector3(0, trunkHeight + 1, 0);
@@ -186,5 +187,8 @@ export function makeLeafy(rng, far = false) {
     shape.add(core(bunch, far ? 1.05 : 0.8, far), { color: (x, y, z, out) => paint(y, out).multiplyScalar(inside), sway: 0.05, outward: bunch.middle });
     if (!far) addLeafCards(shape, bunch, crownMiddle, paint);
   }
-  return shape.build();
+  const geometry = shape.build();
+  geometry.userData.bunches = bunches; // where the leaves are
+  geometry.userData.top = new THREE.Vector3(0, Math.max(...bunches.map(({ middle, radius }) => middle.y + radius * 0.7)), 0); // here you can stand
+  return geometry;
 }

@@ -21,7 +21,7 @@ const shop = (x, sign, color, treat) => ({ kind: 'shop', x, z: -16, w: 16, d: 12
 // `treat`: what you can do at the door
 export const BUILDINGS = [
   ...flats,
-  { kind: 'flat', x: 126, z: 28, w: 24, d: 18, floors: 7, face: -1, color: '#c9a27a' },
+  { kind: 'burger', x: 126, z: 22, w: 26, d: 14, floors: 1, face: -1, color: '#f4ead8', sign: '🍔 Mc Smikkel', treat: 'burger' },
   ...houseRow([20, 40, 60, 80], -38, -1, 0),
   ...houseRow([-135, -117], 17, -1, 2), ...houseRow([-135, -117], 38, 1, 4),
   ...houseRow([-80, -62, -44, -26], 17, -1, 1), ...houseRow([-80, -62, -44, -26], 38, 1, 3),

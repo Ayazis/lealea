@@ -9,6 +9,7 @@ import { createFeathers } from './hunting/feathers.js';
 import { createHands } from './hunting/hands.js';
 import { createPebbles } from './hunting/pebbles.js';
 import { createTummy } from './hunting/tummy.js';
+import { heightAt } from './world.js';
 
 const COOLDOWN = 0.5; // seconds between two clicks
 const FISH_REACH = 7; // generous: easy for small hands
@@ -17,14 +18,14 @@ const AIM_RANGE = 30;
 const HIT_DISTANCE = 1.8; // a pebble that flies near a chicken hits it
 const CHICKEN_MIDDLE = new THREE.Vector3(0, 0.4, 0);
 
-// onStarving() is called while the tummy is completely empty
-export function createHunting(scene, camera, player, animals, hud, sound, trees, needs, onStarving) {
+// onStarving() is called while the tummy is completely empty, onTreeTop() when you climbed to the very top of a tree
+export function createHunting(scene, camera, player, animals, hud, sound, trees, needs, onStarving, onTreeTop) {
   const hands = createHands(camera);
   const feathers = createFeathers(scene);
   const pebbles = createPebbles(scene, hitChicken);
   const tummy = createTummy(hud, sound, needs, onStarving);
   const coconuts = createCoconuts(scene, trees, player.pos, pickCoconut);
-  const climbing = createClimbing(player, trees, hud, coconuts.shake);
+  const climbing = createClimbing(player, trees, hud, coconuts.shake, onTreeTop);
   let cooldown = 0;
   let armed = true; // slingshot in hand, or put away
 
@@ -106,10 +107,16 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
     climbSource: {
       prompt() {
         if (climbing.active) return climbing.atTop ? 'de palm schudden 🥥' : null;
-        return !player.swimming && !player.flying && climbing.palmAhead(lookDirection()) ? 'in de palm klimmen 🌴' : null;
+        const tree = player.swimming || player.flying || !player.onGround || player.pos.y > heightAt(player.pos.x, player.pos.z) + 1 ? null : climbing.ahead(lookDirection());
+        if (!tree) return null;
+        return tree.crown ? 'in de palm klimmen 🌴' : 'in de boom klimmen 🌳';
       },
       act() { if (climbing.active) climbing.action(); else climbing.tryStart(lookDirection()); },
     },
+    // E in the top of a palm
+    treeTopSource: { prompt: () => (climbing.atTop ? 'boven op de boom gaan staan 🌴' : null), act: climbing.standOnTop },
+    // your clothes, as far as you see them
+    wear: hands.wear,
     tummy,
     update(dt) {
       cooldown -= dt;

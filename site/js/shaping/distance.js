@@ -68,6 +68,13 @@ export function together(shapes) {
   return Object.assign(boxed(shape, ...around(shapes, 0)), { parts: shapes.length });
 }
 
+// flat on top, as if the rest was sawn off at height `top`
+export const sawnOff = (top, shape) => Object.assign(
+  boxed((x, y, z) => Math.max(shape(x, y, z), y - top), shape.min, [shape.max[0], Math.min(shape.max[1], top), shape.max[2]]), { parts: shape.parts });
+
+// with the shape `hole` taken out
+export const hollowed = (shape, hole) => Object.assign(boxed((x, y, z) => Math.max(shape(x, y, z), -hole(x, y, z)), shape.min, shape.max), { parts: shape.parts });
+
 // a chain of sticks through the points, with a thickness at each point
 export const chain = (points, radii, melt = 0.02) => melted(melt,
   points.slice(1).map((point, i) => roundStick(points[i], point, radii[i], radii[i + 1])));

@@ -3,7 +3,7 @@
 // trees, and fish and dolphins all around the coast.
 // A few of them have a name and can become your friend; the rest live their lives.
 import { rand } from '../noise.js';
-import { butterfly, chicken, crab, dolphin, firefly, fish, flamingo, frog, gull, monkey, parrot, pig, snail, turtle, unicorn } from './models.js';
+import { bat, butterfly, chicken, crab, dolphin, firefly, fish, flamingo, frog, gull, monkey, parrot, pig, seal, snail, turtle, unicorn } from './models.js';
 
 const FISH_COLORS = ['#ff8c1a', '#ffd21e', '#3ad0c8', '#ff5a5a'];
 const BUTTERFLY_COLORS = ['#ffd21e', '#b45cf0', '#30b8f0', '#ff5fa0', '#ff8a1e'];
@@ -12,7 +12,7 @@ const PARROT_COLORS = [['#e03a2c', '#2b6fd6'], ['#2fb34a', '#f2d030'], ['#2b6fd6
 // heights in metres above the sea
 const HILLS = [5, 20];
 const MEADOWS = [1.5, 8];
-const COUNTS = { monkeys: 6, pigs: 8, chickens: 20, parrots: 6, gulls: 8, butterflies: 20, crabs: 12, turtles: 5, schools: 10, frogs: 10, flamingos: 8, snails: 12 };
+const COUNTS = { monkeys: 6, pigs: 8, chickens: 20, parrots: 6, gulls: 8, butterflies: 20, crabs: 12, turtles: 5, schools: 10, frogs: 10, flamingos: 8, snails: 12, seals: 3, bats: 18 };
 const FISH_PER_SCHOOL = 5;
 const DOLPHINS = 2;
 const DOLPHIN_OFFSHORE = -17; // negative = out at sea
@@ -88,6 +88,19 @@ function addSeaLife(add, places) {
   }
 }
 
+// seals that doze on the sand, right at the water
+function addSeals(add, places) {
+  const count = scaled(places, COUNTS.seals);
+  for (let i = 0; i < count; i++) add('walker', seal(), places.shore(around(count, i) + 2.2, rand(-0.5, 1)), { voice: 'seal', speed: 0.9, wet: true });
+}
+
+// at night they flutter between the trees
+function addBats(add, places) {
+  for (let i = 0; i < scaled(places, COUNTS.bats); i++) {
+    add('flyer', bat(), places.land(2, 14), { voice: 'bat', nocturnal: true, radius: rand(4, 9), height: rand(2.5, 5), pace: rand(0.7, 1.1), flap: 17, size: 1.3 });
+  }
+}
+
 // Friends far away from where you start: there is something to find everywhere.
 function addFarAwayFriends(add, { land, shore, palm }) {
   addTreeMonkey(add, palm(), { name: 'Aapje Bobo', hello: 'Oe oe aa aa! Hoi {naam}!' });
@@ -97,6 +110,7 @@ function addFarAwayFriends(add, { land, shore, palm }) {
   add('flyer', gull(), shore(5.5, -5), { name: 'Meeuw Max', voice: 'gull', hello: 'Kriii! Ik zag een schat! Echt waar!', radius: 13, height: 6, pace: 0.3, flap: 4 });
   add('walker', frog(), land(1.2, 4), { name: 'Kikker Kwak', voice: 'frog', hello: 'Kwaak! Ik kan heel hoog springen!', speed: 2.4, size: 1.5, wet: true });
   add('walker', flamingo(), shore(1.2, rand(-0.4, 0.8)), { name: 'Flamingo Flora', voice: 'flamingo', hello: 'Ik sta op één been, kijk eens!', speed: 1.6, size: 1.2, wet: true });
+  add('walker', seal(), shore(2.9, 0.5), { name: 'Zeehond Zoef', voice: 'seal', hello: 'Ork ork! Gooi je een visje, {naam}?', speed: 1.6, size: 1.1, wet: true });
   add('walker', snail(), land(...MEADOWS), { name: 'Slak Slofje', voice: 'snail', hello: 'Hoi... ik... ben... Slofje...', speed: 0.35, size: 1.8 });
   add('swimmer', dolphin(), shore(4.5, DOLPHIN_OFFSHORE), { name: 'Dolfijn Daan', voice: 'dolphin', hello: 'Klik klik! Kun jij ook zo hoog springen?', radius: 7, pace: 0.45, reach: 24 });
 }
@@ -105,12 +119,13 @@ function addFarAwayFriends(add, { land, shore, palm }) {
 function addSecretAnimals(add, { land }) {
   add('flyer', firefly(), land(2, 8), { name: 'Vuurvliegje Lumi', voice: 'firefly', hello: 'Ik schijn alleen in het donker! Hoi {naam}!', radius: 3, height: 1.6, pace: 0.6, flap: 30, size: 1.6, secret: 'firefly' });
   add('walker', unicorn(), land(2, 8), { name: 'Eenhoorn Ella', voice: 'unicorn', hello: 'Ik kom van de regenboog! Hoi {naam}!', speed: 3.5, size: 1.1, secret: 'unicorn' });
+  add('flyer', bat(), land(2, 8), { name: 'Vleermuis Vlekje', voice: 'bat', hello: 'Piep! Ik slaap op mijn kop. Jij ook, {naam}?', radius: 4, height: 1.8, pace: 0.7, flap: 17, size: 1.5, secret: 'bat', nocturnal: true });
 }
 
 // The named friends of the other islands. `places.friends` says who lives there.
 function addIslandFriends(add, { land, shore, friends }) {
   const where = { hills: () => land(...HILLS), meadow: () => land(...MEADOWS), beach: () => shore(rand(0, 7), rand(0, 2)), sea: () => shore(rand(0, 7), DOLPHIN_OFFSHORE) };
-  const models = { monkey, pig, crab, turtle, frog, flamingo, snail, dolphin, parrot: () => parrot('#e8742c', '#2fa8d6', '#222222'), gull };
+  const models = { monkey, pig, crab, turtle, frog, flamingo, snail, seal, dolphin, parrot: () => parrot('#e8742c', '#2fa8d6', '#222222'), gull };
   for (const { model, place, name, voice, hello, ...options } of friends) {
     const type = model === 'dolphin' ? 'swimmer' : model === 'parrot' || model === 'gull' ? 'flyer' : 'walker';
     add(type, models[model](), where[place](), { name, voice, hello, ...options });
@@ -118,7 +133,7 @@ function addIslandFriends(add, { land, shore, friends }) {
 }
 
 export function addWildlife(add, places) {
-  const everywhere = [addHillAndMeadowWalkers, addNewSpecies, addBeachWalkers, addBirdsAndButterflies, addSeaLife];
+  const everywhere = [addHillAndMeadowWalkers, addNewSpecies, addBeachWalkers, addBirdsAndButterflies, addSeaLife, addSeals, addBats];
   const only = places.friends ? [addIslandFriends] : [addSecretAnimals, addFarAwayFriends];
   for (const addSome of [...everywhere, ...only]) addSome(add, places);
 }

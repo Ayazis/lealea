@@ -37,7 +37,7 @@ export function createLabels(group) {
     // keep the labels above the animal
     follow(animal, dt) {
       const own = labelsOf(animal);
-      const y = animal.body.position.y + (HEIGHT_ABOVE[animal.type] ?? DEFAULT_HEIGHT_ABOVE);
+      const y = animal.body.position.y + (animal.tall ?? HEIGHT_ABOVE[animal.type] ?? DEFAULT_HEIGHT_ABOVE);
       own.tag?.position.set(animal.x, y, animal.z);
       if (!own.bubble) return;
       own.bubble.position.set(animal.x, y + (own.tag ? BUBBLE_ABOVE_TAG : 0), animal.z);

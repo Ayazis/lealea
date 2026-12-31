@@ -6,11 +6,12 @@ import * as THREE from 'three';
 import { drawBuilding } from './city/buildings.js';
 import { BUILDINGS, SPRAY_WALL, TRACK_Z } from './city/layout.js';
 import { createPainter } from './city/painter.js';
-import { createPeople } from './city/people.js';
+import { cityPeople, createPeople } from './city/people.js';
 import { drawStreets } from './city/streets.js';
 import { createTraffic, isBeside } from './city/traffic.js';
 import { createTreats } from './city/treats.js';
 import { SEAT_HEIGHT } from './city/vehicles.js';
+import { createSolids } from './solids.js';
 import { CITY, inCity } from './world.js';
 
 const SEEN_FROM = 900; // metres; further away the haze hides the city anyway
@@ -18,27 +19,8 @@ const ON_FOOT = 3; // metres above the street in which people and cars notice yo
 const STEP_OUT = 4;
 const LIT_AT_NIGHT = 0.8;
 
-// solid boxes: you walk around them, and you can land on their roofs
-function createWalls(boxes) {
-  const inside = (box, x, z, margin) => x > box.x1 - margin && x < box.x2 + margin && z > box.z1 - margin && z < box.z2 + margin;
-  return {
-    floorAt: (x, z, y) => boxes.reduce((floor, box) => (inside(box, x, z, 0) && y > box.top - 1.5 ? Math.max(floor, box.top) : floor), -Infinity),
-    pushOut(pos, margin) {
-      for (const box of boxes) {
-        if (pos.y > box.top - 1.5 || !inside(box, pos.x, pos.z, margin)) continue;
-        const ways = [
-          { axis: 'x', to: box.x1 - margin }, { axis: 'x', to: box.x2 + margin },
-          { axis: 'z', to: box.z1 - margin }, { axis: 'z', to: box.z2 + margin },
-        ];
-        const way = ways.reduce((best, other) => (Math.abs(pos[other.axis] - other.to) < Math.abs(pos[best.axis] - best.to) ? other : best));
-        pos[way.axis] = way.to;
-      }
-    },
-  };
-}
-
 const worldBox = (x, z, w, d, height) => ({
-  x1: CITY.x + x - w / 2, x2: CITY.x + x + w / 2, z1: CITY.z + z - d / 2, z2: CITY.z + z + d / 2, top: CITY.height + height,
+  x: CITY.x + x, z: CITY.z + z, w, d, top: CITY.height + height,
 });
 
 // cars are solid too: seen from the car itself it is a simple box
@@ -77,9 +59,9 @@ export function createCity({ scene, player, cycle, hud, sound, needs, tummy }) {
   group.add(brush.paint.mesh(), brush.lit.mesh(glow));
 
   const traffic = createTraffic(group, sound);
-  const people = createPeople(group);
+  const people = createPeople(group, cityPeople());
   const treats = createTreats({ group, hud, sound, needs, tummy });
-  player.landforms.push(createWalls(boxes), createCarWalls(traffic.vehicles));
+  player.landforms.push(createSolids(boxes), createCarWalls(traffic.vehicles));
 
   let riding = null; // the bus or train you sit in
   let welcomed = false;

@@ -37,7 +37,27 @@ function createMark() {
   return mark;
 }
 
-export function createTreasureChest({ scene, player, inventory, hud, sound, needs, tummy, spot }) {
+// what lies in the first treasure; `goldPile`: the coins in the chest
+export const PIRATE_LOOT = ({ tummy, goldPile }) => [
+  {
+    icon: '🥥', name: 'de gouden kokosnoten', said: '🥥 Twee gouden kokosnoten in je tas!',
+    give() { tummy.addCoconut(true); tummy.addCoconut(true); },
+  },
+  { icon: '👑', name: 'de kroon', said: '👑 Een kroon! Nu ben jij de baas van het eiland!' },
+  { icon: '💎', name: 'de diamant', said: '💎 Oooh, wat glinstert die mooi!' },
+  { icon: '🪙', name: 'de gouden munten', said: '🪙 Rinkeldekinkel! Je zakken zitten vol goud!', part: goldPile },
+];
+
+// and in the one from the map in the hollow tree
+export const SQUIRREL_LOOT = ({ tummy, goldPile }) => [
+  { icon: '🌰', name: 'de gouden eikel', said: '🌰 Een gouden eikel! Een eekhoorn heeft hier lang voor gespaard.' },
+  { icon: '🍓', name: 'de aardbeien', said: '🍓 Tien verse aardbeien! Hoe kan dat, na honderd jaar?', give() { tummy.addFruit('strawberry', 10); } },
+  { icon: '🔮', name: 'de toverbal', said: '🔮 Een toverbal! Hij zegt: "Jij wordt later iets heel leuks."' },
+  { icon: '🪙', name: 'de zilveren munten', said: '🪙 Klingeling! Nog meer munten!', part: goldPile },
+];
+
+// `hidden`: there is nothing to see until you `reveal()` it; `loot`: what is in it (see above)
+export function createTreasureChest({ scene, player, inventory, hud, sound, needs, tummy, spot, loot: contents = PIRATE_LOOT, hidden = false }) {
   const ground = heightAt(spot.x, spot.z);
   const mark = createMark();
   mark.position.set(spot.x, ground, spot.z);
@@ -51,19 +71,13 @@ export function createTreasureChest({ scene, player, inventory, hud, sound, need
   });
   let digging = null; // seconds of digging so far
   let done = false;
+  let secret = hidden;
+  mark.visible = !hidden;
   const isNear = () => Math.hypot(spot.x - player.pos.x, spot.z - player.pos.z) < REACH;
   const loot = createLoot({
     chest, inventory, hud, sound, needs,
     canReach: () => done && isNear(),
-    items: [
-      {
-        icon: '🥥', name: 'de gouden kokosnoten', said: '🥥 Twee gouden kokosnoten in je tas!',
-        give() { tummy.addCoconut(true); tummy.addCoconut(true); },
-      },
-      { icon: '👑', name: 'de kroon', said: '👑 Een kroon! Nu ben jij de baas van het eiland!' },
-      { icon: '💎', name: 'de diamant', said: '💎 Oooh, wat glinstert die mooi!' },
-      { icon: '🪙', name: 'de gouden munten', said: '🪙 Rinkeldekinkel! Je zakken zitten vol goud!', part: goldPile },
-    ],
+    items: contents({ tummy, goldPile }),
   });
   // the things only show once the chest is up
   chest.traverse((part) => { if (part.isSprite) part.visible = false; });
@@ -92,6 +106,12 @@ export function createTreasureChest({ scene, player, inventory, hud, sound, need
   return {
     get spot() { return spot; },
     get found() { return done; },
+    get secret() { return secret; },
+    // from now on the red cross is there
+    reveal() {
+      secret = false;
+      mark.visible = true;
+    },
     save: () => ({ done, taken: loot.save() }),
     load(data) {
       if (!data.done) return;
@@ -101,7 +121,7 @@ export function createTreasureChest({ scene, player, inventory, hud, sound, need
     source: {
       prompt() {
         if (done) return loot.source.prompt();
-        return digging === null && isNear() ? 'graven! ⛏️ Hier is iets verstopt' : null;
+        return !secret && digging === null && isNear() ? 'graven! ⛏️ Hier is iets verstopt' : null;
       },
       act() {
         if (done) { loot.source.act(); return; }

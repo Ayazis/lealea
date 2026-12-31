@@ -1,4 +1,4 @@
-// Everything with wings: parrots, gulls, the flamingo, butterflies and the firefly.
+// Everything with wings: parrots, gulls, the flamingo, butterflies, the firefly and bats.
 // (`wings` are the two joints that flap; see behaviours.js.)
 import * as THREE from 'three';
 import { remember } from '../../remember.js';
@@ -133,3 +133,34 @@ export function firefly() {
   light(0.2, { color: '#e8ff5a', transparent: true, opacity: 0.2, depthWrite: false });
   return insect;
 }
+
+// ---- bat -------------------------------------------------------------------
+
+const batBody = figure(() => {
+  const [fur, pale, pink] = shades('#7a5a78', '#c9a6b8', '#f0a8b4');
+  const shape = melted(0.03, [
+    egg([-0.03, 0, 0], [0.12, 0.085, 0.08]), egg([0.1, 0.035, 0], [0.075, 0.07, 0.072]), egg([0.165, 0.02, 0], [0.025, 0.02, 0.026]),
+    mirrored(flattened(0, 2, 0.09, roundStick([0.09, 0.09, 0.045], [0.08, 0.175, 0.07], 0.042, 0.012))), // big ears
+  ]);
+  return {
+    body: [
+      clay(shape, { step: 0.015, paint: (x, y, z, color) => color.copy(fur).lerp(pale, smoothstep(-0.02, -0.06, y)).lerp(pink, spot([0.118, 0.12, 0.052], 0.018, 0.012)(x, y, z)) }),
+      ...eyes([0.155, 0.055, 0.038], 0.019, [1, 0.05, 0.5], { iris: '#2c1a10', white: '#fdf6ea' }),
+    ],
+  };
+});
+
+const BAT_WING = 0.42;
+// a thin skin between long fingers, with a scalloped edge
+const batSkin = remember(() => {
+  const wing = new THREE.Shape().moveTo(0.1, 0).quadraticCurveTo(0.16, 0.2, 0.05, BAT_WING)
+    .quadraticCurveTo(-0.06, 0.34, -0.12, 0.33).quadraticCurveTo(-0.08, 0.22, -0.17, 0.18).quadraticCurveTo(-0.09, 0.1, -0.1, 0);
+  return new THREE.ShapeGeometry(wing, 8).rotateX(Math.PI / 2);
+});
+const batSkinMaterial = remember(() => new THREE.MeshStandardMaterial({ color: '#5b3f5c', roughness: 0.7, side: THREE.DoubleSide }));
+
+export const bat = () => addWings(batBody(), [-0.02, 0.03, 0.05], (side) => {
+  const wing = new THREE.Mesh(batSkin(), batSkinMaterial());
+  wing.scale.z = side;
+  return wing;
+});

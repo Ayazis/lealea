@@ -1,4 +1,4 @@
-// The highest mountain in the world, on the mainland. Grab the rope at its foot
+// The highest mountain in the world, on its own island. Grab the rope at its foot
 // and climb up; on the ledges you can rest and eat. You can never fall: letting
 // go is a long, happy slide.
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ const SUNK = 4; // metres the foot goes below the lowest ground around it, so no
 const FOOT_SAMPLES = 72;
 const SUMMIT_RADIUS = 11;
 const LEDGES = [0.25, 0.5, 0.75];
-const ROPE_ANGLE = Math.PI / 2 - 0.1; // the side that looks at your island
+const ROPE_ANGLE = Math.atan2(-MOUNTAIN.z, -MOUNTAIN.x); // the side that looks at your island
 const CLIMB_SPEED = 7, TIRED_SPEED = 3, SLIDE_SPEED = 45; // metres per second
 const ARM_STRENGTH = 100; // metres you can climb before your arms get tired
 const REACH = 5;

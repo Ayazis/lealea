@@ -2,7 +2,7 @@
 // right where you stand. Modules add a source; the first one with something
 // to offer wins, so sources are added from most to least important.
 //
-// A source is { prompt(): text or null, act() }.
+// A source is { prompt(): text or null, act() }, and `hintSeconds` if its hint must go away sooner.
 
 // `hintSeconds`: how long a hint stays on screen (Infinity = as long as it applies)
 // `delay`: seconds something must be possible before its hint shows; `calm()`: the hint waits until it is true (e.g. you stand still)
@@ -22,7 +22,7 @@ export function createInteractions(showHint, { hintSeconds = Infinity, delay = 0
       if (text !== shownText) shownFor = 0;
       else if (calm()) shownFor += dt;
       shownText = text;
-      const wanted = text && calm() && shownFor >= delay && shownFor < delay + hintSeconds;
+      const wanted = text && calm() && shownFor >= delay && shownFor < delay + (current.hintSeconds ?? hintSeconds);
       showHint(wanted ? text : null);
     },
   };

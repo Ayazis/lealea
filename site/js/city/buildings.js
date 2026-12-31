@@ -5,6 +5,7 @@ import * as THREE from 'three';
 export const FLOOR = 3.2; // metres per floor
 const GLASS = '#7fb2d4', FRAME = '#f4f1ea', ROOF = '#5a4a44', DOOR = '#5b3a26';
 const ROOF_HEIGHT = 3;
+const SIGN_COLORS = { spray: '#d93d8a', burger: '#d8281e' };
 
 export function signBoard(text, width, color = '#1d5a72') {
   const canvas = document.createElement('canvas');
@@ -31,7 +32,7 @@ function windows({ paint, lit }, { kind, x, z, w, d, floors, face }) {
       for (const side of [-1, 1]) {
         const wx = x + (i - (count - 1) / 2) * 3;
         // the door is here, or the big shop window
-        if (floor === 0 && side === face && (kind === 'shop' || Math.abs(wx - x) < 2)) continue;
+        if (floor === 0 && side === face && (kind === 'shop' || kind === 'burger' || Math.abs(wx - x) < 2)) continue;
         const wz = z + side * (d / 2);
         const glass = (floor * 7 + i * 3 + side + Math.round(x)) % 3 === 0 ? paint : lit;
         paint.box(1.7, 1.7, 0.1, FRAME, wx, floor * FLOOR + 0.9, wz);
@@ -75,11 +76,44 @@ function awning({ paint }, { x, z, w, d, face }) {
   }
 }
 
+// squashed balls and discs on top of each other: bun, lettuce, tomato, cheese, meat, bun
+function giantBurger(paint, x, y, z) {
+  const disc = (radius, height, color, up, sides = 24) => paint.add(new THREE.CylinderGeometry(radius, radius, height, sides).translate(x, y + up + height / 2, z), color);
+  disc(2.5, 0.7, '#d9923f', 0);
+  disc(2.65, 0.55, '#6b3a1e', 0.7);
+  paint.box(4.1, 0.15, 4.1, '#ffc21e', x, y + 1.25, z);
+  disc(2.5, 0.3, '#e23c2c', 1.4);
+  disc(2.8, 0.2, '#6cc13c', 1.7, 11);
+  const bun = new THREE.SphereGeometry(2.6, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.62, 1).translate(x, y + 1.9, z);
+  paint.add(bun, '#e39c47');
+  for (let i = 0; i < 26; i++) { // sesame seeds
+    const turn = i * 2.39996, out = Math.sqrt((i + 0.5) / 26) * 0.8;
+    paint.ball(0.12, '#fff3cf', x + Math.cos(turn) * out * 2.6, y + 1.92 + Math.sqrt(1 - out * out) * 1.61, z + Math.sin(turn) * out * 2.6);
+  }
+}
+
+function terraceTable(paint, x, z, color) {
+  paint.box(0.12, 2.5, 0.12, '#f4f1ea', x, 0, z);
+  paint.add(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 14).translate(x, 0.78, z), '#ffffff');
+  paint.add(new THREE.ConeGeometry(1.5, 0.6, 8).translate(x, 2.6, z), color);
+  for (const side of [-1, 1]) paint.box(0.45, 0.48, 0.45, color, x + side * 1.15, 0, z);
+}
+
 const EXTRAS = {
   shop(brush, building) {
     const { x, z, w, d, face } = building;
     for (const side of [-1, 1]) brush.lit.box(w / 2 - 2.4, 1.9, 0.3, '#bfe4f4', x + side * (w / 4 + 0.4), 0.5, z + face * (d / 2));
     awning(brush, building);
+  },
+  // a glass front, a giant burger on the roof, and tables with parasols
+  burger(brush, { x, z, w, d, floors, face }) {
+    const { paint, lit } = brush;
+    const roof = floors * FLOOR + 0.4, front = z + face * (d / 2);
+    for (const side of [-1, 1]) lit.box(w / 2 - 2.6, 2.1, 0.3, '#ffe9b8', x + side * (w / 4 + 0.6), 0.5, front);
+    paint.box(w + 0.8, 0.7, d + 0.8, '#d8281e', x, roof - 0.5, z);
+    paint.box(0.6, 3, 0.6, '#ffd21e', x, roof, z);
+    giantBurger(paint, x, roof + 2.9, z);
+    for (const along of [-9, -4.5, 4.5, 9]) terraceTable(paint, x + along, front + face * 4.4, along % 2 ? '#ffd21e' : '#d8281e');
   },
   school({ paint }, { x, z, floors }) {
     // a little clock tower
@@ -104,6 +138,6 @@ export function drawBuilding(brush, group, building) {
   door(brush, building, kind === 'house' ? 1.3 : 2.2);
   const top = kind === 'house' || kind === 'station' ? pointedRoof(brush, building) : flatRoof(brush, building);
   EXTRAS[kind]?.(brush, building);
-  if (building.sign) addSign(group, building, kind === 'spray' ? '#d93d8a' : '#1d5a72');
+  if (building.sign) addSign(group, building, SIGN_COLORS[kind]);
   return top;
 }

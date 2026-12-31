@@ -2,12 +2,15 @@
 import * as THREE from 'three';
 import { fbm, simplex2, smoothstep, clamp } from './noise.js';
 import { VALUE_NOISE } from './shader-noise.js';
-import { heightAt, ISLANDS, SEA_FLOOR } from './world.js';
+import { tintField } from './fields.js';
+import { heightAt, ISLANDS, LIVELY, MAINLAND, SEA_FLOOR } from './world.js';
 
 const TILE_REACH = 3.2; // the terrain tile is this many radii wide
 const CELL = 1.3; // metres between two points of the terrain
-const BIG_CELL = 3.2; // a huge island gets a coarser mesh, or it would be too heavy
-const BIG_ISLAND = 200; // radius from which an island counts as huge
+// the mainland is so big that it needs coarser meshes: this for the part where things live, and for the empty land around it
+const MAINLAND_CELL = 3.6, EMPTY_CELL = 14;
+const HORIZON = 4000; // metres: the mainland ends where nobody can see it
+export const SEA_SIZE = 8400;
 
 const COLORS = {
   deepSand: new THREE.Color('#e9dfc4'),
@@ -21,7 +24,8 @@ const COLORS = {
 
 // the colour of the grass at this spot, also for the blades that grow there
 export function grassColorAt(x, z, out) {
-  return out.copy(COLORS.grassDark).lerp(COLORS.grassLight, fbm(x * 0.05, z * 0.05, 3) * 0.5 + 0.5);
+  out.copy(COLORS.grassDark).lerp(COLORS.grassLight, fbm(x * 0.05, z * 0.05, 3) * 0.5 + 0.5);
+  return tintField(x, z, out);
 }
 
 function groundColor(x, y, z, slope, out) {
@@ -121,12 +125,26 @@ function addGroundDetail(mat) {
   };
 }
 
-function terrainGeometry(island) {
-  const size = island.radius * TILE_REACH;
-  const segments = Math.ceil(size / (island.radius >= BIG_ISLAND ? BIG_CELL : CELL));
-  const geo = new THREE.PlaneGeometry(size, size, segments, segments);
+// the rectangles of ground of one island: { x1, x2, z1, z2, cell }
+function tilesOf(island) {
+  if (!island.mainland) {
+    const half = (island.radius * TILE_REACH) / 2;
+    return [{ x1: island.x - half, x2: island.x + half, z1: island.z - half, z2: island.z + half, cell: CELL }];
+  }
+  const { x1, x2, z1 } = LIVELY, sea = MAINLAND.z + MAINLAND.radius * 1.9;
+  return [
+    { x1, x2, z1, z2: sea, cell: MAINLAND_CELL },
+    { x1: -HORIZON, x2: x1, z1: -HORIZON, z2: sea, cell: EMPTY_CELL },
+    { x1: x2, x2: HORIZON, z1: -HORIZON, z2: sea, cell: EMPTY_CELL },
+    { x1, x2, z1: -HORIZON, z2: z1, cell: EMPTY_CELL },
+  ];
+}
+
+function terrainGeometry({ x1, x2, z1, z2, cell }) {
+  const width = x2 - x1, depth = z2 - z1;
+  const geo = new THREE.PlaneGeometry(width, depth, Math.ceil(width / cell), Math.ceil(depth / cell));
   geo.rotateX(-Math.PI / 2);
-  geo.translate(island.x, 0, island.z);
+  geo.translate((x1 + x2) / 2, 0, (z1 + z2) / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
   geo.computeVertexNormals();
@@ -145,8 +163,8 @@ function paintGround(geo) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
 
-function createTerrain(island, material) {
-  const geo = terrainGeometry(island);
+function createTerrain(tile, material) {
+  const geo = terrainGeometry(tile);
   paintGround(geo);
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
@@ -170,7 +188,7 @@ function reshape(geo, x, z, radius) {
 
 // Endless sea floor beyond the island tile.
 function createSeaFloor(material) {
-  const geometry = new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2);
+  const geometry = new THREE.PlaneGeometry(SEA_SIZE, SEA_SIZE).rotateX(-Math.PI / 2);
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 4 }, () => COLORS.deepSand.toArray()).flat(), 3));
   const floor = new THREE.Mesh(geometry, material);
   floor.position.y = SEA_FLOOR - 0.05;
@@ -181,7 +199,7 @@ export function createIsland() {
   const group = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   addGroundDetail(material);
-  const terrains = ISLANDS.map((island) => createTerrain(island, material));
+  const terrains = ISLANDS.flatMap(tilesOf).map((tile) => createTerrain(tile, material));
   group.add(...terrains, createSeaFloor(material));
   // only the island where you start can be dug
   return { group, reshapeHome: (x, z, radius) => reshape(terrains[0].geometry, x, z, radius) };

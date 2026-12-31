@@ -11,6 +11,7 @@ const REPAIR_REACH = 3.5;
 const BOARD_REACH = 4;
 const LANDING_REACH = [2, 3, 4, 5, 6]; // metres you can step ashore
 const DRY = 0.15;
+const AFLOAT = 0.3; // metres of water it needs
 const TILT = 0.28; // a broken boat leans over
 const TURN_SPEED = 3;
 const STEPS = ['De zijkant is weer dicht! 🪵', 'De mast staat weer overeind! 🚩', 'Het zeil hangt!'];
@@ -100,6 +101,8 @@ export function createBoat({ scene, player, places, inventory, hud, sound, needs
     load(data) {
       ({ repairs } = data);
       Object.assign(boat, { x: data.x, z: data.z, heading: data.heading });
+      // the coast can have changed since you saved: a boat on dry land goes back to your island
+      if (repaired() && heightAt(boat.x, boat.z) > WATER_LEVEL - AFLOAT) launch();
       draw();
     },
     // E: repair it, or get in

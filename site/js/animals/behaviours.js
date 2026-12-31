@@ -2,7 +2,7 @@
 // the animal, the time step, the player's position and say(animal, text, seconds).
 import * as THREE from 'three';
 import { clamp, rand } from '../noise.js';
-import { distanceToHeight, heightAt, inCity, islandAt, MOUNTAIN, pointAt } from '../world.js';
+import { distanceToHeight, heightAt, isBuiltUp, islandAt, MOUNTAIN, pointAt, polarOf } from '../world.js';
 
 const ANY_DEPTH = -30; // "the ground may be this low": the whole sea
 const FISH_MAX_GROUND = -0.4; // higher ground than this, and the fish lies on the beach
@@ -18,7 +18,7 @@ const fromMountain = (x, z) => Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z);
 const intoRock = (a, x, z) => fromMountain(x, z) < Math.min(MOUNTAIN.radius, fromMountain(a.x, a.z));
 
 // wild animals stay out of town; a friend may follow you in
-const intoTown = (a, x, z) => !a.friend && inCity(x, z) && !inCity(a.x, a.z);
+const intoTown = (a, x, z) => !a.friend && isBuiltUp(x, z) && !isBuiltUp(a.x, a.z);
 
 // walk towards a point; returns false if the way is blocked (e.g. deep sea)
 export function step(a, target, speed, dt, minGround) {
@@ -160,8 +160,8 @@ function flyer(a, dt, p) {
 // a friend follows you, but stays in water that is deep enough
 function followAlongCoast(a, dt, p) {
   const island = islandAt(p.x, p.z);
-  const angle = Math.atan2(p.z - island.z, p.x - island.x);
-  const edge = distanceToHeight(angle, -2, { from: Math.hypot(p.x - island.x, p.z - island.z), step: 1, island });
+  const { angle, distance } = polarOf(p.x, p.z, island);
+  const edge = distanceToHeight(angle, -2, { from: distance, step: 1, max: island.radius * 2, island });
   const target = pointAt(angle, edge + a.radius, island);
   const blend = Math.min(1, dt * 0.3);
   a.home.x += (target.x - a.home.x) * blend;

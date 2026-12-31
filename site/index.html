@@ -63,6 +63,7 @@
     #bag { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: .1em .9em; }
     #bag .item { display: inline-block; }
     #bag .item.empty { opacity: .45; }
+    #bag .item[hidden] { display: none; }
     #food.hungry #tummy-fill { background: #e2553d; animation: blink 1s ease-in-out infinite; }
     #food.hungry #tummy { box-shadow: 0 0 0 2px #e2553d; }
     @keyframes blink { 50% { opacity: .35; } }
@@ -80,7 +81,7 @@
     #map[hidden] { display: none; }
     #map canvas { display: block; width: min(240px, 38vw); height: min(240px, 38vw); border-radius: 8px; margin-top: 4px; }
     body.touch #map { top: calc(120px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
-    #build-menu { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); background: rgba(255,244,214,.97); color: #5a3a14; border-radius: 22px; padding: 14px 18px; box-shadow: 0 8px 28px rgba(0,0,0,.4); z-index: 3; font-size: 1.2rem; }
+    #build-menu { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); background: rgba(255,244,214,.97); color: #5a3a14; border-radius: 22px; padding: 14px 18px; box-shadow: 0 8px 28px rgba(0,0,0,.4); z-index: 3; font-size: 1.2rem; box-sizing: border-box; max-width: 94vw; max-height: 94vh; overflow-y: auto; }
     #build-menu[hidden] { display: none; }
     #build-menu b { display: block; margin-bottom: 8px; }
     #build-menu .choice { padding: .5em .8em; margin: 4px 0; border-radius: 14px; background: #fff; font-weight: 700; cursor: pointer; }
@@ -133,6 +134,9 @@
     body.touch #dive { right: calc(8px + env(safe-area-inset-right)); top: calc(150px + env(safe-area-inset-top)); font-size: .85rem; }
     body.touch #overlay .sub, body.touch #overlay .keys { margin-bottom: 1em; }
     @media (max-height: 500px) {
+      #build-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; width: 80vw; padding: 8px 12px; font-size: .82rem; }
+      #build-menu b { grid-column: 1 / -1; margin: 0; }
+      #build-menu .choice { margin: 0; padding: .4em .7em; }
       #overlay h1 { font-size: 2rem; margin-top: .4em; }
       #overlay .story { font-size: .95rem; margin-bottom: .6em; }
       #overlay .hello { font-size: 1rem; margin: 0 1em 1em; }
@@ -198,9 +202,9 @@
       <div><b>👆 vegen</b>rondkijken</div>
       <div><b>👆 tikken</b>katapult · vis vangen · schudden</div>
       <div><b>⤴️ ⤵️</b>springen · duiken</div>
-      <div><b>💛</b>vriendje worden, aaien, drinken, openmaken</div>
-      <div><b>🔨</b>bouwen: kampvuur, hutje, zandkasteel, kuil</div>
-      <div><b>🎮</b>klimmen (palm of bergtouw), glijden</div>
+      <div><b>💛</b>vriendje worden, aaien, plukken, drinken, openmaken</div>
+      <div><b>🔨</b>bouwen: huisje, kampvuur, hutje, zandkasteel, kuil</div>
+      <div><b>🎮</b>klimmen (boom of bergtouw), bommetje, glijden, pyjama</div>
       <div><b>🪽</b>vliegen</div>
       <div><b>🗺️</b>schatkaart</div>
       <div><b>😴</b>slapen</div>
@@ -215,9 +219,9 @@
       <div><b>🖱️ klik</b>katapult schieten / vis vangen</div>
       <div><b><kbd>Shift</kbd></b>rennen · duiken</div>
       <div><b><kbd>Spatie</kbd></b>springen</div>
-      <div><b><kbd>E</kbd></b>vriendje worden, aaien, drinken, openmaken</div>
-      <div><b><kbd>B</kbd></b>bouwen: kampvuur, hutje, zandkasteel, kuil</div>
-      <div><b><kbd>G</kbd></b>klimmen (palm of bergtouw), glijden</div>
+      <div><b><kbd>E</kbd></b>vriendje worden, aaien, plukken, drinken, openmaken</div>
+      <div><b><kbd>B</kbd></b>bouwen: huisje, kampvuur, hutje, zandkasteel, kuil</div>
+      <div><b><kbd>G</kbd></b>klimmen (boom of bergtouw), bommetje, glijden, pyjama</div>
       <div><b><kbd>V</kbd></b>vliegen</div>
       <div><b><kbd>K</kbd></b>schatkaart</div>
       <div><b><kbd>Z</kbd></b>slapen</div>

@@ -270,3 +270,25 @@ export const octopus = figure(() => {
     }),
   };
 });
+
+// ---- seal ------------------------------------------------------------------
+
+// legs: two flippers in front, two behind
+export const seal = figure(() => {
+  const [grey, dark, pale] = shades('#8d99a3', '#59646e', '#dfe3e2');
+  const paint = (x, y, z, color) => color.copy(grey).lerp(dark, smoothstep(0.3, 0.6, simplex2(x * 9 + y * 3, z * 9 + 4)) * smoothstep(0.12, 0.24, y)).lerp(pale, smoothstep(0.16, 0.06, y) * smoothstep(-0.7, -0.4, x));
+  const shape = melted(0.06, [
+    bendy([[-0.85, 0.08, 0], [-0.45, 0.16, 0], [0, 0.23, 0], [0.32, 0.34, 0], [0.47, 0.52, 0]], [0.06, 0.16, 0.225, 0.18, 0.12]),
+    egg([0.54, 0.6, 0], [0.15, 0.125, 0.13]), mirrored(egg([0.67, 0.56, 0.035], [0.055, 0.045, 0.05])),
+  ]);
+  const flipper = (long, side) => clay(flattened(1, 2.6, -0.06, bendy([[0, 0, 0], [0.03, -0.06, 0.16 * long * side], [-0.1, -0.07, 0.3 * long * side]], [0.07, 0.085, 0.03])), { step: 0.022, paint: '#59646e', coat: 0.3 });
+  return {
+    body: [
+      clay(shape, { step: 0.03, paint, coat: 0.22 }),
+      ...eyes([0.63, 0.65, 0.075], 0.032, [1, 0.1, 0.55]),
+      clay(egg([0.725, 0.585, 0], [0.022, 0.018, 0.026]), { step: 0.009, paint: '#25201f', coat: 0.1 }),
+      line(shape, [[0.68, 0.535, -0.06], [0.72, 0.54, 0], [0.68, 0.535, 0.06]], 0.005, '#3a4148'),
+    ],
+    legs: [[0.22, 0.17, 1], [-0.8, 0.12, 0.8]].flatMap(([x, y, long]) => [1, -1].map((side) => ({ at: [x, y, (x > 0 ? 0.17 : 0.03) * side], shapes: [flipper(long, side)] }))),
+  };
+});

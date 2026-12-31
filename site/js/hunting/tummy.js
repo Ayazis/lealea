@@ -1,4 +1,5 @@
 // The tummy meter and the food in your bag.
+import { FRUITS } from '../fruit/kinds.js';
 
 const HUNGRY_EVERY = 18; // seconds per point of tummy
 const FULL = 100;
@@ -16,11 +17,12 @@ const WAKE_UP_TUMMY = 40;
 // onEmpty() is called every hungry tick while the tummy is completely empty
 export function createTummy(hud, sound, needs, onEmpty) {
   let tummy = 60, chickenLegs = 0, fishes = 0, coconuts = 0, roastedLegs = 0, roastedFishes = 0;
+  let fruits = {}; // kind -> how many
   let sinceHungry = 0;
   let meals = 0;
   let started = false; // you do not get hungry before opa told about eating
 
-  const show = () => hud.showFood({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes });
+  const show = () => hud.showFood({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes, ...fruits });
   show();
 
   // the filling food goes first; returns how much it fills and what to say
@@ -29,12 +31,15 @@ export function createTummy(hud, sound, needs, onEmpty) {
     if (roastedFishes) { roastedFishes--; return { fills: ROASTED_FISH_FILLS, cheer: 'Mmm, heerlijke gegrilde vis! 😋' }; }
     if (chickenLegs) { chickenLegs--; return { fills: CHICKEN_LEG_FILLS, cheer: 'Mmm, smullen! 😋' }; }
     if (fishes) { fishes--; return { fills: FISH_FILLS, cheer: 'Mmm, smullen! 😋' }; }
+    const fruit = Object.keys(FRUITS).find((kind) => fruits[kind]);
+    if (fruit) { fruits[fruit]--; needs.add('thirst', FRUITS[fruit].water); return FRUITS[fruit]; }
     coconuts--;
     needs.add('thirst', COCONUT_WATER);
     return { fills: COCONUT_FILLS, cheer: 'Slurp! Lekker kokoswater! 🥥' };
   }
 
-  const hasFood = () => chickenLegs + fishes + coconuts + roastedLegs + roastedFishes > 0;
+  const fruitCount = () => Object.values(fruits).reduce((sum, count) => sum + count, 0);
+  const hasFood = () => chickenLegs + fishes + coconuts + roastedLegs + roastedFishes + fruitCount() > 0;
 
   function getHungrier() {
     if (tummy === 0) { onEmpty(); return; }
@@ -51,15 +56,16 @@ export function createTummy(hud, sound, needs, onEmpty) {
       started = true;
       hud.revealNeed('hunger');
     },
-    save: () => ({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes, meals, started }),
+    save: () => ({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes, fruits, meals, started }),
     load(data) {
-      ({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes, meals, started } = data);
+      ({ tummy, chickenLegs, fishes, coconuts, roastedLegs, roastedFishes, fruits = {}, meals, started } = data);
       if (started) hud.revealNeed('hunger');
       show();
     },
     addChickenLeg() { chickenLegs++; show(); },
     // a bite that does not come out of your bag
     snack(fills) { tummy = Math.min(FULL, tummy + fills); show(); },
+    addFruit(kind, count) { fruits[kind] = (fruits[kind] ?? 0) + count; show(); },
     addFish() { fishes++; show(); },
     // raw food that can go on the fire: a drumstick first, then a fish; null if there is none
     takeRaw() {

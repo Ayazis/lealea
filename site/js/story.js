@@ -100,17 +100,21 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
     else moveOn();
   }
 
-  const moonGoal = () => (game.moon.met ? '🚀 Ga met je raket weer naar huis' : '👽 Zoek Zoep, je maanvriendje');
-
-  function showGoal(onMoon, surprise) {
-    const target = !onMoon && quest()?.target?.(game);
+  // `between`: what to show when there is no job right now
+  function showGoal(onMoon, between) {
+    if (onMoon) {
+      hud.showGoal(game.moon.goal);
+      star.visible = false;
+      return;
+    }
+    const target = quest()?.target?.(game);
     if (!explained || !quest()) {
-      hud.showGoal(surprise);
+      hud.showGoal(between);
       star.visible = false;
       return;
     }
     const way = target && directionTo(player, target);
-    const text = onMoon ? moonGoal() : quest().goal(game);
+    const text = quest().goal(game);
     hud.showGoal(way && way.distance > STAR_NEAR ? `${text}  ${way.arrow} ${Math.round(way.distance)} m` : text);
     star.visible = Boolean(way) && way.distance > STAR_NEAR;
     if (!star.visible) return;
@@ -137,11 +141,11 @@ export function createStory({ scene, hud, sound, grandpa, game }) {
       act: ask,
     },
     // `busy`: something big is happening, so opa waits; `onMoon`: no arrows up there;
-    // `surprise`: what is going on between two jobs (a text), or null
-    update(dt, { busy, onMoon, surprise = null }) {
+    // `surprise`: what is going on between two jobs (a text), or null; `sideJob`: a job that is not opa's
+    update(dt, { busy, onMoon, surprise = null, sideJob = null }) {
       if (!started) return;
       if (explained && quest().done(game)) finish();
-      showGoal(onMoon, surprise);
+      showGoal(onMoon, surprise ?? sideJob);
       if (praise) givePraise();
       if (explained || busy || surprise || grandpa.chatting || !hud.quiet) return;
       wait -= dt;

@@ -20,6 +20,7 @@ const ACTIVE_RANGE = 170; // animals further away than this sleep: they are not 
 const EMOJI = {
   monkey: '🐵', pig: '🐷', crab: '🦀', turtle: '🐢', parrot: '🦜', gull: '🕊️', butterfly: '🦋', dolphin: '🐬',
   frog: '🐸', flamingo: '🦩', snail: '🐌', firefly: '✨', unicorn: '🦄',
+  cow: '🐮', sheep: '🐑', seal: '🦭', bat: '🦇',
 };
 
 export function createAnimals(scene, player, hud, sound, needs, trees) {
@@ -82,7 +83,7 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
     if (nextCall > 0) return;
     nextCall = rand(3, 8);
     const distanceTo = (animal) => Math.hypot(pos.x - animal.x, pos.z - animal.z);
-    const near = list.filter((animal) => animal.voice && animal.gone <= 0 && distanceTo(animal) < EARSHOT);
+    const near = list.filter((animal) => animal.voice && animal.present && animal.gone <= 0 && distanceTo(animal) < EARSHOT);
     const animal = near[Math.floor(rand(0, near.length))];
     if (animal) sound.say(animal.voice, 1 - distanceTo(animal) / EARSHOT);
   }

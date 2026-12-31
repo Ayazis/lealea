@@ -1,5 +1,6 @@
-// Climbing palms: walk up to a palm and look at it, click to climb up,
-// click again at the top to shake the coconuts down, then slide down.
+// Climbing trees: walk up to a tree and look at it, press G to climb up. At the
+// top of a palm, G shakes the coconuts down and E lets you stand on top of it. In
+// any other tree you climb right through the leaves until you stand on top.
 // You can never fall: a palm is a safe, wobbly slide.
 import { clamp } from './noise.js';
 import { heightAt } from './world.js';
@@ -16,7 +17,8 @@ const WAIT_AT_TOP = 12; // slide down by yourself after this long
 const WOBBLE = 0.06;
 
 // palms: planted trees; only those with a `trunkAt` can be climbed
-export function createClimbing(player, trees, hud, shakeDown) {
+// `onTop()` is called when you climbed all the way up
+export function createClimbing(player, trees, hud, shakeDown, onTop) {
   const palms = trees.filter((tree) => tree.trunkAt);
   let climb = null; // { palm, side, t, mode: 'up' | 'top' | 'shaking' | 'down', timer }
 
@@ -26,6 +28,7 @@ export function createClimbing(player, trees, hud, shakeDown) {
   function palmInReach(look) {
     let best = null, bestDistance = REACH;
     for (const palm of palms) {
+      if (palm.felled) continue;
       const distance = distanceTo(palm);
       if (distance >= bestDistance) continue;
       const facing = (look.x * (palm.x - player.pos.x) + look.z * (palm.z - player.pos.z)) / (distance * Math.hypot(look.x, look.z) || 1);
@@ -40,7 +43,7 @@ export function createClimbing(player, trees, hud, shakeDown) {
     climb = { palm, side: { x: Math.cos(away), z: Math.sin(away) }, t: 0, mode: 'up', timer: 0 };
     player.yaw = Math.atan2(Math.cos(away), Math.sin(away)); // face the trunk
     player.pitch = 0.2;
-    hud.tell('Hup hup hup! 🌴 Omhoog!', 2);
+    hud.tell(palm.crown ? 'Hup hup hup! 🌴 Omhoog!' : 'Hup hup hup! 🌳 Omhoog, door de blaadjes!', 2);
   }
 
   function hold() {
@@ -57,6 +60,14 @@ export function createClimbing(player, trees, hud, shakeDown) {
     climb = null;
   }
 
+  function standOnTop() {
+    const { x, y, z } = climb.palm.top;
+    climb = null;
+    player.pitch = -0.15; // look at everything below you
+    player.holdAt(x, y, z);
+    onTop();
+  }
+
   function slideDown() {
     climb.mode = 'down';
     hud.tell('Wheeee! 🛝', 1.5);
@@ -64,7 +75,7 @@ export function createClimbing(player, trees, hud, shakeDown) {
 
   function move(dt) {
     const speed = climb.mode === 'down' ? -SLIDE_SPEED : CLIMB_SPEED;
-    climb.t = clamp(climb.t + (speed * dt) / climb.palm.crown.y, 0, TOP);
+    climb.t = clamp(climb.t + (speed * dt) / climb.palm.climbHeight, 0, TOP);
   }
 
   function update(dt) {
@@ -72,7 +83,12 @@ export function createClimbing(player, trees, hud, shakeDown) {
     climb.timer += dt;
     if (climb.mode === 'up') {
       move(dt);
-      if (climb.t >= TOP) { climb.mode = 'top'; climb.timer = 0; hud.tell('Druk op G om te schudden!', 3); }
+      if (climb.t >= TOP) {
+        if (!climb.palm.crown) { standOnTop(); return; } // nothing to shake here
+        climb.mode = 'top';
+        climb.timer = 0;
+        hud.tell('Druk op G om te schudden, of op E om bovenop te staan!', 4);
+      }
     } else if (climb.mode === 'top' && climb.timer > WAIT_AT_TOP) {
       slideDown();
     } else if (climb.mode === 'shaking' && climb.timer > SHAKE_SECONDS) {
@@ -87,7 +103,8 @@ export function createClimbing(player, trees, hud, shakeDown) {
   return {
     get active() { return climb !== null; },
     get atTop() { return climb?.mode === 'top'; },
-    palmAhead: (look) => palmInReach(look) !== null,
+    ahead: palmInReach, // the tree you can climb now, or null
+    standOnTop,
     // climb the palm in front of you; returns false if there is none
     tryStart(look) {
       const palm = palmInReach(look);
