@@ -63,6 +63,24 @@ function createRock({ height, radiusAt, ropeAngle }) {
   return new THREE.Mesh(geometry, material);
 }
 
+// knobbly stones along the rope, so you see yourself going up
+function createStones(ropePoint, ropeAngle) {
+  const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0), matte('#ffffff', { flatShading: true }), STONES);
+  const colors = ['#8f867c', '#5e5854', '#a39a8c'].map((color) => new THREE.Color(color));
+  const knob = new THREE.Object3D();
+  for (let i = 0; i < STONES; i++) {
+    const aside = Math.sin(i * 12.9) * 3.5;
+    knob.position.copy(ropePoint((i + 0.5) / STONES, -0.1));
+    knob.position.x -= Math.sin(ropeAngle) * aside;
+    knob.position.z += Math.cos(ropeAngle) * aside;
+    knob.scale.setScalar(0.6 + Math.abs(Math.sin(i * 7.3)));
+    knob.updateMatrix();
+    stones.setMatrixAt(i, knob.matrix);
+    stones.setColorAt(i, colors[i % colors.length]);
+  }
+  return stones;
+}
+
 export function createMountainModel(shape) {
   const { height, radiusAt, ropeAngle, ledges, ropePoint } = shape;
   const group = new THREE.Group();
@@ -75,18 +93,7 @@ export function createMountainModel(shape) {
   const rope = new THREE.CatmullRomCurve3(Array.from({ length: 41 }, (_, i) => ropePoint(i / 40, 0.25)));
   group.add(new THREE.Mesh(new THREE.TubeGeometry(rope, 200, 0.12, 6), matte('#d9a441', { emissive: '#4a3208' })));
 
-  // knobbly stones along the rope, so you see yourself going up
-  const stone = new THREE.DodecahedronGeometry(0.5, 0);
-  const stoneColors = ['#8f867c', '#5e5854', '#a39a8c'].map((color) => matte(color, { flatShading: true }));
-  for (let i = 0; i < STONES; i++) {
-    const knob = new THREE.Mesh(stone, stoneColors[i % stoneColors.length]);
-    knob.position.copy(ropePoint((i + 0.5) / STONES, -0.1));
-    const aside = Math.sin(i * 12.9) * 3.5;
-    knob.position.x -= Math.sin(ropeAngle) * aside;
-    knob.position.z += Math.cos(ropeAngle) * aside;
-    knob.scale.setScalar(0.6 + Math.abs(Math.sin(i * 7.3)));
-    group.add(knob);
-  }
+  group.add(createStones(ropePoint, ropeAngle));
 
   for (const t of ledges) {
     const ledge = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 1.6, 0.6, 9), matte('#8a827a', { flatShading: true }));

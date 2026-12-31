@@ -32,7 +32,7 @@ function addFlyers(add, { start, beach }) {
 }
 
 function addDolphin(add, { beach }) {
-  add('swimmer', dolphin(), beach(4, -17), { name: 'Dolfijn Dot', voice: 'dolphin', hello: 'Klik klik! Zwem je mee?', radius: 7, pace: 0.45, reach: 24 });
+  add('swimmer', dolphin(), beach(4, -17), { name: 'Dolfijn Dot', voice: 'dolphin', hello: 'Klik klik! Zwem je mee?', radius: 7, pace: 0.45, reach: 24, range: 170 });
 }
 
 function addChickens(add, { start }) {
@@ -59,7 +59,7 @@ const OTHER_ISLANDS = [
     { model: 'crab', place: 'beach', name: 'Krab Klaas', voice: 'crab', hello: 'Welkom op het Koraaleiland!', speed: 2.2, size: 1.3, sideways: true, wet: true },
     { model: 'flamingo', place: 'beach', name: 'Flamingo Fleur', voice: 'flamingo', hello: 'Ik ben roze van de garnalen!', speed: 1.6, wet: true },
     { model: 'turtle', place: 'beach', name: 'Schildpad Stef', voice: 'turtle', hello: 'Je hebt ver gezwommen...', speed: 1.3, size: 1.2, wet: true },
-    { model: 'dolphin', place: 'sea', name: 'Dolfijn Dex', voice: 'dolphin', hello: 'Klik! Dit is mijn eiland!', radius: 7, pace: 0.45, reach: 24 },
+    { model: 'dolphin', place: 'sea', name: 'Dolfijn Dex', voice: 'dolphin', hello: 'Klik! Dit is mijn eiland!', radius: 7, pace: 0.45, reach: 24, range: 170 },
   ] },
   { scale: 0.75, friends: [
     { model: 'monkey', place: 'hills', name: 'Aapje Mo', voice: 'monkey', hello: 'Oe oe! Welkom in Bosland!', speed: 3.6, size: 1.2 },

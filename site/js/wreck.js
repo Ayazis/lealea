@@ -1,6 +1,7 @@
 // What the sea washed up on the beach after the ship sank.
 import * as THREE from 'three';
 import { rand } from './noise.js';
+import { glue } from './glue.js';
 import { heightAt } from './world.js';
 import { ball, cone, joint, part, tube } from './animals/shapes.js';
 
@@ -65,5 +66,7 @@ export function createWreck(scene, { beach, angle }) {
     [plank, beach(4, 0), alongBeach - 0.4],
     [plank, beach(10, 2), alongBeach + 1],
   ];
-  for (const [build, spot, yaw] of pieces) build(placeOnBeach(scene, spot, yaw));
+  const wreck = new THREE.Group();
+  for (const [build, spot, yaw] of pieces) build(placeOnBeach(wreck, spot, yaw));
+  scene.add(glue(wreck));
 }

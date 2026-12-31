@@ -3,6 +3,7 @@
 // any other tree you climb right through the leaves until you stand on top.
 // You can never fall: a palm is a safe, wobbly slide.
 import { clamp } from './noise.js';
+import { createSpotGrid } from './spot-grid.js';
 import { heightAt } from './world.js';
 
 const REACH = 2.5; // metres from the foot of the palm
@@ -16,10 +17,9 @@ const SHAKE_SECONDS = 1.5;
 const WAIT_AT_TOP = 12; // slide down by yourself after this long
 const WOBBLE = 0.06;
 
-// palms: planted trees; only those with a `trunkAt` can be climbed
 // `onTop()` is called when you climbed all the way up
 export function createClimbing(player, trees, hud, shakeDown, onTop) {
-  const palms = trees.filter((tree) => tree.trunkAt);
+  const grid = createSpotGrid(trees, REACH);
   let climb = null; // { palm, side, t, mode: 'up' | 'top' | 'shaking' | 'down', timer }
 
   const distanceTo = (palm) => Math.hypot(palm.x - player.pos.x, palm.z - player.pos.z);
@@ -27,7 +27,7 @@ export function createClimbing(player, trees, hud, shakeDown, onTop) {
   // the palm right in front of you, if there is one
   function palmInReach(look) {
     let best = null, bestDistance = REACH;
-    for (const palm of palms) {
+    for (const palm of grid.around(player.pos.x, player.pos.z)) {
       if (palm.felled) continue;
       const distance = distanceTo(palm);
       if (distance >= bestDistance) continue;

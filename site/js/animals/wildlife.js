@@ -84,7 +84,7 @@ function addSeaLife(add, places) {
     }
   }
   for (let i = 0; i < DOLPHINS; i++) {
-    add('swimmer', dolphin(), shore(around(DOLPHINS, i) + 1.5, DOLPHIN_OFFSHORE), { radius: rand(6, 8), pace: 0.45, reach: 24 });
+    add('swimmer', dolphin(), shore(around(DOLPHINS, i) + 1.5, DOLPHIN_OFFSHORE), { radius: rand(6, 8), pace: 0.45, reach: 24, range: 170 });
   }
 }
 
@@ -112,7 +112,7 @@ function addFarAwayFriends(add, { land, shore, palm }) {
   add('walker', flamingo(), shore(1.2, rand(-0.4, 0.8)), { name: 'Flamingo Flora', voice: 'flamingo', hello: 'Ik sta op één been, kijk eens!', speed: 1.6, size: 1.2, wet: true });
   add('walker', seal(), shore(2.9, 0.5), { name: 'Zeehond Zoef', voice: 'seal', hello: 'Ork ork! Gooi je een visje, {naam}?', speed: 1.6, size: 1.1, wet: true });
   add('walker', snail(), land(...MEADOWS), { name: 'Slak Slofje', voice: 'snail', hello: 'Hoi... ik... ben... Slofje...', speed: 0.35, size: 1.8 });
-  add('swimmer', dolphin(), shore(4.5, DOLPHIN_OFFSHORE), { name: 'Dolfijn Daan', voice: 'dolphin', hello: 'Klik klik! Kun jij ook zo hoog springen?', radius: 7, pace: 0.45, reach: 24 });
+  add('swimmer', dolphin(), shore(4.5, DOLPHIN_OFFSHORE), { name: 'Dolfijn Daan', voice: 'dolphin', hello: 'Klik klik! Kun jij ook zo hoog springen?', radius: 7, pace: 0.45, reach: 24, range: 170 });
 }
 
 // Secret animals: they are not counted and only show up at the right moment (see secret-animals.js).

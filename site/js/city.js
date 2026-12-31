@@ -125,7 +125,7 @@ export function createCity({ scene, player, cycle, hud, sound, needs, tummy }) {
       const you = onFoot() ? here() : null;
       const headingBefore = riding?.heading;
       traffic.update(dt, you);
-      people.update(dt, you);
+      people.update(dt, you, here());
       treats.update(dt);
       if (riding) carry(headingBefore);
       if (!welcomed && inCity(player.pos.x, player.pos.z)) {

@@ -71,6 +71,7 @@ import { createWardrobe } from './wardrobe.js';
 import { createSignpost, otherLands } from './signpost.js';
 import { mulberry32 } from './noise.js';
 import { createQualityGuard } from './picture/quality.js';
+import { createShadowSaver } from './picture/shadows.js';
 import { advanceWind } from './nature/wind.js';
 import { createUndergrowth } from './nature/undergrowth.js';
 import { createFireflies } from './nature/fireflies.js';
@@ -92,12 +93,13 @@ const dice = (number) => mulberry32(saveGame.seed + number);
 
 const { renderer, scene, camera, finish } = createStage(document.body);
 const canvas = renderer.domElement;
+const shadows = createShadowSaver(renderer);
 
 const cycle = createDayCycle();
 const sky = createSky(scene, renderer, cycle, finish);
-const water = createWater(scene, sky);
 const forest = createTrees();
 const island = createIsland();
+const water = createWater(scene, sky, island);
 scene.add(island.group, forest.group);
 
 const controls = createControls();
@@ -240,7 +242,7 @@ plays.add(onFoot(diving.playSource));
 plays.add(onFoot(hunting.climbSource));
 plays.add(onFoot(streams.playSource));
 plays.add(onFoot(wardrobe.source));
-const builds = createInteractions(hud.showBuildHint, { hintSeconds: 6, delay: 1.5, calm: () => player.speed < 0.5 && animals.friendCount > 0 });
+const builds = createInteractions(hud.showBuildHint, { hintSeconds: 6, delay: 1.5, checkSeconds: 0.3, calm: () => player.speed < 0.5 && animals.friendCount > 0 });
 const [hutSource, castleSource] = building.sources;
 const buildMenu = createBuildMenu(document.getElementById('build-menu'), [
   { label: '🛖 Hutje', cost: '8 🪵', missing: 'Je hebt 8 takken nodig en een boom vlakbij.', can: () => Boolean(hutSource.prompt()), build: hutSource.act },
@@ -349,8 +351,13 @@ renderer.setAnimationLoop(() => {
   const { count, dt } = gameSpeed.stepsFor(frameSeconds);
   let view = null;
   for (let i = 0; i < count; i++) view = moon.active ? moonStep(dt) : islandStep(dt);
-  if (view) renderer.render(view, camera);
+  if (view) draw(view);
 });
+
+function draw(view) {
+  shadows.next();
+  renderer.render(view, camera);
+}
 
 // everything on the island moves on a bit; returns what to draw
 function islandStep(dt) {
@@ -417,13 +424,15 @@ function islandStep(dt) {
 function growAndGlow(dt) {
   advanceWind(dt, player.pos);
   forest.update(camera.position);
+  island.update(camera.position);
   undergrowth.update(dt, player.pos);
   fireflies.update(dt, player.pos, cycle.night);
 }
 
 // a slow computer gets a simpler picture, bit by bit
 const quality = createQualityGuard([
-  () => { finish.detailed = false; },
+  shadows.start,
+  ...(IS_TOUCH ? [] : [sky.simplifyShadows, () => { finish.detailed = false; }]), // (phones already start with this)
   () => renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), 1)),
   () => { undergrowth.thinOut(0.4); underwater.thinOut(0.4); },
   () => renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), 0.75)),
@@ -432,7 +441,7 @@ const quality = createQualityGuard([
 // time stands still while you pause, or are still on the start screen: only the sea moves
 function pausedFrame(dt) {
   if (!moon.active) water.update(dt);
-  renderer.render(moon.active ? moon.scene : scene, camera);
+  draw(moon.active ? moon.scene : scene);
 }
 
 // the same for the moon; null = nothing to draw
@@ -449,4 +458,4 @@ function moonStep(dt) {
 }
 
 // handy for debugging in the console (`step` plays on a bit, also while you pause)
-window.game = { step: (dt) => (moon.active ? moonStep(dt) : islandStep(dt)), sky, saveGame, building, city, farms, fruit, treeTops, hollowTree, squirrelChest, diving, bricks, house, wardrobe, solids, grandpa, renderer, finish, undergrowth, boat, fishing, buildMenu, story, mountain, holes, rocket, moon, guide, streams, gameSpeed, actions, weather, rainbow, bottle, chest, cave, dolphinRide, hud, interactions, sound, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };
+window.game = { draw, shadows, island, step: (dt) => (moon.active ? moonStep(dt) : islandStep(dt)), sky, saveGame, building, city, farms, fruit, treeTops, hollowTree, squirrelChest, diving, bricks, house, wardrobe, solids, grandpa, renderer, finish, undergrowth, boat, fishing, buildMenu, story, mountain, holes, rocket, moon, guide, streams, gameSpeed, actions, weather, rainbow, bottle, chest, cave, dolphinRide, hud, interactions, sound, scene, camera, player, animals, underwater, hunting, forest, cycle, needs, inventory, sleep };

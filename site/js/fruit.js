@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { leafMaterials } from './nature/leaf-material.js';
 import { mulberry32 } from './noise.js';
+import { createNearby } from './nearby.js';
 import { clayMaterial } from './shaping/clay.js';
 import { FARM_PLANS } from './farms/layout.js';
 import { FRUITS } from './fruit/kinds.js';
@@ -17,7 +18,7 @@ const MAX_SCALE = 1.8; // the biggest islands get this many times more than the 
 const ORCHARD_STEP = 9;
 const GROW_BACK_SECONDS = 100;
 const FIRST_TASTE_FUN = 15, FUN = 4;
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+const PLANTS_SEEN_FROM = 200, FRUIT_SEEN_FROM = 60; // metres
 
 const near = (a, b, distance) => Math.hypot(a.x - b.x, a.z - b.z) < distance;
 
@@ -45,32 +46,30 @@ const orchardSpots = () => FARM_PLANS.flatMap(({ x, z, orchard }) => {
   return spots;
 });
 
-// plants of one kind that stand together: one mesh for the leaves, one for the fruit
-function createPatch(scene, { plant, fruit, spots: fruitSpots }, spots, rng) {
+// all plants of one kind: the leaves, and the fruit that hangs on them
+function createPlants(scene, { plant, fruit, spots: fruitSpots }, spots, rng) {
   const { material, shadow } = leafMaterials();
-  const leaves = new THREE.InstancedMesh(plant, material, spots.length);
-  const fruits = new THREE.InstancedMesh(fruit, clayMaterial(), spots.length * fruitSpots.length);
   const dummy = new THREE.Object3D();
-  const places = spots.map((spot, i) => {
-    dummy.position.set(spot.x, heightAt(spot.x, spot.z) - 0.04, spot.z);
+  const leaves = [], fruits = []; // fruits[i] = everything that hangs on plant i
+  for (const { x, z } of spots) {
+    dummy.position.set(x, heightAt(x, z) - 0.04, z);
     dummy.rotation.y = rng() * Math.PI * 2;
     dummy.scale.setScalar(0.9 + rng() * 0.25);
     dummy.updateMatrix();
-    leaves.setMatrixAt(i, dummy.matrix);
-    return fruitSpots.map((at) => dummy.matrix.clone().multiply(new THREE.Matrix4().setPosition(at)));
-  });
-  const show = (i, ripe) => {
-    places[i].forEach((matrix, k) => fruits.setMatrixAt(i * fruitSpots.length + k, ripe ? matrix : HIDDEN));
-    fruits.instanceMatrix.needsUpdate = true;
-  };
-  spots.forEach((_, i) => show(i, true));
-  leaves.customDepthMaterial = shadow;
-  for (const mesh of [leaves, fruits]) {
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
-    scene.add(mesh);
+    const matrix = dummy.matrix.clone();
+    leaves.push({ x, z, matrix });
+    fruits.push(fruitSpots.map((at) => ({ x, z, hidden: false, matrix: matrix.clone().multiply(new THREE.Matrix4().setPosition(at)) })));
   }
-  return show;
+  const green = createNearby(scene, { geometry: plant, material, items: leaves, reach: PLANTS_SEEN_FROM });
+  green.mesh.customDepthMaterial = shadow;
+  const ripe = createNearby(scene, { geometry: fruit, material: clayMaterial(), items: fruits.flat(), reach: FRUIT_SEEN_FROM });
+  return {
+    show(i, isRipe) {
+      for (const one of fruits[i]) one.hidden = !isRipe;
+      ripe.changed();
+    },
+    update(pos) { green.update(pos); ripe.update(pos); },
+  };
 }
 
 // `taken`: spots where nothing may grow; `solids`: what the player bumps into
@@ -78,13 +77,14 @@ export function createFruit({ scene, player, trees, solids, taken, tummy, hud, s
   const rng = mulberry32(SEED);
   const room = [...taken];
   const plants = []; // { x, z, kind, reach, show, ripe, back }
+  const kinds = []; // what is drawn, for each kind
   const tasted = new Set();
 
   function plant(kind, model, spots) {
-    if (!spots.length) return;
-    const show = createPatch(scene, model, spots, rng);
+    const drawn = createPlants(scene, model, spots, rng);
+    kinds.push(drawn);
     spots.forEach((spot, i) => {
-      plants.push({ ...spot, kind, reach: model.reach, show: (ripe) => show(i, ripe), ripe: true, back: 0 });
+      plants.push({ ...spot, kind, reach: model.reach, show: (ripe) => drawn.show(i, ripe), ripe: true, back: 0 });
       if (model.trunk) solids.push({ ...spot, radius: model.trunk });
     });
   }
@@ -93,7 +93,7 @@ export function createFruit({ scene, player, trees, solids, taken, tummy, hud, s
   for (const [kind, make] of Object.entries(PLANTS)) {
     const model = make();
     if (!FRUITS[kind].heights) { plant(kind, model, orchardSpots()); continue; }
-    for (const [island, nearby] of byIsland) plant(kind, model, wildSpots(FRUITS[kind], island, { trees: nearby, taken: room, rng }));
+    plant(kind, model, [...byIsland].flatMap(([island, nearby]) => wildSpots(FRUITS[kind], island, { trees: nearby, taken: room, rng })));
   }
 
   // puts fruit in your bag; also used for the corn of the farms
@@ -137,6 +137,7 @@ export function createFruit({ scene, player, trees, solids, taken, tummy, hud, s
       },
     },
     update(dt) {
+      for (const kind of kinds) kind.update(player.pos);
       for (const one of plants) {
         if (one.ripe) continue;
         one.back -= dt;

@@ -7,7 +7,9 @@ import { createSkyUniforms, RAIN_GREY } from './sky/sky-shader.js';
 import { createStars } from './stars.js';
 
 const SHADOW_REACH = 60; // metres around the player that get shadows
-const SHADOW_PIXELS = IS_TOUCH ? 2048 : 4096; // phones have less graphics memory
+// drawing the shadows of all those leaves is most of the work for each picture, and more pixels hardly look better
+const FEW_SHADOW_PIXELS = 2048;
+const SHADOW_PIXELS = IS_TOUCH ? FEW_SHADOW_PIXELS : 3072;
 const SUN_DISTANCE = 150;
 const FOG_DENSITY = 0.0018;
 const SUN_POWER = 3.6, SKY_LIGHT_POWER = 1.6, SKY_GLOW = 0.3;
@@ -55,7 +57,7 @@ export function createSky(scene, renderer, cycle, finish) {
   bakeSkyLight(renderer, scene, dome);
 
   // snap the shadow box to whole shadow-map texels so shadows don't shimmer while walking
-  const texel = (2 * SHADOW_REACH) / SHADOW_PIXELS;
+  let texel = (2 * SHADOW_REACH) / SHADOW_PIXELS;
   const snap = (v) => Math.round(v / texel) * texel;
 
   // `gloom` 0..1 is how overcast it is: the weather sets it
@@ -78,6 +80,14 @@ export function createSky(scene, renderer, cycle, finish) {
   }
 
   return {
+    // rougher shadows, for slow computers
+    simplifyShadows() {
+      const { shadow } = sun;
+      shadow.mapSize.setScalar(FEW_SHADOW_PIXELS);
+      shadow.map?.dispose();
+      shadow.map = null; // a new one is made for the next picture
+      texel = (2 * SHADOW_REACH) / FEW_SHADOW_PIXELS;
+    },
     dome,
     uniforms, // the water mirrors these
     fogDensity: FOG_DENSITY, // the weather can make this thicker

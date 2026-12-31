@@ -1,6 +1,8 @@
 // Standing on top of a tree: every tree has a spot in its leaves that holds you.
 // Climb up, or just land there with your wings.
-const CELL = 8; // metres
+import { createSpotGrid } from './spot-grid.js';
+
+const CELL = 4; // metres
 const SOFT = 1; // metres you may sink into the leaves before they hold you
 const FIRST_JOY = 40, JOY = 12;
 const SEEN = [
@@ -9,22 +11,12 @@ const SEEN = [
   '👀 Je kunt het hele eiland zien! Zwaai maar naar opa!',
 ];
 
-const cellOf = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
-
 export function createTreeTops({ player, trees, hud, sound, needs }) {
-  const cells = new Map(); // so only the trees near you are looked at
-  for (const { top } of trees) {
-    const key = cellOf(top.x, top.z);
-    if (!cells.has(key)) cells.set(key, []);
-    cells.get(key).push(top);
-  }
-
+  const tops = createSpotGrid(trees.map((tree) => tree.top), CELL);
   function topAt(x, z, y) {
     let best = null;
-    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
-      for (const top of cells.get(cellOf(x + i * CELL, z + j * CELL)) ?? []) {
-        if (y > top.y - SOFT && Math.hypot(x - top.x, z - top.z) < top.radius && (!best || top.y > best.y)) best = top;
-      }
+    for (const top of tops.around(x, z)) {
+      if (y > top.y - SOFT && Math.hypot(x - top.x, z - top.z) < top.radius && (!best || top.y > best.y)) best = top;
     }
     return best;
   }

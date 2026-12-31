@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { fbm, mulberry32, smoothstep } from './noise.js';
 import { fieldShare } from './fields.js';
-import { heightAt, isBuiltUp, ISLANDS, MOUNTAIN, randomSpotOn } from './world.js';
+import { heightAt, isBuiltUp, ISLANDS, MOUNTAIN, randomSpotOn, WATER_LEVEL } from './world.js';
 import { leafMaterials } from './nature/leaf-material.js';
 import { makeLeafy, makePalm } from './tree-models.js';
 
@@ -21,7 +21,7 @@ const SHAPE_SEED = 2024;
 const PLANT_SEED = 582134391;
 const PATCH = 80; // metres: trees in the same square are drawn together
 const MAINLAND_PATCH = 160; // they stand further apart there
-const SEEN_WITHIN = 1000; // metres; further away the haze hides them
+const SEEN_WITHIN = 1000, SEEN_UNDER_WATER = 100; // metres; further away the haze hides them
 const DETAIL_REACH = 85; // patches further away than this get simpler trees
 const TREE_SINK = 0.2; // metres the foot sits below the ground, so no gap shows on slopes
 
@@ -196,7 +196,7 @@ export function createTrees() {
       for (const { shape, mesh } of patches) {
         const { center, radius } = mesh.boundingSphere;
         const distance = Math.hypot(center.x - x, center.y - y, center.z - z) - radius;
-        mesh.visible = distance < SEEN_WITHIN;
+        mesh.visible = distance < (y < WATER_LEVEL ? SEEN_UNDER_WATER : SEEN_WITHIN);
         mesh.geometry = distance < DETAIL_REACH ? shape.near : shape.far;
       }
     },

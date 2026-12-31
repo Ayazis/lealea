@@ -10,6 +10,7 @@ import { createPainter } from './painter.js';
 const GROWN_UPS = 28, CHILDREN = 10;
 const HIP = 0.85;
 const TALK_DISTANCE = 3.5;
+const SEEN_FROM = 130; // metres
 const PAVEMENT = 6.5; // metres from the middle of a street
 
 const SKINS = ['#f2c9a0', '#e0a878', '#b57a50', '#7a4a30'];
@@ -133,9 +134,10 @@ export function createPeople(group, plans) {
   }
 
   return {
-    // `you`: your place in the city, or null when you are not on foot near the ground
-    update(dt, you) {
+    // `you`: your place in the city, or null when you are not on foot near the ground; `eye`: the same, but always
+    update(dt, you, eye) {
       for (const person of people) {
+        person.body.visible = Math.hypot(eye.x - person.x, eye.z - person.z) < SEEN_FROM;
         const near = Boolean(you) && Math.hypot(you.x - person.x, you.z - person.z) < TALK_DISTANCE;
         let swing = 0;
         if (near) person.body.rotation.y = Math.atan2(-(you.z - person.z), you.x - person.x);

@@ -6,19 +6,28 @@
 
 // `hintSeconds`: how long a hint stays on screen (Infinity = as long as it applies)
 // `delay`: seconds something must be possible before its hint shows; `calm()`: the hint waits until it is true (e.g. you stand still)
-export function createInteractions(showHint, { hintSeconds = Infinity, delay = 0.5, calm = () => true } = {}) {
+// `checkSeconds`: how long to wait before looking again what is possible, if that is a lot of work
+export function createInteractions(showHint, { hintSeconds = Infinity, delay = 0.5, calm = () => true, checkSeconds = 0 } = {}) {
   const sources = [];
   let current = null;
   let shownText = null;
   let shownFor = 0;
+  let text = null;
+  let nextCheck = 0;
+
+  function look() {
+    text = null;
+    current = sources.find((source) => (text = source.prompt())) ?? null;
+    if (!current) text = null;
+  }
+
   return {
     add(source) { sources.push(source); },
     get available() { return current !== null; },
     act() { current?.act(); },
     update(dt) {
-      let text = null;
-      current = sources.find((source) => (text = source.prompt())) ?? null;
-      if (!current) text = null;
+      nextCheck -= dt;
+      if (nextCheck <= 0) { look(); nextCheck = checkSeconds; }
       if (text !== shownText) shownFor = 0;
       else if (calm()) shownFor += dt;
       shownText = text;
