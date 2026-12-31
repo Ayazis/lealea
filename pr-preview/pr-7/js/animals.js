@@ -16,12 +16,19 @@ const REACH = 6; // metres from which you can befriend an animal
 const EARSHOT = 25; // metres
 const BEFRIEND_JOY = 18;
 const NEAR_FRIEND = 2.6; // metres from which you can pet a friend
-const ACTIVE_RANGE = 170; // animals further away than this sleep: they are not drawn or moved
+const ACTIVE_RANGE = 120; // animals further away than this sleep: they are not drawn or moved (a big one has its own `range`)
+const SHADOW_RANGE = 35; // further away you do not see their shadow
 const EMOJI = {
   monkey: '🐵', pig: '🐷', crab: '🦀', turtle: '🐢', parrot: '🦜', gull: '🕊️', butterfly: '🦋', dolphin: '🐬',
   frog: '🐸', flamingo: '🦩', snail: '🐌', firefly: '✨', unicorn: '🦄',
   cow: '🐮', sheep: '🐑', seal: '🦭', bat: '🦇',
 };
+
+function partsWithShadow(body) {
+  const parts = [];
+  body.traverse((part) => { if (part.castShadow) parts.push(part); });
+  return parts;
+}
 
 export function createAnimals(scene, player, hud, sound, needs, trees) {
   const group = new THREE.Group();
@@ -88,7 +95,15 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
     if (animal) sound.say(animal.voice, 1 - distanceTo(animal) / EARSHOT);
   }
 
-  const isFarAway = (animal, pos) => !animal.friend && Math.hypot(animal.x - pos.x, animal.z - pos.z) > ACTIVE_RANGE;
+  const metresTo = (animal, pos) => Math.hypot(animal.x - pos.x, animal.z - pos.z);
+  const isFarAway = (animal, pos) => !animal.friend && metresTo(animal, pos) > (animal.range ?? ACTIVE_RANGE);
+
+  function giveShadow(animal, wanted) {
+    if (animal.shadow === wanted) return;
+    animal.shadow = wanted;
+    animal.shadowParts ??= partsWithShadow(animal.body);
+    for (const part of animal.shadowParts) part.castShadow = wanted;
+  }
 
   function comeBack(animal) {
     animal.x = animal.home.x;
@@ -153,6 +168,7 @@ export function createAnimals(scene, player, hud, sound, needs, trees) {
           if (animal.gone > 0) continue;
           comeBack(animal);
         }
+        giveShadow(animal, metresTo(animal, playerPos) < SHADOW_RANGE);
         behaviours[animal.type](animal, dt, playerPos, labels.say);
         labels.follow(animal, dt);
       }

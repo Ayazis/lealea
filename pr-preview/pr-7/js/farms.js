@@ -141,7 +141,7 @@ export function createFarms({ scene, player, cycle, animals, inventory, pickFrui
         const spot = here(farm);
         farm.group.visible = Math.hypot(spot.x, spot.z) < SEEN_FROM;
         if (!farm.group.visible) return;
-        farm.people.update(dt, onGround(farm) ? spot : null);
+        farm.people.update(dt, onGround(farm) ? spot : null, spot);
         if (!onGround(farm)) return;
         if (!farm.visited && within({ x: 0, z: 0, w: farm.halfWidth * 2, d: farm.halfDepth * 2 }, spot, 0)) visit(farm, number);
         if (!farm.solved && Math.hypot(spot.x - farm.heart.x, spot.z - farm.heart.z) < HEART_REACH) solveMaze(farm);

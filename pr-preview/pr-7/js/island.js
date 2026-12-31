@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fbm, simplex2, smoothstep, clamp } from './noise.js';
 import { VALUE_NOISE } from './shader-noise.js';
 import { tintField } from './fields.js';
-import { heightAt, ISLANDS, LIVELY, MAINLAND, SEA_FLOOR } from './world.js';
+import { heightAt, ISLANDS, LIVELY, MAINLAND, SEA_FLOOR, WATER_LEVEL } from './world.js';
 
 const TILE_REACH = 3.2; // the terrain tile is this many radii wide
 const CELL = 1.3; // metres between two points of the terrain
@@ -11,6 +11,9 @@ const CELL = 1.3; // metres between two points of the terrain
 const MAINLAND_CELL = 3.6, EMPTY_CELL = 14;
 const HORIZON = 4000; // metres: the mainland ends where nobody can see it
 export const SEA_SIZE = 8400;
+const PIECE = 48; // cells: the ground is drawn in pieces this wide, so what is behind you costs nothing
+const SEEN_FROM = 1300, SEEN_UNDER_WATER = 130; // metres
+const HOLE_DEPTH = 2; // metres a piece may get deeper by digging
 
 const COLORS = {
   deepSand: new THREE.Color('#e9dfc4'),
@@ -163,13 +166,53 @@ function paintGround(geo) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
 
-function createTerrain(tile, material) {
-  const geo = terrainGeometry(tile);
-  paintGround(geo);
-  const mesh = new THREE.Mesh(geo, material);
+// one piece of the ground: it shares all points with the other pieces, but draws only its own triangles
+function createPiece(whole, { columns, fromColumn, toColumn, fromRow, toRow }, material) {
+  const { index, attributes: { position } } = whole;
+  const inRow = (toColumn - fromColumn) * 6; // two triangles for each cell
+  const indices = new index.array.constructor(inRow * (toRow - fromRow));
+  for (let row = fromRow; row < toRow; row++) {
+    const at = (row * columns + fromColumn) * 6;
+    indices.set(index.array.subarray(at, at + inRow), (row - fromRow) * inRow);
+  }
+  const box = new THREE.Box3(), point = new THREE.Vector3();
+  for (let row = fromRow; row <= toRow; row++) for (let column = fromColumn; column <= toColumn; column++) {
+    box.expandByPoint(point.fromBufferAttribute(position, row * (columns + 1) + column));
+  }
+  box.min.y -= HOLE_DEPTH;
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(whole.attributes)) geometry.setAttribute(name, attribute);
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  geometry.boundingBox = box;
+  geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
   return mesh;
+}
+
+// { tile, whole, pieces }: the ground in one geometry, and the meshes that draw it
+function createTerrain(tile, material) {
+  const whole = terrainGeometry(tile);
+  paintGround(whole);
+  const { widthSegments: columns, heightSegments: rows } = whole.parameters;
+  const pieces = [];
+  for (let fromRow = 0; fromRow < rows; fromRow += PIECE) for (let fromColumn = 0; fromColumn < columns; fromColumn += PIECE) {
+    pieces.push(createPiece(whole, { columns, fromColumn, toColumn: Math.min(columns, fromColumn + PIECE), fromRow, toRow: Math.min(rows, fromRow + PIECE) }, material));
+  }
+  return { tile, whole, pieces };
+}
+
+// how high the ground is at every point of its mesh: { x, z, width, depth, columns, rows, heightOf(column, row) },
+// where one point covers a square around it (so the outer ones stick out half a cell)
+function heightGrid({ tile: { x1, x2, z1, z2 }, whole }) {
+  const columns = whole.parameters.widthSegments + 1, rows = whole.parameters.heightSegments + 1;
+  const { position } = whole.attributes;
+  return {
+    x: (x1 + x2) / 2, z: (z1 + z2) / 2, columns, rows,
+    width: ((x2 - x1) * columns) / (columns - 1), depth: ((z2 - z1) * rows) / (rows - 1),
+    heightOf: (column, row) => position.getY(row * columns + column),
+  };
 }
 
 // Some ground was dug away: move the points of the mesh down and paint them brown.
@@ -199,8 +242,19 @@ export function createIsland() {
   const group = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   addGroundDetail(material);
-  const terrains = ISLANDS.flatMap(tilesOf).map((tile) => createTerrain(tile, material));
-  group.add(...terrains, createSeaFloor(material));
-  // only the island where you start can be dug
-  return { group, reshapeHome: (x, z, radius) => reshape(terrains[0].geometry, x, z, radius) };
+  const terrains = new Map(ISLANDS.map((island) => [island, tilesOf(island).map((tile) => createTerrain(tile, material))]));
+  const pieces = [...terrains.values()].flat().flatMap((terrain) => terrain.pieces);
+  group.add(...pieces, createSeaFloor(material));
+  const [home] = terrains.get(ISLANDS[0]);
+  return {
+    group,
+    // only the island where you start can be dug
+    reshapeHome: (x, z, radius) => reshape(home.whole, x, z, radius),
+    heightGridOf: (island) => heightGrid(terrains.get(island)[0]),
+    // leaves out what the haze hides anyway
+    update(eye) {
+      const reach = eye.y < WATER_LEVEL ? SEEN_UNDER_WATER : SEEN_FROM;
+      for (const piece of pieces) piece.visible = piece.geometry.boundingSphere.distanceToPoint(eye) < reach;
+    },
+  };
 }

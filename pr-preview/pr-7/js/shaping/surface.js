@@ -29,7 +29,7 @@ export function slideOnto(distance, point, normal) {
   point.addScaledVector(normal.normalize(), -here / steepness);
 }
 
-// where the surface crosses the edges of the cube at (i, j, k), on average; null = not at all
+// where the surface crosses the edges of the cube at (i, j, k), on average
 function crossing(values, offsets, start) {
   let x = 0, y = 0, z = 0, found = 0;
   for (let a = 0; a < 8; a++) for (let axis = 1; axis < 8; axis <<= 1) {
@@ -42,7 +42,14 @@ function crossing(values, offsets, start) {
     z += ((a >> 2) & 1) + (axis === 4 ? share : 0);
     found++;
   }
-  return found ? [x / found, y / found, z / found] : null;
+  return [x / found, y / found, z / found];
+}
+
+// most cubes are completely inside or outside: a quick look saves a lot of work
+function isCrossed(values, offsets, start) {
+  const inside = values[start] < 0;
+  for (let a = 1; a < 8; a++) if (values[start + offsets[a]] < 0 !== inside) return true;
+  return false;
 }
 
 // `step`: metres between the points of the mesh; `colorAt(x, y, z, color, normal)` paints each point
@@ -58,8 +65,8 @@ export function surfaceOf(distance, { step, colorAt, min = distance.min.map((v) 
 
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const at = i + strides[1] * j + strides[2] * k;
+    if (!isCrossed(values, offsets, at)) continue;
     const spot = crossing(values, offsets, at);
-    if (!spot) continue;
     point.set(min[0] + (i + spot[0]) * step, min[1] + (j + spot[1]) * step, min[2] + (k + spot[2]) * step);
     slideOnto(distance, point, normal);
     corners[at] = positions.length / 3;

@@ -1,6 +1,7 @@
 // A secret cave behind a waterfall, full of glittering crystals.
 import * as THREE from 'three';
 import { textSprite } from '../animals/text-sprite.js';
+import { glue } from '../glue.js';
 import { matte } from '../materials.js';
 import { rand } from '../noise.js';
 import { createParticles } from '../particles.js';
@@ -94,7 +95,7 @@ export function createCave({ scene, player, solids, trees, hud, sound, needs, rn
   cave.position.set(site.x, site.y, site.z);
   // the opening faces the sea, so you can see the waterfall from the beach
   cave.rotation.y = -Math.atan2(site.z, site.x);
-  cave.add(createRocks(), createCrystals());
+  cave.add(glue(createRocks()), createCrystals());
 
   const texture = waterfallTexture();
   const curtain = new THREE.Mesh(

@@ -70,10 +70,19 @@ const FAR = 1.7; // beyond this many radii the sea floor is flat
 
 // The coast of the mainland runs from west to east as far as you can see: bays
 // and capes, and far away from the city even bigger ones.
-function coastZ(x) {
+function findCoastZ(x) {
   const bays = fbm(x * 0.006 + 11.3, 4.7, 3) * 45;
   const capes = simplex2(x * 0.0017, 7.3) * 110 * smoothstep(350, 900, Math.abs(x - CITY.x));
   return MAINLAND.z + MAINLAND.radius + bays + capes;
+}
+
+// it is asked for so often that it is worked out once, for every metre
+const COAST_FROM = -4500, COAST_UNTIL = 4500;
+let coastTable = null;
+function coastZ(x) {
+  coastTable ??= Float32Array.from({ length: COAST_UNTIL - COAST_FROM + 2 }, (_, i) => findCoastZ(COAST_FROM + i));
+  const at = clamp(x, COAST_FROM, COAST_UNTIL) - COAST_FROM, i = Math.floor(at);
+  return lerp(coastTable[i], coastTable[i + 1], at - i);
 }
 
 // The part of the mainland with trees and animals. Outside of it the ground has no

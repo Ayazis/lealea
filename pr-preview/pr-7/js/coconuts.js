@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { matte } from './materials.js';
 import { rand } from './noise.js';
+import { createNearby } from './nearby.js';
 import { createParticles } from './particles.js';
 import { heightAt, WATER_LEVEL } from './world.js';
 
@@ -14,28 +15,24 @@ const PICK_UP_DISTANCE = 1.4;
 const GROW_BACK_SECONDS = 60;
 const LIE_SECONDS = 90; // a forgotten coconut disappears after this
 const GOLDEN_CHANCE = 0.1;
+const SEEN_FROM = 90; // metres
 const GRAVITY = 14;
 const BOUNCE = 0.35; // share of the speed that is left after hitting the ground
 
-const GEOMETRY = new THREE.SphereGeometry(NUT_RADIUS, 14, 10);
+const GEOMETRY = new THREE.SphereGeometry(NUT_RADIUS, 11, 8);
 const BROWN = matte('#4a3320');
 const GOLD = matte('#ffc933', { metalness: 0.6, roughness: 0.35, emissive: '#6b4a00' });
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // the spots under the crown where the nuts hang
 function hangingNuts(palm) {
   return Array.from({ length: NUTS_PER_PALM }, (_, k) => {
     const angle = (k / NUTS_PER_PALM) * Math.PI * 2 + palm.yaw;
-    return {
-      palm,
-      at: new THREE.Vector3(
-        palm.crown.x + Math.cos(angle) * 0.3,
-        palm.crown.y - HANG_UNDER_CROWN - (k % 2) * 0.12,
-        palm.crown.z + Math.sin(angle) * 0.3,
-      ),
-      present: true,
-      growBack: 0,
-    };
+    const at = new THREE.Vector3(
+      palm.crown.x + Math.cos(angle) * 0.3,
+      palm.crown.y - HANG_UNDER_CROWN - (k % 2) * 0.12,
+      palm.crown.z + Math.sin(angle) * 0.3,
+    );
+    return { palm, at, x: at.x, z: at.z, matrix: new THREE.Matrix4().setPosition(at), hidden: false, growBack: 0 };
   });
 }
 
@@ -43,16 +40,8 @@ function hangingNuts(palm) {
 // onCollect(golden) is called when you pick one up
 export function createCoconuts(scene, palms, playerPos, onCollect) {
   const nuts = palms.filter((palm) => palm.crown).flatMap(hangingNuts);
-  nuts.forEach((nut, index) => { nut.index = index; });
-  const mesh = new THREE.InstancedMesh(GEOMETRY, BROWN, nuts.length);
-  mesh.frustumCulled = false; // spread over the whole island
-  const placeInstance = (index) => {
-    const nut = nuts[index];
-    mesh.setMatrixAt(index, nut.present ? new THREE.Matrix4().setPosition(nut.at) : HIDDEN);
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-  nuts.forEach((nut) => placeInstance(nut.index));
-  scene.add(mesh);
+  const growing = new Set(); // the ones that were plucked
+  const hanging = createNearby(scene, { geometry: GEOMETRY, material: BROWN, items: nuts, reach: SEEN_FROM, castShadow: false });
 
   const fallen = createParticles(scene, (nut, dt) => {
     if (!nut.landed) fall(nut, dt);
@@ -80,9 +69,10 @@ export function createCoconuts(scene, palms, playerPos, onCollect) {
   }
 
   function drop(nut) {
-    nut.present = false;
+    nut.hidden = true;
     nut.growBack = GROW_BACK_SECONDS;
-    placeInstance(nut.index);
+    growing.add(nut);
+    hanging.changed();
     const golden = Math.random() < GOLDEN_CHANCE;
     const fallingNut = new THREE.Mesh(GEOMETRY, golden ? GOLD : BROWN);
     fallingNut.position.copy(nut.at);
@@ -95,18 +85,19 @@ export function createCoconuts(scene, palms, playerPos, onCollect) {
   return {
     // shake a palm: all its coconuts drop; returns how many
     shake(palm) {
-      const hanging = nuts.filter((nut) => nut.palm === palm && nut.present);
-      hanging.forEach(drop);
-      return hanging.length;
+      const ripe = nuts.filter((nut) => nut.palm === palm && !nut.hidden);
+      ripe.forEach(drop);
+      return ripe.length;
     },
     update(dt) {
-      for (const nut of nuts) {
-        if (nut.present) continue;
+      for (const nut of growing) {
         nut.growBack -= dt;
         if (nut.growBack > 0) continue;
-        nut.present = true;
-        placeInstance(nut.index);
+        nut.hidden = false;
+        growing.delete(nut);
+        hanging.changed();
       }
+      hanging.update(playerPos);
       fallen.update(dt);
     },
   };

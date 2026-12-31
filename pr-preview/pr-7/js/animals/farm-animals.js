@@ -7,7 +7,7 @@ import { chicken, cow, pig, sheep } from './models.js';
 const FROM_FENCE = 7; // they stroll about 5 metres around their home
 const HERD = { cow: 6, sheep: 7 };
 const PIGS = 2, CHICKENS = 5;
-const KINDS = { cow: { model: cow, voice: 'cow', speed: 1.7, tall: 1.95 }, sheep: { model: sheep, voice: 'sheep', speed: 2.2 } };
+const KINDS = { cow: { model: cow, voice: 'cow', speed: 1.7, tall: 1.95, range: 170 }, sheep: { model: sheep, voice: 'sheep', speed: 2.2 } };
 const FRIENDS = [ // for each farm, one of each kind
   { cow: { name: 'Koe Klara', hello: 'Boeoeoe! Wil je een glaasje melk, {naam}?' }, sheep: { name: 'Schaap Wolletje', hello: 'Bèèè! Voel eens hoe zacht ik ben!' } },
   { cow: { name: 'Koe Bella', hello: 'Boe! Ik ben al twee keer verdwaald in de maïs!' }, sheep: { name: 'Schaap Krulletje', hello: 'Bèèè! Ik was net bij de kapper!' } },
