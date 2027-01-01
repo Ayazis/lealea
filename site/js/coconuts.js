@@ -89,6 +89,15 @@ export function createCoconuts(scene, palms, playerPos, onCollect) {
       ripe.forEach(drop);
       return ripe.length;
     },
+    // this palm is gone: no coconuts will grow there again
+    forget(palm) {
+      for (const nut of nuts) {
+        if (nut.palm !== palm) continue;
+        nut.hidden = true;
+        growing.delete(nut);
+      }
+      hanging.changed();
+    },
     update(dt) {
       for (const nut of growing) {
         nut.growBack -= dt;

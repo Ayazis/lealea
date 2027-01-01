@@ -127,12 +127,26 @@ function islandHeight(island, x, z) {
   return h;
 }
 
+const plots = []; // made level to build on: { x, z, yaw, w, d, height }
+const BANK = 4; // metres in which the ground around a plot goes back to its own height
+export function levelGround(plot) { plots.push(plot); }
+
+function onPlots(height, x, z) {
+  for (const plot of plots) {
+    const dx = x - plot.x, dz = z - plot.z, cos = Math.cos(plot.yaw), sin = Math.sin(plot.yaw);
+    const away = Math.hypot(Math.max(Math.abs(dx * cos - dz * sin) - plot.w / 2, 0), Math.max(Math.abs(dx * sin + dz * cos) - plot.d / 2, 0));
+    if (away < BANK) height = lerp(plot.height, height, smoothstep(0, BANK, away));
+  }
+  return height;
+}
+
 // Height of the ground (metres, sea level = 0) at world x/z.
 export function heightAt(x, z) {
   let h = SEA_FLOOR;
   for (const island of ISLANDS) h = Math.max(h, islandHeight(island, x, z));
   // ripples in the sand under water, little bumps on land
-  return lerp(h + simplex2(x * 0.3, z * 0.3) * 0.06, LEVEL, flatWeight(x, z)) - holeDepthAt(x, z);
+  const ground = lerp(h + simplex2(x * 0.3, z * 0.3) * 0.06, LEVEL, flatWeight(x, z));
+  return onPlots(ground, x, z) - holeDepthAt(x, z);
 }
 
 // how far you are from the middle of an island (or from the line that is the middle of the mainland)

@@ -40,6 +40,17 @@ export function createSaveGame() {
         return true;
       } catch { return false; }
     },
+    // the game as it was saved last, or null if there is none
+    current() {
+      const now = read();
+      return now.parts ? now : null;
+    },
+    // put another game in its place; it starts when the page loads again. Returns true when it worked
+    replace(data) {
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { return false; }
+      forgotten = true; // or this game would be written over it
+      return true;
+    },
     // throw the saved game away, to start all over
     forget() {
       forgotten = true;

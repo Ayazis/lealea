@@ -117,6 +117,7 @@ export function createHunting(scene, camera, player, animals, hud, sound, trees,
     treeTopSource: { prompt: () => (climbing.atTop ? 'boven op de boom gaan staan 🌴' : null), act: climbing.standOnTop },
     // your clothes, as far as you see them
     wear: hands.wear,
+    forgetPalm: coconuts.forget,
     tummy,
     update(dt) {
       cooldown -= dt;

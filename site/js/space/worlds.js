@@ -11,7 +11,7 @@ export const WORLDS = [
     id: 'moon', icon: '🌙', name: 'de maan', create: createMoonScenery, height: moonHeight, gravity: 3.2, jump: 6,
     welcome: '🌙 Je bent op de MAAN! Spring maar eens! 🚀',
     friend: {
-      at: { x: 4, z: -10 }, hop: 0.9, prompt: 'praten met Zoep 👽', icon: '👽', met: '👽 Zoep is nu je maanvriendje! 💚', find: '👽 Zoek Zoep, je maanvriendje',
+      at: { x: 4, z: -10 }, hop: 0.9, name: 'Zoep', prompt: 'praten met Zoep 👽', icon: '👽', met: '👽 Zoep is nu je maanvriendje! 💚', find: '👽 Zoek Zoep, je maanvriendje',
       chatter: [
         'Zoep zoep! Hallo, aardbewoner! Wil je mijn vriendje zijn? 💚',
         'Spring eens heel hoog! Joepieee!',
@@ -27,7 +27,7 @@ export const WORLDS = [
     id: 'mars', icon: '🔴', name: 'Mars', create: createMars, height: marsHeight, gravity: 6.5, jump: 7,
     welcome: '🔴 Je bent op MARS! Alles is hier rood! 🚀',
     friend: {
-      at: { x: -5, z: -12 }, hop: 0, prompt: 'praten met Robbie 🤖', icon: '🤖', met: '🤖 Robbie is nu je robotvriendje! 💚', find: '🤖 Zoek Robbie de robot',
+      at: { x: -5, z: -12 }, hop: 0, name: 'Robbie', prompt: 'praten met Robbie 🤖', icon: '🤖', met: '🤖 Robbie is nu je robotvriendje! 💚', find: '🤖 Zoek Robbie de robot',
       chatter: [
         'Piep piep! Een MENS! Ik rijd hier al duizend dagen alleen rond!',
         'Ik tel stenen. Dit is steen nummer 48.302. Een mooie!',
@@ -41,7 +41,7 @@ export const WORLDS = [
     id: 'ice', icon: '❄️', name: 'de ijsplaneet', create: createIcePlanet, height: iceHeight, gravity: 13, jump: 8, slippery: true,
     welcome: '❄️ Brrr! De IJSPLANEET! Pas op, het is glad! ⛸️',
     friend: {
-      at: { x: 5, z: -13 }, hop: 0.12, prompt: 'praten met Pim 🐧', icon: '🐧', met: '🐧 Pim is nu je ijsvriendje! 💚', find: '🐧 Zoek Pim de pinguïn',
+      at: { x: 5, z: -13 }, hop: 0.12, name: 'Pim', prompt: 'praten met Pim 🐧', icon: '🐧', met: '🐧 Pim is nu je ijsvriendje! 💚', find: '🐧 Zoek Pim de pinguïn',
       chatter: [
         'Kwek! Glij je mee? Wieeeee!',
         'Die grote planeet met de ring? Dat is mijn nachtlampje.',
@@ -55,7 +55,7 @@ export const WORLDS = [
     id: 'candy', icon: '🍭', name: 'de snoepplaneet', create: createCandyPlanet, height: candyHeight, gravity: 11, jump: 9, bouncy: true,
     welcome: '🍭 De SNOEPPLANEET! De grond is van pudding: BOING! 🎉',
     friend: {
-      at: { x: -4, z: -11 }, hop: 0.5, prompt: 'praten met Gummie 🧸', icon: '🧸', met: '🧸 Gummie is nu je snoepvriendje! 💚', find: '🧸 Zoek Gummie de gombeer',
+      at: { x: -4, z: -11 }, hop: 0.5, name: 'Gummie', prompt: 'praten met Gummie 🧸', icon: '🧸', met: '🧸 Gummie is nu je snoepvriendje! 💚', find: '🧸 Zoek Gummie de gombeer',
       chatter: [
         'Boing! Hoi! Niet aan mij likken, hoor!',
         'De lolly\'s groeien hier vanzelf. Je moet ze wel water geven met limonade.',

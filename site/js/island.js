@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { fbm, simplex2, smoothstep, clamp } from './noise.js';
 import { VALUE_NOISE } from './shader-noise.js';
+import { breathe } from './loading.js';
 import { tintField } from './fields.js';
 import { heightAt, ISLANDS, LIVELY, MAINLAND, SEA_FLOOR, WATER_LEVEL } from './world.js';
 
@@ -13,7 +14,8 @@ const HORIZON = 4000; // metres: the mainland ends where nobody can see it
 export const SEA_SIZE = 8400;
 const PIECE = 48; // cells: the ground is drawn in pieces this wide, so what is behind you costs nothing
 const SEEN_FROM = 1300, SEEN_UNDER_WATER = 130; // metres
-const HOLE_DEPTH = 2; // metres a piece may get deeper by digging
+const BIT = 1500; // points of the ground to work out before the browser may get a turn
+const ROOM_TO_CHANGE = 4; // metres a piece may get lower or higher by digging and building
 
 const COLORS = {
   deepSand: new THREE.Color('#e9dfc4'),
@@ -143,18 +145,21 @@ function tilesOf(island) {
   ];
 }
 
-function terrainGeometry({ x1, x2, z1, z2, cell }) {
+async function terrainGeometry({ x1, x2, z1, z2, cell }) {
   const width = x2 - x1, depth = z2 - z1;
   const geo = new THREE.PlaneGeometry(width, depth, Math.ceil(width / cell), Math.ceil(depth / cell));
   geo.rotateX(-Math.PI / 2);
   geo.translate((x1 + x2) / 2, 0, (z1 + z2) / 2);
   const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
+  for (let i = 0; i < pos.count; i++) {
+    pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
+    if (i % BIT === 0) await breathe();
+  }
   geo.computeVertexNormals();
   return geo;
 }
 
-function paintGround(geo) {
+async function paintGround(geo) {
   const pos = geo.attributes.position, normal = geo.attributes.normal;
   const colors = new Float32Array(pos.count * 3);
   const color = new THREE.Color();
@@ -162,6 +167,7 @@ function paintGround(geo) {
     const slope = 1 - normal.getY(i);
     groundColor(pos.getX(i), pos.getY(i), pos.getZ(i), clamp(slope * 2.2, 0, 1), color);
     color.toArray(colors, i * 3);
+    if (i % BIT === 0) await breathe();
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
@@ -179,7 +185,8 @@ function createPiece(whole, { columns, fromColumn, toColumn, fromRow, toRow }, m
   for (let row = fromRow; row <= toRow; row++) for (let column = fromColumn; column <= toColumn; column++) {
     box.expandByPoint(point.fromBufferAttribute(position, row * (columns + 1) + column));
   }
-  box.min.y -= HOLE_DEPTH;
+  box.min.y -= ROOM_TO_CHANGE;
+  box.max.y += ROOM_TO_CHANGE;
   const geometry = new THREE.BufferGeometry();
   for (const [name, attribute] of Object.entries(whole.attributes)) geometry.setAttribute(name, attribute);
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
@@ -192,13 +199,14 @@ function createPiece(whole, { columns, fromColumn, toColumn, fromRow, toRow }, m
 }
 
 // { tile, whole, pieces }: the ground in one geometry, and the meshes that draw it
-function createTerrain(tile, material) {
-  const whole = terrainGeometry(tile);
-  paintGround(whole);
+async function createTerrain(tile, material) {
+  const whole = await terrainGeometry(tile);
+  await paintGround(whole);
   const { widthSegments: columns, heightSegments: rows } = whole.parameters;
   const pieces = [];
   for (let fromRow = 0; fromRow < rows; fromRow += PIECE) for (let fromColumn = 0; fromColumn < columns; fromColumn += PIECE) {
     pieces.push(createPiece(whole, { columns, fromColumn, toColumn: Math.min(columns, fromColumn + PIECE), fromRow, toRow: Math.min(rows, fromRow + PIECE) }, material));
+    await breathe();
   }
   return { tile, whole, pieces };
 }
@@ -215,18 +223,25 @@ function heightGrid({ tile: { x1, x2, z1, z2 }, whole }) {
   };
 }
 
-// Some ground was dug away: move the points of the mesh down and paint them brown.
-function reshape(geo, x, z, radius) {
-  const pos = geo.attributes.position, colors = geo.attributes.color;
+// The ground changed around (x, z): move the points of the mesh, and paint them
+// again: brown where it was dug, else like the rest.
+function reshape(geo, x, z, radius, dug) {
+  const { position: pos, normal, color: colors } = geo.attributes;
+  const changed = [], color = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const distance = Math.hypot(pos.getX(i) - x, pos.getZ(i) - z);
     if (distance > radius + CELL) continue;
     pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
-    if (distance < radius + CELL * 0.6) COLORS.dirt.toArray(colors.array, i * 3);
+    if (distance < radius + CELL * 0.6) changed.push(i);
+  }
+  geo.computeVertexNormals();
+  for (const i of changed) {
+    if (dug) color.copy(COLORS.dirt);
+    else groundColor(pos.getX(i), pos.getY(i), pos.getZ(i), clamp((1 - normal.getY(i)) * 2.2, 0, 1), color);
+    color.toArray(colors.array, i * 3);
   }
   pos.needsUpdate = true;
   colors.needsUpdate = true;
-  geo.computeVertexNormals();
 }
 
 // Endless sea floor beyond the island tile.
@@ -238,18 +253,22 @@ function createSeaFloor(material) {
   return floor;
 }
 
-export function createIsland() {
+export async function createIsland() {
   const group = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   addGroundDetail(material);
-  const terrains = new Map(ISLANDS.map((island) => [island, tilesOf(island).map((tile) => createTerrain(tile, material))]));
+  const terrains = new Map(); // island -> its pieces of ground
+  for (const island of ISLANDS) {
+    terrains.set(island, []);
+    for (const tile of tilesOf(island)) terrains.get(island).push(await createTerrain(tile, material));
+  }
   const pieces = [...terrains.values()].flat().flatMap((terrain) => terrain.pieces);
   group.add(...pieces, createSeaFloor(material));
   const [home] = terrains.get(ISLANDS[0]);
   return {
     group,
-    // only the island where you start can be dug
-    reshapeHome: (x, z, radius) => reshape(home.whole, x, z, radius),
+    // only the ground of the island where you start can change
+    reshapeHome: (x, z, radius, dug) => reshape(home.whole, x, z, radius, dug),
     heightGridOf: (island) => heightGrid(terrains.get(island)[0]),
     // leaves out what the haze hides anyway
     update(eye) {

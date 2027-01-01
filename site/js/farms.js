@@ -79,7 +79,7 @@ export function createFarms({ scene, player, cycle, animals, inventory, pickFrui
   const milked = new Map(); // cow -> seconds until there is milk again
   let nextCob = 0;
 
-  const cowNearby = () => animals.list.find((animal) => animal.kind === 'cow' && (!animal.name || animal.friend) && !milked.has(animal) && Math.hypot(animal.x - player.pos.x, animal.z - player.pos.z) < MILK_REACH);
+  const cowNearby = () => animals.list.find((animal) => animal.kind === 'cow' && (animal.common || animal.friend) && !milked.has(animal) && Math.hypot(animal.x - player.pos.x, animal.z - player.pos.z) < MILK_REACH);
 
   function milk(cow) {
     milked.set(cow, MILK_AGAIN_AFTER);

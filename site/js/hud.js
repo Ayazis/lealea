@@ -161,8 +161,11 @@ export function createHud(root, onCelebrate) {
       pace.hidden = speed === 1;
       pace.textContent = `${speed > 1 ? '⏩' : '🐌'} ${String(speed).replace('.', ',')}×`;
     },
-    showFriends(count, total, secrets = 0) {
-      friends.textContent = `💛 Vriendjes: ${count} / ${total}${secrets ? `   ⭐ ${secrets}` : ''}`;
+    // how many friends you have, and how many of those were secret
+    showFriends(count, secrets = 0) {
+      const words = `💛 Vriendjes: ${count}${secrets ? `   ⭐ ${secrets}` : ''}`;
+      if (friends.textContent === words) return;
+      friends.textContent = words;
       replay(friends, 'bump');
     },
     // what the action button does right now, if anything
@@ -197,9 +200,11 @@ export function createHud(root, onCelebrate) {
       return mention(`Grrr... je buik knort! ${hasFood ? KEY.eat : 'Zoek iets te eten!'}`);
     },
     // the friends you made, and the ones still to find: [{ name, emoji, friend }]
-    showAlbum(animals) {
+    showAlbum(all) {
       album.parentElement.hidden = false;
-      album.replaceChildren(...animals.map(albumCard));
+      find('album-title').textContent = `💛 Jouw vriendjes: ${all.filter(({ friend }) => friend).length}`;
+      // your friends first, then who is still to be found
+      album.replaceChildren(...[...all].sort((a, b) => b.friend - a.friend).map(albumCard));
     },
     update(dt) {
       lastTold.age += dt;

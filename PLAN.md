@@ -95,6 +95,14 @@ Alles hieronder is gemaakt! ✅ Nieuwe ideeën kunnen onderaan.
 - [x] Boerderijen op het vasteland met maïs, koeien en schapen 🐮
 - [x] Een Mc in de stad waar je wat kunt eten 🍔
 
+## 🎆 Ideeën van 1 januari
+
+- [x] Het bakstenen huisje past nu bijna overal
+- [x] Alle dieren kunnen vriendjes worden (behalve kippen en vissen), en ruimtevriendjes tellen mee 👽
+- [x] Een laadscherm: je kunt je naam al typen terwijl het eiland gemaakt wordt
+- [x] Spellen bewaren en kiezen met welk spel je verder speelt 📂
+- [x] Een spel opslaan als bestand, en een bestand openen
+
 ## 💡 Nieuwe ideeën
 
 - [ ] …
