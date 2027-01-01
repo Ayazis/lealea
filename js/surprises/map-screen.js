@@ -34,8 +34,9 @@ function paintIsland() {
 const toWorld = (pixel) => (pixel / SIZE - 0.5) * 2 * WINDOW;
 const toPixel = (metres) => (metres / (2 * WINDOW) + 0.5) * SIZE;
 
-// `marks()` gives [{ x, z, symbol }] to put on the map
-export function createMapScreen(element, player, marks) {
+// `marks()` gives [{ x, z, symbol }] to put on the map; `lands`: { icon, heading } of the
+// other lands, for along the edge of the map
+export function createMapScreen(element, player, marks, lands) {
   const canvas = element.querySelector('canvas');
   canvas.width = canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
@@ -49,6 +50,11 @@ export function createMapScreen(element, player, marks) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const { x, z, symbol } of marks()) ctx.fillText(symbol, toPixel(x), toPixel(z));
+    ctx.font = '20px system-ui';
+    for (const { icon, heading } of lands) {
+      const across = Math.cos(heading), down = Math.sin(heading), toEdge = (SIZE / 2 - 15) / Math.max(Math.abs(across), Math.abs(down));
+      ctx.fillText(icon, SIZE / 2 + across * toEdge, SIZE / 2 + down * toEdge);
+    }
     ctx.save();
     ctx.translate(toPixel(player.pos.x), toPixel(player.pos.z));
     ctx.rotate(-player.yaw);

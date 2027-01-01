@@ -36,8 +36,9 @@ function announceDaylight(cycle, hud) {
 }
 
 // `comfortAt(pos)` = { bonus, text } for a hut or a fire nearby; `goToBeach()` puts you on the beach;
-// `feed()` fills your tummy a bit after fainting from hunger
-export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach, feed }) {
+// `feed()` fills your tummy a bit after fainting from hunger; `onBedtime()` is called when you go to
+// sleep for the night
+export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToBeach, feed, onBedtime }) {
   let session = null; // { phase, time, seconds, skip, restored, faint, doze }
   let rests = 0; // times you slept or dozed because you wanted to
   const announce = announceDaylight(cycle, hud);
@@ -112,6 +113,7 @@ export function createSleep({ player, cycle, needs, hud, sound, comfortAt, goToB
         const rested = needs.level('sleep') >= TIRED && !cycle.isNight;
         // dozing leaves the clock alone, so it cannot bring the night early
         const length = rested ? { doze: true, seconds: DOZE_SECONDS, skip: 0 } : { skip: dayToSkip() };
+        if (!rested && cycle.isLate) onBedtime();
         begin({ ...length, restored: 0, comfort: 1 + comfort.bonus });
       },
     },

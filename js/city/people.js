@@ -10,6 +10,7 @@ import { createPainter } from './painter.js';
 const GROWN_UPS = 28, CHILDREN = 10;
 const HIP = 0.85;
 const TALK_DISTANCE = 3.5;
+const SEEN_FROM = 130; // metres
 const PAVEMENT = 6.5; // metres from the middle of a street
 
 const SKINS = ['#f2c9a0', '#e0a878', '#b57a50', '#7a4a30'];
@@ -20,7 +21,7 @@ const GREY_HAIR = '#c8c8c8'; // only for grown-ups
 
 const HELLOS = [
   'Hoi {naam}! Welkom in de stad!', 'Wat een mooie dag, hè?', 'Ik ga een ijsje halen bij Smul! 🍦', 'Heb je de trein al gezien? 🚆',
-  'Met de bus kun je een rondje rijden! 🚌', 'Ben jij van dat eiland? Wat stoer!', 'De bakker heeft verse broodjes! 🥐', 'Die berg is wel héél hoog...',
+  'Met de bus kun je een rondje rijden! 🚌', 'Ben jij van dat eiland? Wat stoer!', 'De bakker heeft verse broodjes! 🥐', 'Buiten de stad wonen koeien! 🐮', 'Heb je al een burger gegeten bij Mc Smikkel? 🍔',
 ];
 const CHILD_HELLOS = ['Kom je meespelen? 🤸', 'Tikkie! Jij bent hem!', 'Ik kan al hinkelen!', 'Juf zegt dat er een aap op het dak zat!', 'Hoi {naam}! Ik ben ook acht!'];
 
@@ -78,27 +79,28 @@ function stroller(walk) {
   };
 }
 
-function player() {
-  const { x1, x2, z1, z2 } = SCHOOL_YARD;
-  const spot = () => ({ x: rand(x1 + 1, x2 - 8), z: rand(z1 + 1, z2 - 1) });
+// someone who walks to and fro in a rectangle { x1, x2, z1, z2 }
+export function wanderer({ x1, x2, z1, z2 }, look) {
+  const spot = () => ({ x: rand(x1, x2), z: rand(z1, z2) });
   let goal = spot();
-  return {
-    start: spot(),
-    speed: rand(2, 3.2),
-    size: rand(0.65, 0.75),
-    lines: CHILD_HELLOS,
-    hair: HAIR,
-    target: () => goal,
-    arrived() { goal = spot(); },
-  };
+  return { start: spot(), hair: HAIR, ...look, target: () => goal, arrived() { goal = spot(); } };
 }
 
-export function createPeople(group) {
+function player() {
+  const { x1, x2, z1, z2 } = SCHOOL_YARD;
+  return wanderer({ x1: x1 + 1, x2: x2 - 8, z1: z1 + 1, z2: z2 - 1 }, { speed: rand(2, 3.2), size: rand(0.65, 0.75), lines: CHILD_HELLOS });
+}
+
+export function cityPeople() {
   const walks = blockWalks();
-  const plans = [
+  return [
     ...Array.from({ length: GROWN_UPS }, (_, i) => stroller(walks[i % walks.length])),
     ...Array.from({ length: CHILDREN }, player),
   ];
+}
+
+// `plans`: how each of them walks, looks and talks (see stroller and wanderer)
+export function createPeople(group, plans) {
   const people = plans.map((plan) => {
     const model = personModel(plan.hair);
     model.body.scale.setScalar(plan.size);
@@ -132,9 +134,10 @@ export function createPeople(group) {
   }
 
   return {
-    // `you`: your place in the city, or null when you are not on foot near the ground
-    update(dt, you) {
+    // `you`: your place in the city, or null when you are not on foot near the ground; `eye`: the same, but always
+    update(dt, you, eye) {
       for (const person of people) {
+        person.body.visible = Math.hypot(eye.x - person.x, eye.z - person.z) < SEEN_FROM;
         const near = Boolean(you) && Math.hypot(you.x - person.x, you.z - person.z) < TALK_DISTANCE;
         let swing = 0;
         if (near) person.body.rotation.y = Math.atan2(-(you.z - person.z), you.x - person.x);

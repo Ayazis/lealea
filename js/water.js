@@ -5,10 +5,10 @@ import { clamp } from './noise.js';
 import { VALUE_NOISE } from './shader-noise.js';
 import { SKY_COLOR } from './sky/sky-shader.js';
 import { SEA_GLOW, seaUniforms } from './underwater/sea-light.js';
-import { heightAt, ISLANDS, WATER_LEVEL, SEA_FLOOR } from './world.js';
+import { SEA_SIZE } from './island.js';
+import { heightAt, ISLANDS, MAINLAND, WATER_LEVEL, SEA_FLOOR } from './world.js';
 
-const DEPTH_MAP_REACH = 3.2; // each island's depth map is this many radii wide
-const DEPTH_MAP_PIXELS = 512;
+const COAST_MAP = { width: SEA_SIZE, depth: 460, columns: 1024, rows: 256 }; // the mainland needs only a strip along its coast
 const DEPTH_MAP_RANGE = 40; // metres of height that fit in one colour channel, from the sea floor up
 
 const vertexShader = /* glsl */`
@@ -23,8 +23,8 @@ const vertexShader = /* glsl */`
   }
 `;
 
-// one depth map per island: a texture, and where it lies (x, z, width)
-const mapUniforms = ISLANDS.map((_, i) => `uniform sampler2D uDepthTex${i};\n  uniform vec3 uDepthMap${i};`).join('\n  ');
+// one depth map per island: a texture, and where it lies (x, z, width, depth)
+const mapUniforms = ISLANDS.map((_, i) => `uniform sampler2D uDepthTex${i};\n  uniform vec4 uDepthMap${i};`).join('\n  ');
 const groundFromMaps = ISLANDS.map((_, i) => `ground = max(ground, groundIn(uDepthTex${i}, uDepthMap${i}, p));`).join('\n    ');
 
 const fragmentShader = /* glsl */`
@@ -63,8 +63,8 @@ const fragmentShader = /* glsl */`
   }
 
   // height of the ground according to one island's depth map (the sea floor outside of it)
-  float groundIn(sampler2D tex, vec3 map, vec2 p) {
-    vec2 uv = (p - map.xy) / map.z + 0.5;
+  float groundIn(sampler2D tex, vec4 map, vec2 p) {
+    vec2 uv = (p - map.xy) / map.zw + 0.5;
     if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return uSeaFloor;
     return texture2D(tex, uv).r * ${DEPTH_MAP_RANGE.toFixed(1)} + uSeaFloor;
   }
@@ -150,20 +150,27 @@ const fragmentShader = /* glsl */`
   }
 `;
 
+// The heights for the depth map of an island: { x, z, width, depth, columns, rows, heightOf(column, row) }.
+// Most islands have them already, in the mesh of their ground.
+function heightsFor(island, ground) {
+  if (!island.mainland) return ground.heightGridOf(island);
+  const { width, depth, columns, rows } = COAST_MAP, x = 0, z = MAINLAND.z + MAINLAND.radius;
+  const toMetres = (pixel, pixels, middle, extent) => middle + ((pixel + 0.5) / pixels - 0.5) * extent;
+  return { ...COAST_MAP, x, z, heightOf: (column, row) => heightAt(toMetres(column, columns, x, width), toMetres(row, rows, z, depth)) };
+}
+
 // Terrain height baked into a texture, so the shader knows how deep the water is.
-function createDepthMap(island) {
-  const size = DEPTH_MAP_PIXELS;
-  const extent = island.radius * DEPTH_MAP_REACH;
-  const toMetres = (pixel, middle) => middle + (pixel / (size - 1) - 0.5) * extent;
-  const data = new Uint8Array(size * size * 4);
-  for (let row = 0; row < size; row++) {
-    for (let column = 0; column < size; column++) {
-      const height = heightAt(toMetres(column, island.x), toMetres(row, island.z));
-      const value = clamp((height - SEA_FLOOR) / DEPTH_MAP_RANGE, 0, 1) * 255;
-      data.set([value, value, value, 255], (row * size + column) * 4);
+function createDepthMap({ columns, rows, heightOf }) {
+  const data = new Uint8Array(columns * rows * 4);
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const value = clamp((heightOf(column, row) - SEA_FLOOR) / DEPTH_MAP_RANGE, 0, 1) * 255;
+      const at = (row * columns + column) * 4;
+      data[at] = data[at + 1] = data[at + 2] = value;
+      data[at + 3] = 255;
     }
   }
-  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  const texture = new THREE.DataTexture(data, columns, rows, THREE.RGBAFormat);
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearFilter;
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
@@ -171,8 +178,8 @@ function createDepthMap(island) {
   return texture;
 }
 
-// the water mirrors the sky, which changes all day
-export function createWater(scene, sky) {
+// the water mirrors the sky, which changes all day; `ground`: see island.js
+export function createWater(scene, sky, ground) {
   const uniforms = {
     ...sky.uniforms,
     ...seaUniforms,
@@ -182,14 +189,15 @@ export function createWater(scene, sky) {
     uSeaFloor: { value: SEA_FLOOR },
   };
   ISLANDS.forEach((island, i) => {
-    uniforms[`uDepthTex${i}`] = { value: createDepthMap(island) };
-    uniforms[`uDepthMap${i}`] = { value: new THREE.Vector3(island.x, island.z, island.radius * DEPTH_MAP_REACH) };
+    const heights = heightsFor(island, ground);
+    uniforms[`uDepthTex${i}`] = { value: createDepthMap(heights) };
+    uniforms[`uDepthMap${i}`] = { value: new THREE.Vector4(heights.x, heights.z, heights.width, heights.depth) };
   });
   const material = new THREE.ShaderMaterial({
     uniforms, vertexShader, fragmentShader,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000, 200, 200).rotateX(-Math.PI / 2), material);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SEA_SIZE, SEA_SIZE, 280, 280).rotateX(-Math.PI / 2), material);
   mesh.position.y = WATER_LEVEL;
   mesh.renderOrder = 1;
   scene.add(mesh);

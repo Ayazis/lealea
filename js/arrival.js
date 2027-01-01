@@ -16,7 +16,7 @@ export function createArrival(player, hud, sound, needs) {
       visited.add(island);
       needs.delight(DISCOVERY_JOY);
       sound.play('fanfare');
-      hud.celebrate(`🏝️ Hoera! Je hebt ${island.name} ontdekt! (${visited.size} van de ${ISLANDS.length})`);
+      hud.celebrate(`${island.mainland ? '🧭' : '🏝️'} Hoera! Je hebt ${island.name} ontdekt! (${visited.size} van de ${ISLANDS.length})`);
     },
   };
 }

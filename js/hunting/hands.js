@@ -1,27 +1,20 @@
 // What you see of yourself: two hands, and the slingshot when you hold it.
 import * as THREE from 'three';
-import { matte } from '../materials.js';
 import { createBracelet } from './bracelet.js';
-import { ELBOW, GRIP, handGeometry, skinMaterial } from './hand-model.js';
+import { GRIP, handGeometry, skinMaterial } from './hand-model.js';
+import { createShirtSleeve, createPyjamaSleeve } from './sleeves.js';
 import { createSlingshot } from './slingshot-model.js';
 
 const RIGHT = 1, LEFT = -1;
 
-// the end of your T-shirt's sleeve, around the elbow
-function createSleeve() {
-  const outline = [[0.05, 0.12], [0.056, 0.004], [0.058, 0], [0.054, -0.002], [0.047, 0.004]].map(([radius, up]) => new THREE.Vector2(radius, up));
-  const sleeve = new THREE.Mesh(new THREE.LatheGeometry(outline, 24), matte('#2f9e8f', { side: THREE.DoubleSide }));
-  const along = new THREE.Vector3(...ELBOW).normalize();
-  sleeve.position.set(...ELBOW).addScaledVector(along, -0.06);
-  sleeve.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, along);
-  return sleeve;
-}
-
 // side: RIGHT or LEFT
 function createHand(side, geometry, skin) {
   const hand = new THREE.Group();
-  hand.add(new THREE.Mesh(geometry, skin), createSleeve());
+  const sleeves = { clothes: createShirtSleeve(), pyjama: createPyjamaSleeve() };
+  sleeves.pyjama.visible = false;
+  hand.add(new THREE.Mesh(geometry, skin), sleeves.clothes, sleeves.pyjama);
   hand.scale.x = side; // a left hand is a right hand in the mirror
+  hand.userData.sleeves = sleeves;
   return hand;
 }
 
@@ -76,6 +69,14 @@ export function createHands(camera) {
 
   return {
     grab() { kick = 1; },
+    // `outfit`: 'clothes' or 'pyjama'; `color`: of the shirt
+    wear(outfit, color) {
+      for (const { userData: { sleeves } } of [right, left, fist]) {
+        for (const [name, sleeve] of Object.entries(sleeves)) sleeve.visible = name === outfit;
+        sleeves.clothes.userData.dye(color);
+      }
+      bracelet.beads.visible = outfit !== 'pyjama'; // it is under your sleeve
+    },
     update(dt, { armed, swimming, speed, flying, friends }) {
       const holding = armed && !swimming;
       fist.visible = !flying && holding;

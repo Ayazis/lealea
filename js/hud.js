@@ -1,12 +1,14 @@
 // All texts and meters on the screen. The rest of the game says *what*
 // happened; only this file knows which element shows it.
 import { IS_TOUCH } from './device.js';
+import { FRUITS } from './fruit/kinds.js';
 import { createMessages, replay } from './hud/messages.js';
 
 const HUNGRY_BELOW = 25;
 const FOODS = [
   { key: 'chickenLegs', icon: '🍗' }, { key: 'fishes', icon: '🐟' }, { key: 'coconuts', icon: '🥥' },
   { key: 'roastedLegs', icon: '🍖' }, { key: 'roastedFishes', icon: '🍤' },
+  ...Object.entries(FRUITS).map(([key, { icon }]) => ({ key, icon, onlyWhenFull: true })), // fruit only takes room when you have it
 ];
 
 const KEY = IS_TOUCH
@@ -54,19 +56,20 @@ function createBar(parent, { label, color }) {
 
 // the food in your bag: one counter per kind, that bounces when it goes up
 function createBag(bag) {
-  const counters = FOODS.map(({ key, icon }) => {
+  const counters = FOODS.map(({ key, icon, onlyWhenFull }) => {
     const item = document.createElement('span');
     item.className = 'item';
     bag.append(item);
-    return { key, icon, item, value: null };
+    return { key, icon, item, onlyWhenFull, value: null };
   });
   return (food) => {
     for (const counter of counters) {
-      const value = food[counter.key];
+      const value = food[counter.key] ?? 0;
       if (counter.value !== null && value > counter.value) replay(counter.item, 'bump');
       counter.value = value;
       counter.item.textContent = `${counter.icon} ${value}`;
       counter.item.classList.toggle('empty', value === 0);
+      counter.item.hidden = Boolean(counter.onlyWhenFull) && value === 0;
     }
   };
 }
@@ -158,8 +161,11 @@ export function createHud(root, onCelebrate) {
       pace.hidden = speed === 1;
       pace.textContent = `${speed > 1 ? '⏩' : '🐌'} ${String(speed).replace('.', ',')}×`;
     },
-    showFriends(count, total, secrets = 0) {
-      friends.textContent = `💛 Vriendjes: ${count} / ${total}${secrets ? `   ⭐ ${secrets}` : ''}`;
+    // how many friends you have, and how many of those were secret
+    showFriends(count, secrets = 0) {
+      const words = `💛 Vriendjes: ${count}${secrets ? `   ⭐ ${secrets}` : ''}`;
+      if (friends.textContent === words) return;
+      friends.textContent = words;
       replay(friends, 'bump');
     },
     // what the action button does right now, if anything
@@ -178,8 +184,8 @@ export function createHud(root, onCelebrate) {
     showNeeds(levels) {
       for (const { key } of NEEDS) bars[key].show(levels[key]);
     },
-    showWood(sticks, treasures) {
-      wood.textContent = [`🪵 ${sticks}`, ...treasures].join('  ');
+    showWood(sticks, bricks, treasures) {
+      wood.textContent = [`🪵 ${sticks}`, ...(bricks ? [`🧱 ${bricks}`] : []), ...treasures].join('  ');
     },
     showDiveHint({ swimming, under }) {
       hasDived ||= under;
@@ -194,9 +200,11 @@ export function createHud(root, onCelebrate) {
       return mention(`Grrr... je buik knort! ${hasFood ? KEY.eat : 'Zoek iets te eten!'}`);
     },
     // the friends you made, and the ones still to find: [{ name, emoji, friend }]
-    showAlbum(animals) {
+    showAlbum(all) {
       album.parentElement.hidden = false;
-      album.replaceChildren(...animals.map(albumCard));
+      find('album-title').textContent = `💛 Jouw vriendjes: ${all.filter(({ friend }) => friend).length}`;
+      // your friends first, then who is still to be found
+      album.replaceChildren(...[...all].sort((a, b) => b.friend - a.friend).map(albumCard));
     },
     update(dt) {
       lastTold.age += dt;

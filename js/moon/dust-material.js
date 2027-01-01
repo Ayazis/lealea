@@ -1,4 +1,4 @@
-// The ground of the moon: fine dust, little pits with bright rims, and pebbles.
+// The ground of the moon (and of Mars): fine dust, little pits with bright rims, and pebbles.
 import * as THREE from 'three';
 import { VALUE_NOISE } from '../shader-noise.js';
 
@@ -35,8 +35,8 @@ const BUMPS = /* glsl */`
   }
 `;
 
-export function createDustMaterial() {
-  const material = new THREE.MeshStandardMaterial({ color: '#b9b6b2', roughness: 1 });
+export function createDustMaterial(color = '#b9b6b2') {
+  const material = new THREE.MeshStandardMaterial({ color, roughness: 1 });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')

@@ -39,6 +39,7 @@ export class Player {
     this.flying = false;
     this.parachuting = false;
     this.sailing = false;
+    this.leaping = false; // see launch
     this.held = false; // see holdAt
     this.bob = 0;
     camera.rotation.order = 'YXZ';
@@ -91,8 +92,15 @@ export class Player {
 
   load({ x, y, z, yaw, sailing }) {
     this.spawnAt(x, z, yaw);
-    this.pos.y = y;
-    if (sailing) this.board(x, z);
+    this.pos.y = Math.max(y, this.pos.y); // never under the ground, also if the land has changed
+    if (sailing && heightAt(x, z) < WATER_LEVEL - SAIL_DEPTH) this.board(x, z);
+  }
+
+  // up you go, for example from a diving board
+  launch(forward, up) {
+    this.vel.set(-Math.sin(this.yaw) * forward, up, -Math.cos(this.yaw) * forward);
+    this.onGround = false;
+    this.leaping = true;
   }
 
   // Someone else (the palm climber) puts you here; no walking or falling this frame.
@@ -181,7 +189,7 @@ export class Player {
   #topSpeed(waterDepth) {
     if (this.parachuting) return CHUTE_STEER;
     if (this.swimming) return this.#isUnderWater() ? DIVE : SWIM;
-    if (waterDepth > WADE_DEPTH) return WADE;
+    if (waterDepth > WADE_DEPTH && this.pos.y < WATER_LEVEL) return WADE; // (not on a jetty)
     return this.controls.run ? RUN : WALK;
   }
 
@@ -191,7 +199,9 @@ export class Player {
     if (dir.lengthSq() > 0) dir.clampLength(0, 1).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.yaw);
     // smooth acceleration so it doesn't feel robotic
     const accel = this.onGround || this.swimming ? 12 : 3;
-    const blend = Math.min(1, accel * dt);
+    if (this.onGround || this.swimming) this.leaping = false;
+    // (thrown up by a diving board you keep your speed, or you would fall back on it)
+    const blend = this.leaping && dir.lengthSq() === 0 ? 0 : Math.min(1, accel * dt);
     this.vel.x += (dir.x * topSpeed - this.vel.x) * blend;
     this.vel.z += (dir.z * topSpeed - this.vel.z) * blend;
   }
@@ -242,7 +252,7 @@ export class Player {
     for (const tree of this.trees) {
       const dx = this.pos.x - tree.x, dz = this.pos.z - tree.z;
       const min = tree.radius + BODY_RADIUS;
-      if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
+      if (Math.abs(dx) > min || Math.abs(dz) > min || (tree.top && this.pos.y > tree.top.y - 1)) continue; // (you can stand on top of it)
       const distance = Math.hypot(dx, dz);
       if (distance >= min || distance === 0) continue;
       this.pos.x = tree.x + (dx / distance) * min;

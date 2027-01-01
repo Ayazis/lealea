@@ -7,6 +7,7 @@ import { readingSeconds } from './reading-time.js';
 import { textSprite } from './animals/text-sprite.js';
 import { distanceTo, lookAt, step } from './animals/behaviours.js';
 import { grandpa as createModel } from './grandpa/model.js';
+import { createNightcap } from './grandpa/nightcap.js';
 
 const WALK_SPEED = 3.4;
 const HURRY_SPEED = 7;
@@ -36,6 +37,8 @@ const CHAT = [
 export function createGrandpa(scene, spot, sound) {
   const { body, legs, arms } = createModel();
   const opa = { x: spot.x, z: spot.z, heading: 0, time: 0 };
+  const nightcap = createNightcap();
+  body.add(nightcap);
   scene.add(body);
   let bubble = null;
   let bubbleTime = 0;
@@ -92,6 +95,8 @@ export function createGrandpa(scene, spot, sound) {
       if (!greeted) say(FIRST_WORDS);
       greeted = true;
     },
+    // at night he puts his nightcap on, right over his hat
+    set sleepy(yes) { nightcap.visible = yes; },
     // `mayChat`: nobody else is talking, and there is no job to do
     update(dt, playerPos, mayChat) {
       const moving = follow(dt, playerPos);

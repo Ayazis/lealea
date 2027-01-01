@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createBrookMaterial } from './nature/brook-material.js';
 import { mulberry32 } from './noise.js';
-import { heightAt, inCity, ISLANDS, MOUNTAIN } from './world.js';
+import { heightAt, isBuiltUp, ISLANDS, MOUNTAIN, randomSpotOn } from './world.js';
 
 const HOME_STREAMS = 5; // streams on the first island; bigger islands get more
 const TRIES_PER_STREAM = 4; // sources to try; some water gets stuck in a hollow and is skipped
@@ -49,8 +49,7 @@ function flowDownhill(x, z, rng) {
 
 function findSource(island, rng) {
   for (let tries = 0; tries < 400; tries++) {
-    const angle = rng() * Math.PI * 2, distance = Math.sqrt(rng()) * island.radius * 0.8;
-    const x = island.x + Math.cos(angle) * distance, z = island.z + Math.sin(angle) * distance;
+    const { x, z } = randomSpotOn(island, rng, 0.8);
     const y = heightAt(x, z);
     if (y >= SOURCE_HEIGHT[0] && y <= SOURCE_HEIGHT[1]) return { x, z };
   }
@@ -66,7 +65,7 @@ function streamsOn(island, rng) {
   for (let attempt = 0; attempt < wanted * TRIES_PER_STREAM && paths.length < wanted; attempt++) {
     const source = findSource(island, rng);
     const points = source && flowDownhill(source.x, source.z, rng);
-    if (!points || points.length < MIN_LENGTH || points.some(underMountain) || points.some(({ x, z }) => inCity(x, z, 4))) continue;
+    if (!points || points.length < MIN_LENGTH || points.some(underMountain) || points.some(({ x, z }) => isBuiltUp(x, z, 4))) continue;
     paths.push(points);
   }
   return paths;

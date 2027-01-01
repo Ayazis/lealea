@@ -42,12 +42,29 @@ function createSprayWall(group) {
   };
 }
 
+// what you get at Mc Smikkel: every time something else, and then a surprise
+const MENU = [
+  { says: '🍔 Een Smikkelburger met kaas! Hap, slik, weg!', eat: ({ tummy }) => tummy.snack(50) },
+  { says: '🍟 Frietjes met mayo! Lekker knapperig!', eat: ({ tummy }) => tummy.snack(35) },
+  { says: '🥤 Een aardbeienmilkshake! Slurrrrp!', eat: ({ needs }) => needs.add('thirst', 50) },
+  { says: '🍗 Kipstukjes met zoete saus! Mmm!', eat: ({ tummy }) => tummy.snack(35) },
+  { says: '🎁 Een Smikkelbox! Er zit een speeltje in: een springende kikker! 🐸', eat: ({ tummy, needs }) => { tummy.snack(40); needs.delight(40); } },
+];
+
 export function createTreats({ group, hud, sound, needs, tummy }) {
   const spray = createSprayWall(group);
   let diploma = false;
+  let burgers = 0; // times you ordered something at Mc Smikkel
 
   const TREATS = {
     bakery: { prompt: 'een warm broodje halen 🥐', sound: 'eat', act: () => tummy.snack(35), says: '🥐 Mmm, nog warm!' },
+    burger: {
+      prompt: 'iets lekkers bestellen bij Mc Smikkel 🍔',
+      sound: 'eat',
+      again: 4,
+      act: () => MENU[burgers % MENU.length].eat({ tummy, needs }),
+      says: () => MENU[burgers++ % MENU.length].says,
+    },
     icecream: { prompt: 'een ijsje halen 🍦', sound: 'eat', act: () => { needs.delight(20); tummy.snack(10); }, says: () => `🍦 ${['Aardbei', 'Chocola', 'Smurfen', 'Mango', 'Kauwgom'][Math.floor(rand(0, 5))]}! Lekker!` },
     market: { prompt: 'een pakje sap halen 🧃', sound: 'drink', act: () => needs.add('thirst', 40), says: '🧃 Slurp! Dat is lekker fris.' },
     toys: { prompt: 'met het speelgoed spelen 🧸', sound: 'magic', act: () => needs.delight(30), says: '🧸 De teddybeer knipoogde naar je!' },

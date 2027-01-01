@@ -3,6 +3,7 @@
 // is for opa to tell.
 import * as THREE from 'three';
 import { part } from '../animals/shapes.js';
+import { glue } from '../glue.js';
 import { matte } from '../materials.js';
 import { heightAt } from '../world.js';
 
@@ -157,7 +158,9 @@ export function createLaunchSite(site, trees) {
   const group = new THREE.Group();
   group.position.set(site.x, site.y, site.z);
   group.add(createFloor(site));
-  addStones(group, site);
+  const stones = new THREE.Group();
+  addStones(stones, site);
+  group.add(glue(stones));
 
   const angle = roomiestAngle(site, trees);
   const x = Math.cos(angle) * TOWER_AWAY, z = Math.sin(angle) * TOWER_AWAY;
