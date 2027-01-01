@@ -109,6 +109,7 @@ export function createHoles({ scene, player, trees, reshapeGround, keepClear, hu
 
   return {
     canDig,
+    get spots() { return holes; },
     save: () => holes.map(({ x, z, level, yaw, water, filled }) => ({ x, z, level, yaw, filled: water ? filled : null })),
     load(saved) {
       for (const { x, z, level, yaw, filled } of saved) {

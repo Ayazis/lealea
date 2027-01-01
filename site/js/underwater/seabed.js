@@ -2,9 +2,10 @@
 // coral, and forests of kelp. (The small plants are in seabed-carpet.js.)
 import * as THREE from 'three';
 import { IS_TOUCH } from '../device.js';
+import { breathe } from '../loading.js';
 import { mulberry32 } from '../noise.js';
 import { clayMaterial } from '../shaping/clay.js';
-import { distanceToHeight, heightAt, ISLAND, ISLANDS, pointAt } from '../world.js';
+import { distanceToHeight, heightAt, ISLAND, ISLANDS, pointAt, polarOf } from '../world.js';
 import { swayingMaterial } from './current.js';
 import { anemoneGeometry, brainGeometry, coralGeometry, fanGeometry, KELP_HEIGHT, kelpGeometry, spongeGeometry, tableGeometry } from './plant-shapes.js';
 import { ROCK_HEIGHT, reefRocks } from './reef-rocks.js';
@@ -131,7 +132,7 @@ function plantAround(island, isFree) {
   const stretches = Math.ceil((Math.PI * 2 * island.radius) / STRETCH);
   const plants = Array.from({ length: stretches }, () => new Map()); // for each stretch: kind -> copies
   const collector = ({ x, z }) => {
-    const share = (Math.atan2(z - island.z, x - island.x) / (Math.PI * 2) + 1) % 1;
+    const share = (polarOf(x, z, island).angle / (Math.PI * 2) + 1) % 1;
     const here = plants[Math.floor(share * stretches)];
     return (kind, matrix, color) => {
       if (!here.has(kind)) here.set(kind, []);
@@ -153,9 +154,13 @@ function plantAround(island, isFree) {
 }
 
 // nothing big stands on top of the `treasure` (a point)
-export function createSeabed(treasure) {
+export async function createSeabed(treasure) {
   const isFree = ({ x, z }) => Math.hypot(x - treasure.x, z - treasure.z) > ROOM_AROUND_TREASURE;
-  const planted = ISLANDS.map((island) => plantAround(island, isFree));
+  const planted = [];
+  for (const island of ISLANDS) {
+    planted.push(plantAround(island, isFree));
+    await breathe();
+  }
   const stretches = planted.flatMap(({ groups }) => groups);
   const group = new THREE.Group();
   group.add(...stretches.map((stretch) => stretch.group));

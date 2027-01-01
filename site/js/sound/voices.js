@@ -29,6 +29,13 @@ export const voices = {
   snail: (s, volume) => s.tone({ from: 200, to: 320, duration: 0.15, volume: 0.1 * volume }),
   unicorn: (s, volume) => repeat(4, 0.1, (delay, i) =>
     s.tone({ from: 660 * 1.25 ** i, duration: 0.4, volume: 0.1 * volume, type: 'triangle', delay })),
+  cow: (s, volume) => s.tone({ from: 150, to: 105, duration: 1.1, volume: 0.17 * volume, type: 'sawtooth' }),
+  sheep: (s, volume) => repeat(5, 0.09, (delay, i) =>
+    s.tone({ from: i % 2 ? 430 : 390, to: 380, duration: 0.1, volume: 0.09 * volume, type: 'sawtooth', delay })),
+  seal: (s, volume) => repeat(3, 0.24, (delay) =>
+    s.tone({ from: 330, to: 210, duration: 0.17, volume: 0.12 * volume, type: 'sawtooth', delay })),
+  bat: (s, volume) => repeat(3, 0.07, (delay) =>
+    s.tone({ from: rand(3200, 4200), to: 2600, duration: 0.05, volume: 0.04 * volume, delay })),
   firefly: (s, volume) => repeat(3, 0.1, (delay, i) =>
     s.tone({ from: 1800 + i * 300, duration: 0.15, volume: 0.05 * volume, delay })),
 };

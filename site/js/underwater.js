@@ -19,10 +19,10 @@ const NIGHT_BRIGHTNESS = 0.12;
 letWaterChangeTheLight();
 
 // `game`: { hud, inventory, sound, needs }
-export function createUnderwater(scene, spawn, sky, game) {
+export async function createUnderwater(scene, spawn, sky, game) {
   const spawnAngle = Math.atan2(spawn.z, spawn.x);
   const treasure = createTreasure(spawnAngle, game);
-  const seabed = createSeabed(treasure.chest.position);
+  const seabed = await createSeabed(treasure.chest.position);
   const bubbles = createBubbles();
   const light = createUnderwaterLight();
   const carpet = createSeabedCarpet();

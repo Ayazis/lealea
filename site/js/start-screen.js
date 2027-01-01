@@ -19,6 +19,7 @@ export function createStartScreen(overlay, canvas, onPlayingChange, { saved }) {
 
   // phones have no pointer lock: there the start screen simply goes away
   function play() {
+    if (overlay.classList.contains('loading')) return; // the world is not ready yet
     if (!IS_TOUCH) { canvas.requestPointerLock(); return; }
     document.documentElement.requestFullscreen?.().catch(() => {}); // fine if the browser says no
     setPlaying(true);

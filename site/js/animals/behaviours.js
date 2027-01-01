@@ -2,7 +2,7 @@
 // the animal, the time step, the player's position and say(animal, text, seconds).
 import * as THREE from 'three';
 import { clamp, rand } from '../noise.js';
-import { distanceToHeight, heightAt, inCity, islandAt, MOUNTAIN, pointAt } from '../world.js';
+import { distanceToHeight, heightAt, isBuiltUp, islandAt, MOUNTAIN, pointAt, polarOf } from '../world.js';
 
 const ANY_DEPTH = -30; // "the ground may be this low": the whole sea
 const FISH_MAX_GROUND = -0.4; // higher ground than this, and the fish lies on the beach
@@ -18,7 +18,7 @@ const fromMountain = (x, z) => Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z);
 const intoRock = (a, x, z) => fromMountain(x, z) < Math.min(MOUNTAIN.radius, fromMountain(a.x, a.z));
 
 // wild animals stay out of town; a friend may follow you in
-const intoTown = (a, x, z) => !a.friend && inCity(x, z) && !inCity(a.x, a.z);
+const intoTown = (a, x, z) => !a.follows && isBuiltUp(x, z) && !isBuiltUp(a.x, a.z);
 
 // walk towards a point; returns false if the way is blocked (e.g. deep sea)
 export function step(a, target, speed, dt, minGround) {
@@ -80,7 +80,7 @@ function followPlayer(a, dt, p, minGround) {
 
 function moveWalker(a, dt, p) {
   const minGround = a.wet ? -0.8 : 0.25;
-  if (a.friend) return followPlayer(a, dt, p, minGround);
+  if (a.follows) return followPlayer(a, dt, p, minGround);
   // curious: stand still and look at you
   if (distanceTo(a, p) < 5) { lookAt(a, p); return false; }
   return wander(a, dt, { centre: a.home, range: 5, speed: a.speed * 0.45, minGround, rest: [1, 4] });
@@ -105,7 +105,7 @@ const CHATTER_CHANCE = 0.15; // per second, while you are near
 // Lives up in a palm; climbs down to say hi when you come near, back up when you leave.
 // Once it is your friend it walks around with you like the others.
 function treeMonkey(a, dt, p, say) {
-  if (a.friend) return walker(a, dt, p);
+  if (a.follows) return walker(a, dt, p);
   a.climb ??= 1; // 0 = at the foot of the palm, 1 = in its top
   const near = distanceTo(a.home, p) < COME_DOWN_WITHIN;
   const before = a.climb;
@@ -128,9 +128,9 @@ function treeMonkey(a, dt, p, say) {
 
 // a spot on the circle it flies: around home, or close around a friend
 function flyerGoal(a, p) {
-  const centre = a.friend ? p : a.home;
-  const radius = a.friend ? Math.min(a.radius, FRIEND_DISTANCE - 1.5) : a.radius;
-  const height = a.friend ? 1.7 : a.height;
+  const centre = a.follows ? p : a.home;
+  const radius = a.follows ? Math.min(a.radius, FRIEND_DISTANCE - 1.5) : a.radius;
+  const height = a.follows ? 1.7 : a.height;
   const angle = a.time * a.pace;
   return new THREE.Vector3(
     centre.x + Math.cos(angle) * radius,
@@ -160,8 +160,8 @@ function flyer(a, dt, p) {
 // a friend follows you, but stays in water that is deep enough
 function followAlongCoast(a, dt, p) {
   const island = islandAt(p.x, p.z);
-  const angle = Math.atan2(p.z - island.z, p.x - island.x);
-  const edge = distanceToHeight(angle, -2, { from: Math.hypot(p.x - island.x, p.z - island.z), step: 1, island });
+  const { angle, distance } = polarOf(p.x, p.z, island);
+  const edge = distanceToHeight(angle, -2, { from: distance, step: 1, max: island.radius * 2, island });
   const target = pointAt(angle, edge + a.radius, island);
   const blend = Math.min(1, dt * 0.3);
   a.home.x += (target.x - a.home.x) * blend;
@@ -170,7 +170,7 @@ function followAlongCoast(a, dt, p) {
 
 function swimmer(a, dt, p) {
   a.time += dt;
-  if (a.friend) followAlongCoast(a, dt, p);
+  if (a.follows) followAlongCoast(a, dt, p);
   const angle = a.time * a.pace;
   a.x = a.home.x + Math.cos(angle) * a.radius;
   a.z = a.home.z + Math.sin(angle) * a.radius;

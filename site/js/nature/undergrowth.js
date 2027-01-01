@@ -5,6 +5,7 @@ import { IS_TOUCH } from '../device.js';
 import { grassColorAt } from '../island.js';
 import { fbm, smoothstep } from '../noise.js';
 import { frond } from '../tree-models.js';
+import { isBare } from '../farms/layout.js';
 import { heightAt, inCity, isDug, MOUNTAIN } from '../world.js';
 import { createCarpet } from './carpet.js';
 import { leafMaterials } from './leaf-material.js';
@@ -124,7 +125,7 @@ const slopeAt = ({ x, y, z }) => Math.hypot(heightAt(x + 0.7, z) - y, heightAt(x
 
 function isGrassland(spot, rng) {
   if (spot.y < GRASS_FROM || rng() > smoothstep(GRASS_FROM, FULL_GRASS, spot.y) + 0.12) return false;
-  if (inCity(spot.x, spot.z, 1) || isDug(spot.x, spot.z) || Math.hypot(spot.x - MOUNTAIN.x, spot.z - MOUNTAIN.z) < MOUNTAIN.radius) return false;
+  if (inCity(spot.x, spot.z, 1) || isBare(spot.x, spot.z) || isDug(spot.x, spot.z) || Math.hypot(spot.x - MOUNTAIN.x, spot.z - MOUNTAIN.z) < MOUNTAIN.radius) return false;
   return slopeAt(spot) < MAX_SLOPE;
 }
 

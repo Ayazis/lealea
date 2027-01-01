@@ -21,7 +21,7 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
   function treeInReach() {
-    return trees.find((tree) => distance(tree, player.pos) < TREE_REACH + tree.radius && huts.every((hut) => distance(hut, player.pos) > HUTS_APART));
+    return trees.find((tree) => !tree.felled && distance(tree, player.pos) < TREE_REACH + tree.radius && huts.every((hut) => distance(hut, player.pos) > HUTS_APART));
   }
 
   // `facing`: the side of the tree the hut leans against
@@ -75,6 +75,7 @@ export function createBuilding(scene, player, trees, inventory, hud, sound, need
         act: buildSandcastle,
       },
     ],
+    get castleCount() { return castles.length; },
     get spots() { return [...huts, ...castles]; },
     save: () => ({
       huts: huts.map(({ tree, facing }) => ({ tree: trees.indexOf(tree), facing })),

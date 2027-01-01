@@ -32,7 +32,8 @@ function createFrame() {
   return frame;
 }
 
-export function createCockpit(camera) {
+// `eye`: the camera, or something in the same place
+export function createCockpit(eye) {
   const cockpit = new THREE.Group();
   cockpit.scale.setScalar(SHRINK);
   cockpit.position.z = -DISTANCE * SHRINK;
@@ -44,7 +45,7 @@ export function createCockpit(camera) {
   });
   cockpit.add(createWall(), createFrame(), ...buttons);
   cockpit.visible = false;
-  camera.add(cockpit);
+  eye.add(cockpit);
 
   return {
     set visible(shown) { cockpit.visible = shown; },

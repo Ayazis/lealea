@@ -69,7 +69,8 @@ export function createDome(skyUniforms) {
     vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { ...skyUniforms, uTime: { value: 0 } },
   });
-  const dome = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
+  // (small pieces: a huge triangle with a corner right beside the camera cannot be drawn precisely)
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 20), material);
   dome.scale.setScalar(SIZE);
   dome.frustumCulled = false;
   return { dome, drift(dt) { material.uniforms.uTime.value += dt; } };

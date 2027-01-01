@@ -6,7 +6,7 @@ Alles hieronder is gemaakt! ✅ Nieuwe ideeën kunnen onderaan.
 
 - [x] Twee eilanden erbij
 - [x] Een vasteland erbij
-- [x] Op het vasteland staat een enorm hoge berg, de hoogste van de wereld! ⛰️ (Niet letterlijk 18,5 kilometer: hij moet vooral heel erg hoog voelen.)
+- [x] Er is een enorm hoge berg, de hoogste van de wereld! ⛰️ (Niet letterlijk 18,5 kilometer: hij moet vooral heel erg hoog voelen.)
 - [x] Bovenaan de berg zit een haakje met een touw eraan: pak het touw onderaan vast en klim omhoog 🧗
 - [x] Onderweg omhoog kun je uitrusten en een hapje eten 🍌😴
 
@@ -78,6 +78,30 @@ Alles hieronder is gemaakt! ✅ Nieuwe ideeën kunnen onderaan.
 - [x] Flessenpost op het strand, met een raadsel erin
 - [x] Een grot achter een waterval, met glimmende kristallen
 - [x] Na de regen een regenboog, met een verrassing aan het eind
+
+## 🎄 Ideeën van 29 december
+
+- [x] Een gat in een boom met een geheim: een schatkaart, en daarna geheime opdrachten van de uil 🦉
+- [x] Bovenop een boom staan 🌳
+- [x] Meer vruchten om te plukken 🍌🍍🍓🥭🍊🍎🌽
+- [x] Een duikplank en rotsen om vanaf te springen: bommetje! 💣💦
+- [x] Meer waterdieren: haai, zeepaardjes, kogelvissen, zeesterren en zeehonden 🦈
+- [x] 's Avonds je pyjama aan en 's ochtends je kleren 🌙
+- [x] 's Avonds vleermuizen 🦇
+- [x] Een bakstenen huisje met dakpannen, een boekenkast en een leeskamer 🏠
+- [x] Met de raket via de maan naar andere planeten 🪐
+- [x] Het vasteland is echt vasteland, geen eiland
+- [x] De berg staat op zijn eigen eiland 🏔️
+- [x] Boerderijen op het vasteland met maïs, koeien en schapen 🐮
+- [x] Een Mc in de stad waar je wat kunt eten 🍔
+
+## 🎆 Ideeën van 1 januari
+
+- [x] Het bakstenen huisje past nu bijna overal
+- [x] Alle dieren kunnen vriendjes worden (behalve kippen en vissen), en ruimtevriendjes tellen mee 👽
+- [x] Een laadscherm: je kunt je naam al typen terwijl het eiland gemaakt wordt
+- [x] Spellen bewaren en kiezen met welk spel je verder speelt 📂
+- [x] Een spel opslaan als bestand, en een bestand openen
 
 ## 💡 Nieuwe ideeën
 

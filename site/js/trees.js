@@ -4,7 +4,9 @@
 // forests behind you or far away cost next to nothing.
 import * as THREE from 'three';
 import { fbm, mulberry32, smoothstep } from './noise.js';
-import { heightAt, inCity, ISLANDS, MOUNTAIN } from './world.js';
+import { breathe } from './loading.js';
+import { fieldShare } from './fields.js';
+import { heightAt, isBuiltUp, ISLANDS, MOUNTAIN, randomSpotOn, WATER_LEVEL } from './world.js';
 import { leafMaterials } from './nature/leaf-material.js';
 import { makeLeafy, makePalm } from './tree-models.js';
 
@@ -19,13 +21,15 @@ const SHAPE_SEED = 2024;
 // saved games know a tree by its number, so with another seed your huts would move
 const PLANT_SEED = 582134391;
 const PATCH = 80; // metres: trees in the same square are drawn together
+const MAINLAND_PATCH = 160; // they stand further apart there
+const SEEN_WITHIN = 1000, SEEN_UNDER_WATER = 100; // metres; further away the haze hides them
 const DETAIL_REACH = 85; // patches further away than this get simpler trees
 const TREE_SINK = 0.2; // metres the foot sits below the ground, so no gap shows on slopes
 
 // `chance`: how likely a tree is at a spot, for grove = 0 (open meadow) .. 1 (middle of a grove)
 const KINDS = {
-  palm: { make: makePalm, spacing: 3.2, radius: 0.5, chance: (grove) => 0.35 + 0.4 * smoothstep(0.3, 0.6, grove) },
-  leafy: { make: makeLeafy, spacing: 5, radius: 0.6, chance: (grove) => smoothstep(0.35, 0.65, grove) * 0.9 },
+  palm: { make: makePalm, spacing: 3.2, radius: 0.5, topRadius: 1.1, chance: (grove) => 0.35 + 0.4 * smoothstep(0.3, 0.6, grove) },
+  leafy: { make: makeLeafy, spacing: 5, radius: 0.6, topRadius: 1.7, chance: (grove) => smoothstep(0.35, 0.65, grove) * 0.9 },
 };
 
 // Keeps trees from growing inside each other.
@@ -53,13 +57,12 @@ function createSpacingGrid() {
 }
 
 function randomSpot(rng, island) {
-  const angle = rng() * Math.PI * 2, distance = Math.sqrt(rng()) * island.radius * 1.2;
-  const x = island.x + Math.cos(angle) * distance, z = island.z + Math.sin(angle) * distance;
+  const { x, z } = randomSpotOn(island, rng, 1.2);
   return { x, y: heightAt(x, z), z };
 }
 
 function canGrowAt({ x, y, z }) {
-  if (y < LOWEST_TREE || inCity(x, z, 3)) return false;
+  if (y < LOWEST_TREE || isBuiltUp(x, z, 3) || fieldShare(x, z) > 0.3) return false;
   if (Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z) < MOUNTAIN.radius) return false;
   const slope = Math.hypot(heightAt(x + 1, z) - y, heightAt(x, z + 1) - y);
   return slope <= MAX_SLOPE;
@@ -79,11 +82,12 @@ function treesFor(island) {
   return Math.min(MAX_TREES_ON_ONE_ISLAND, Math.round(TREES_ON_HOME_ISLAND * (island.radius / homeRadius) ** 2));
 }
 
-function plantTrees(rng, island) {
+async function plantTrees(rng, island) {
   const grid = createSpacingGrid();
   const trees = [];
   const wanted = treesFor(island);
   for (let tries = 0; tries < wanted * TRIES_PER_TREE && trees.length < wanted; tries++) {
+    if (tries % 1000 === 0) await breathe();
     const spot = randomSpot(rng, island);
     if (!canGrowAt(spot)) continue;
     const kind = pickKind(spot, rng);
@@ -125,7 +129,8 @@ function treeMesh(shape, { material, shadow }, trees, rng) {
 function patchesOf(trees) {
   const patches = new Map();
   for (const tree of trees) {
-    const key = `${Math.floor(tree.x / PATCH)},${Math.floor(tree.z / PATCH)}`;
+    const size = tree.island.mainland ? MAINLAND_PATCH : PATCH;
+    const key = `${Math.floor(tree.x / size)},${Math.floor(tree.z / size)},${size}`;
     if (!patches.has(key)) patches.set(key, []);
     patches.get(key).push(tree);
   }
@@ -149,12 +154,17 @@ function placeOnTree(tree, local) {
   };
 }
 
-export function createTrees() {
+export async function createTrees() {
   const rng = mulberry32(PLANT_SEED);
   const shapes = Object.keys(KINDS).flatMap((kind) => Array.from({ length: VARIANTS }, (_, variant) => createShape(kind, variant)));
-  const trees = ISLANDS.flatMap((island) => plantTrees(rng, island));
+  const trees = [];
+  for (const island of ISLANDS) trees.push(...await plantTrees(rng, island));
   for (const tree of trees) {
-    const { crown } = shapes.find(({ kind, variant }) => kind === tree.kind && variant === tree.variant).near.userData;
+    const { crown, top } = shapes.find(({ kind, variant }) => kind === tree.kind && variant === tree.variant).near.userData;
+    // where you can stand on the tree, and how to get there
+    tree.top = { ...placeOnTree(tree, crown ?? top), radius: KINDS[tree.kind].topRadius * tree.scale };
+    tree.climbHeight = tree.top.y - tree.y;
+    tree.trunkAt = (t) => placeOnTree(tree, { x: 0, y: top.y * t, z: 0 });
     if (!crown) continue;
     tree.crown = placeOnTree(tree, crown);
     // a point on the leaning trunk: t = 0 at the foot, 1 at the top (same curve as the trunk model)
@@ -163,19 +173,33 @@ export function createTrees() {
 
   const materials = leafMaterials();
   const group = new THREE.Group();
+  const places = new Map(); // tree -> where it is in which mesh
   const patches = shapes.flatMap((shape) => {
     const same = trees.filter((tree) => tree.kind === shape.kind && tree.variant === shape.variant);
-    return patchesOf(same).map((near) => ({ shape, mesh: treeMesh(shape, materials, near, rng) }));
+    return patchesOf(same).map((near) => {
+      const mesh = treeMesh(shape, materials, near, rng);
+      near.forEach((tree, i) => places.set(tree, { mesh, i }));
+      return { shape, mesh };
+    });
   });
   group.add(...patches.map(({ mesh }) => mesh));
 
   return {
     group, trees,
+    // chop a tree down. It stays in the list (saved games count on that), but nothing is left of it
+    fell(tree) {
+      const { mesh, i } = places.get(tree);
+      mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0));
+      mesh.instanceMatrix.needsUpdate = true;
+      tree.felled = true;
+      tree.radius = tree.top.radius = -1; // nothing to bump into, nothing to stand on
+    },
     // trees near you get all their leaves
     update({ x, y, z }) {
       for (const { shape, mesh } of patches) {
         const { center, radius } = mesh.boundingSphere;
         const distance = Math.hypot(center.x - x, center.y - y, center.z - z) - radius;
+        mesh.visible = distance < (y < WATER_LEVEL ? SEEN_UNDER_WATER : SEEN_WITHIN);
         mesh.geometry = distance < DETAIL_REACH ? shape.near : shape.far;
       }
     },

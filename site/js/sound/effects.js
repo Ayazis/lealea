@@ -41,5 +41,12 @@ export const effects = {
   flap: (s) => s.noise({ from: 700, to: 300, duration: 0.18, volume: 0.12, filter: 'bandpass' }),
   toot: (s) => [0, 0.22].forEach((delay) => s.tone({ from: 420, to: 420, duration: 0.14, volume: 0.1, type: 'square', delay })),
   trainHorn: (s) => [370, 466].forEach((pitch) => s.tone({ from: pitch, to: pitch, duration: 0.8, volume: 0.08, type: 'sawtooth' })),
+  boing: (s) => { s.tone({ from: 140, to: 520, duration: 0.35, volume: 0.16, type: 'triangle' }); s.tone({ from: 300, to: 180, duration: 0.3, volume: 0.08, type: 'triangle', delay: 0.12 }); },
+  bigSplash: (s) => {
+    s.tone({ from: 160, to: 45, duration: 0.5, volume: 0.35 });
+    s.noise({ from: 6000, to: 250, duration: 1.3, volume: 0.45 });
+    s.noise({ from: 2500, to: 600, duration: 0.9, volume: 0.15, delay: 0.5 });
+  },
+  page: (s) => s.noise({ from: 2500, to: 5000, duration: 0.22, volume: 0.12, filter: 'bandpass' }),
   bell: (s) => notes(s, [1319, 1047, 1319, 1047], 0.14, { duration: 0.3, volume: 0.08, type: 'triangle' }),
 };

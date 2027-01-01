@@ -63,6 +63,7 @@
     #bag { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: .1em .9em; }
     #bag .item { display: inline-block; }
     #bag .item.empty { opacity: .45; }
+    #bag .item[hidden] { display: none; }
     #food.hungry #tummy-fill { background: #e2553d; animation: blink 1s ease-in-out infinite; }
     #food.hungry #tummy { box-shadow: 0 0 0 2px #e2553d; }
     @keyframes blink { 50% { opacity: .35; } }
@@ -80,7 +81,7 @@
     #map[hidden] { display: none; }
     #map canvas { display: block; width: min(240px, 38vw); height: min(240px, 38vw); border-radius: 8px; margin-top: 4px; }
     body.touch #map { top: calc(120px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
-    #build-menu { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); background: rgba(255,244,214,.97); color: #5a3a14; border-radius: 22px; padding: 14px 18px; box-shadow: 0 8px 28px rgba(0,0,0,.4); z-index: 3; font-size: 1.2rem; }
+    #build-menu { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); background: rgba(255,244,214,.97); color: #5a3a14; border-radius: 22px; padding: 14px 18px; box-shadow: 0 8px 28px rgba(0,0,0,.4); z-index: 3; font-size: 1.2rem; box-sizing: border-box; max-width: 94vw; max-height: 94vh; overflow-y: auto; }
     #build-menu[hidden] { display: none; }
     #build-menu b { display: block; margin-bottom: 8px; }
     #build-menu .choice { padding: .5em .8em; margin: 4px 0; border-radius: 14px; background: #fff; font-weight: 700; cursor: pointer; }
@@ -133,6 +134,9 @@
     body.touch #dive { right: calc(8px + env(safe-area-inset-right)); top: calc(150px + env(safe-area-inset-top)); font-size: .85rem; }
     body.touch #overlay .sub, body.touch #overlay .keys { margin-bottom: 1em; }
     @media (max-height: 500px) {
+      #build-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; width: 80vw; padding: 8px 12px; font-size: .82rem; }
+      #build-menu b { grid-column: 1 / -1; margin: 0; }
+      #build-menu .choice { margin: 0; padding: .4em .7em; }
       #overlay h1 { font-size: 2rem; margin-top: .4em; }
       #overlay .story { font-size: .95rem; margin-bottom: .6em; }
       #overlay .hello { font-size: 1rem; margin: 0 1em 1em; }
@@ -143,7 +147,23 @@
       #album .card .emoji { font-size: 1.4rem; }
       #overlay .go { font-size: 1.1rem; margin-bottom: .6em; }
     }
-    #restart { font: inherit; font-size: .85rem; color: #fff; background: rgba(0,40,60,.5); border: 2px solid rgba(255,255,255,.5); border-radius: 2em; padding: .4em 1em; margin-bottom: 1em; cursor: pointer; flex-shrink: 0; }
+    #overlay.loading { cursor: auto; }
+    #overlay.loading .go, #overlay:not(.loading) #loading { display: none; }
+    #loading { width: min(24em, 80vw); margin-bottom: 1.6em; font-weight: 700; }
+    #loading .bar { height: 1.3em; margin-bottom: .5em; padding: 4px; box-sizing: border-box; border-radius: 99px; background: rgba(255,255,255,.25); }
+    #loading .bar div { width: 0; height: 100%; border-radius: 99px; background: #ffb347; transition: width .3s; }
+    #overlay .extra { display: flex; flex-wrap: wrap; justify-content: center; gap: .6em; }
+    #saves { width: min(34em, 92vw); box-sizing: border-box; margin-bottom: 1.2em; padding: 1em; border-radius: 20px; background: rgba(255,255,255,.95); color: #1d5a72; cursor: auto; }
+    #saves[hidden], #saves [hidden] { display: none; }
+    #saves button { font: inherit; font-size: .95rem; font-weight: 700; padding: .45em .8em; border: 0; border-radius: 12px; background: #ffb347; color: #3a2000; cursor: pointer; }
+    #saves input[type=text] { font: inherit; flex: 1; min-width: 8em; padding: .35em .7em; border: 2px solid #ffb347; border-radius: 12px; color: #1d5a72; }
+    #saves .now, #saves .game { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; padding: .5em; margin-bottom: .5em; border-radius: 14px; background: #e6f3f7; text-align: left; }
+    #saves .games { max-height: 15em; overflow-y: auto; }
+    #saves .words { flex: 1; min-width: 9em; overflow-wrap: anywhere; }
+    #saves .words b, #saves .words small { display: block; }
+    #saves .nothing { margin: .4em 0 .8em; }
+    #saves .message:not(:empty) { margin-top: .7em; font-weight: 700; }
+    #restart, #saves-button { font: inherit; font-size: .85rem; color: #fff; background: rgba(0,40,60,.5); border: 2px solid rgba(255,255,255,.5); border-radius: 2em; padding: .4em 1em; margin-bottom: 1em; cursor: pointer; flex-shrink: 0; }
     #restart[hidden] { display: none; }
   </style>
   <script type="importmap">
@@ -182,15 +202,32 @@
     <div id="sound" class="button">🔊</div>
     <div id="save" class="button">💾</div>
   </div>
-  <div id="overlay">
+  <div id="overlay" class="loading">
     <h1>🏝️ EilandenWorld</h1>
     <div class="story">🚢🌊 Het schip is gezonken! Jij en opa 👴 zijn aangespoeld op een verlaten eiland. 🌈</div>
     <div class="hello"></div>
     <label class="name">Hoe heet jij? <input id="name" type="text" maxlength="16" placeholder="Typ je naam" autocomplete="off" spellcheck="false"></label>
+    <div id="loading"><div class="bar"><div></div></div><span>🌴 Het eiland wordt gemaakt...</span></div>
     <div class="go">Klik om te beginnen</div>
-    <button id="restart" type="button" hidden>🔄 Opnieuw beginnen</button>
+    <div class="extra">
+      <button id="saves-button" type="button">📂 Bewaarde spellen</button>
+      <button id="restart" type="button" hidden>🔄 Opnieuw beginnen</button>
+    </div>
+    <section id="saves" hidden>
+      <div class="now">
+        <b>Dit spel:</b>
+        <input class="game-name" type="text" maxlength="40" placeholder="Geef het een naam" autocomplete="off" spellcheck="false">
+        <button class="keep" type="button">💾 Bewaar</button>
+        <button class="download" type="button">⬇️ Als bestand</button>
+      </div>
+      <div class="games"></div>
+      <div class="nothing">Je hebt nog geen spellen bewaard.</div>
+      <button class="open" type="button">📥 Bestand openen</button>
+      <input class="file" type="file" accept=".json,application/json" hidden>
+      <div class="message" role="status"></div>
+    </section>
     <section class="album-box" hidden>
-      <h2>💛 Jouw vriendjes</h2>
+      <h2 id="album-title">💛 Jouw vriendjes</h2>
       <div id="album"></div>
     </section>
     <div class="keys touch-only">
@@ -198,9 +235,9 @@
       <div><b>👆 vegen</b>rondkijken</div>
       <div><b>👆 tikken</b>katapult · vis vangen · schudden</div>
       <div><b>⤴️ ⤵️</b>springen · duiken</div>
-      <div><b>💛</b>vriendje worden, aaien, drinken, openmaken</div>
-      <div><b>🔨</b>bouwen: kampvuur, hutje, zandkasteel, kuil</div>
-      <div><b>🎮</b>klimmen (palm of bergtouw), glijden</div>
+      <div><b>💛</b>vriendje worden, aaien, plukken, drinken, openmaken</div>
+      <div><b>🔨</b>bouwen: huisje, kampvuur, hutje, zandkasteel, kuil</div>
+      <div><b>🎮</b>klimmen (boom of bergtouw), bommetje, glijden, pyjama</div>
       <div><b>🪽</b>vliegen</div>
       <div><b>🗺️</b>schatkaart</div>
       <div><b>😴</b>slapen</div>
@@ -215,9 +252,9 @@
       <div><b>🖱️ klik</b>katapult schieten / vis vangen</div>
       <div><b><kbd>Shift</kbd></b>rennen · duiken</div>
       <div><b><kbd>Spatie</kbd></b>springen</div>
-      <div><b><kbd>E</kbd></b>vriendje worden, aaien, drinken, openmaken</div>
-      <div><b><kbd>B</kbd></b>bouwen: kampvuur, hutje, zandkasteel, kuil</div>
-      <div><b><kbd>G</kbd></b>klimmen (palm of bergtouw), glijden</div>
+      <div><b><kbd>E</kbd></b>vriendje worden, aaien, plukken, drinken, openmaken</div>
+      <div><b><kbd>B</kbd></b>bouwen: huisje, kampvuur, hutje, zandkasteel, kuil</div>
+      <div><b><kbd>G</kbd></b>klimmen (boom of bergtouw), bommetje, glijden, pyjama</div>
       <div><b><kbd>V</kbd></b>vliegen</div>
       <div><b><kbd>K</kbd></b>schatkaart</div>
       <div><b><kbd>Z</kbd></b>slapen</div>
@@ -230,6 +267,6 @@
       <div><b><kbd>Esc</kbd></b>pauze</div>
     </div>
   </div>
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/boot.js"></script>
 </body>
 </html>

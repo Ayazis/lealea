@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { crab, fish, octopus, seaTurtle } from '../animals/models.js';
 import { discoBall, jellyfish, mermaid, rubberDuck, whale } from './creatures.js';
+import { pufferfish, seahorse, shark, starfish } from './more-creatures.js';
 import { clam, submarine, temple, wreck } from './ruins.js';
 
 // `make(i)`: one animal, looking towards +x. They swim circles at some height;
@@ -40,6 +41,19 @@ function flapFlippers({ body, legs }, time, i) {
 function sway({ body, tail: [tail] }, time) {
   tail.rotation.z = Math.sin(time * 1.1) * 0.32;
   body.rotation.z = Math.sin(time * 1.1 + 1.2) * 0.05;
+}
+
+// blows itself up, and shrinks again
+function puff({ body, tail: [tail] }, time, i) {
+  body.scale.setScalar(1.1 + 0.55 * Math.max(0, Math.sin(time * 0.8 + i * 2)) ** 3);
+  tail.rotation.y = Math.sin(time * 10 + i) * 0.5;
+}
+
+const fanTail = ({ tail: [tail] }, time, i) => { tail.rotation.y = Math.sin(time * 16 + i) * 0.4; };
+
+function swish({ body, tail: [tail] }, time) {
+  tail.rotation.y = Math.sin(time * 2.4) * 0.45;
+  body.rotation.y += Math.sin(time * 2.4 + 1) * 0.06;
 }
 
 const AXIS = new THREE.Vector3();
@@ -104,5 +118,9 @@ export const KINDS = [
   { name: 'wreck', middle: 1.5, say: '⚓ Een gezonken boot! Zou er nog een kapitein zijn?', create: standing(wreck) },
   { name: 'clam', middle: 0.8, say: '🦪 Een reuzenschelp met een enorme parel!', create: standing(clam, ({ lid: [lid] }, time) => { lid.rotation.z = 0.75 + Math.sin(time * 0.8) * 0.3; }) },
   { name: 'temple', middle: 2, say: '🏛️ Een oude stad onder water! Wie woonde hier?', create: standing(temple) },
+  { name: 'shark', middle: 4, say: '🦈 Dit is Haai Harrie. Hij eet alleen zeewier, en hij lacht naar je!', create: swimmers(shark, { count: 1, size: 1.25, height: 4, radius: 6, speed: 0.22, move: swish }) },
+  { name: 'seahorses', middle: 1.5, say: '🐴 Zeepaardjes! Hopla, hop, hop!', create: swimmers(seahorse, { count: 6, size: 1.5, height: 1.6, radius: 1.8, speed: 0.16, bob: 0.4, move: fanTail }) },
+  { name: 'pufferfish', middle: 2, say: '🐡 Kogelvissen! Pffff... ze blazen zichzelf op als een ballon!', create: swimmers(pufferfish, { count: 4, size: 1.1, height: 2, radius: 2.4, speed: 0.25, move: puff }) },
+  { name: 'starfish', middle: 0.5, say: '⭐ Zeesterren! Ze houden een kringgesprek.', create: swimmers(starfish, { count: 7, size: 1.2, height: 0.03, radius: 1.5, speed: 0.03, bob: 0 }) },
   { name: 'submarine', middle: 4, say: '🟡 Een gele duikboot! Toet toet!', create: submarineTrip },
 ];
