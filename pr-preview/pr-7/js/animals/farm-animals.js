@@ -21,10 +21,10 @@ export function addFarmAnimals(add) {
       const { model, ...options } = KINDS[meadow.animals];
       for (let i = 0; i < HERD[meadow.animals]; i++) {
         const friend = i === 0 ? FRIENDS[number][meadow.animals] : {};
-        add('walker', model(), spotIn(farm, meadow, FROM_FENCE), { ...options, ...friend, kind: meadow.animals });
+        add('walker', model(), spotIn(farm, meadow, FROM_FENCE), { ...options, ...friend, species: meadow.animals, kind: meadow.animals });
       }
     }
-    for (let i = 0; i < PIGS; i++) add('walker', pig(), spotIn(farm, farm.yard, 9), { voice: 'pig', speed: 3 });
+    for (let i = 0; i < PIGS; i++) add('walker', pig(), spotIn(farm, farm.yard, 9), { species: 'pig', voice: 'pig', speed: 3 });
     for (let i = 0; i < CHICKENS; i++) add('chicken', chicken(), spotIn(farm, farm.yard, 5), { voice: 'chicken', speed: 5.2, size: 1.1 });
   });
 }

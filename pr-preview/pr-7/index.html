@@ -147,7 +147,23 @@
       #album .card .emoji { font-size: 1.4rem; }
       #overlay .go { font-size: 1.1rem; margin-bottom: .6em; }
     }
-    #restart { font: inherit; font-size: .85rem; color: #fff; background: rgba(0,40,60,.5); border: 2px solid rgba(255,255,255,.5); border-radius: 2em; padding: .4em 1em; margin-bottom: 1em; cursor: pointer; flex-shrink: 0; }
+    #overlay.loading { cursor: auto; }
+    #overlay.loading .go, #overlay:not(.loading) #loading { display: none; }
+    #loading { width: min(24em, 80vw); margin-bottom: 1.6em; font-weight: 700; }
+    #loading .bar { height: 1.3em; margin-bottom: .5em; padding: 4px; box-sizing: border-box; border-radius: 99px; background: rgba(255,255,255,.25); }
+    #loading .bar div { width: 0; height: 100%; border-radius: 99px; background: #ffb347; transition: width .3s; }
+    #overlay .extra { display: flex; flex-wrap: wrap; justify-content: center; gap: .6em; }
+    #saves { width: min(34em, 92vw); box-sizing: border-box; margin-bottom: 1.2em; padding: 1em; border-radius: 20px; background: rgba(255,255,255,.95); color: #1d5a72; cursor: auto; }
+    #saves[hidden], #saves [hidden] { display: none; }
+    #saves button { font: inherit; font-size: .95rem; font-weight: 700; padding: .45em .8em; border: 0; border-radius: 12px; background: #ffb347; color: #3a2000; cursor: pointer; }
+    #saves input[type=text] { font: inherit; flex: 1; min-width: 8em; padding: .35em .7em; border: 2px solid #ffb347; border-radius: 12px; color: #1d5a72; }
+    #saves .now, #saves .game { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; padding: .5em; margin-bottom: .5em; border-radius: 14px; background: #e6f3f7; text-align: left; }
+    #saves .games { max-height: 15em; overflow-y: auto; }
+    #saves .words { flex: 1; min-width: 9em; overflow-wrap: anywhere; }
+    #saves .words b, #saves .words small { display: block; }
+    #saves .nothing { margin: .4em 0 .8em; }
+    #saves .message:not(:empty) { margin-top: .7em; font-weight: 700; }
+    #restart, #saves-button { font: inherit; font-size: .85rem; color: #fff; background: rgba(0,40,60,.5); border: 2px solid rgba(255,255,255,.5); border-radius: 2em; padding: .4em 1em; margin-bottom: 1em; cursor: pointer; flex-shrink: 0; }
     #restart[hidden] { display: none; }
   </style>
   <script type="importmap">
@@ -186,15 +202,32 @@
     <div id="sound" class="button">🔊</div>
     <div id="save" class="button">💾</div>
   </div>
-  <div id="overlay">
+  <div id="overlay" class="loading">
     <h1>🏝️ EilandenWorld</h1>
     <div class="story">🚢🌊 Het schip is gezonken! Jij en opa 👴 zijn aangespoeld op een verlaten eiland. 🌈</div>
     <div class="hello"></div>
     <label class="name">Hoe heet jij? <input id="name" type="text" maxlength="16" placeholder="Typ je naam" autocomplete="off" spellcheck="false"></label>
+    <div id="loading"><div class="bar"><div></div></div><span>🌴 Het eiland wordt gemaakt...</span></div>
     <div class="go">Klik om te beginnen</div>
-    <button id="restart" type="button" hidden>🔄 Opnieuw beginnen</button>
+    <div class="extra">
+      <button id="saves-button" type="button">📂 Bewaarde spellen</button>
+      <button id="restart" type="button" hidden>🔄 Opnieuw beginnen</button>
+    </div>
+    <section id="saves" hidden>
+      <div class="now">
+        <b>Dit spel:</b>
+        <input class="game-name" type="text" maxlength="40" placeholder="Geef het een naam" autocomplete="off" spellcheck="false">
+        <button class="keep" type="button">💾 Bewaar</button>
+        <button class="download" type="button">⬇️ Als bestand</button>
+      </div>
+      <div class="games"></div>
+      <div class="nothing">Je hebt nog geen spellen bewaard.</div>
+      <button class="open" type="button">📥 Bestand openen</button>
+      <input class="file" type="file" accept=".json,application/json" hidden>
+      <div class="message" role="status"></div>
+    </section>
     <section class="album-box" hidden>
-      <h2>💛 Jouw vriendjes</h2>
+      <h2 id="album-title">💛 Jouw vriendjes</h2>
       <div id="album"></div>
     </section>
     <div class="keys touch-only">
@@ -234,6 +267,6 @@
       <div><b><kbd>Esc</kbd></b>pauze</div>
     </div>
   </div>
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/boot.js"></script>
 </body>
 </html>

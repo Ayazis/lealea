@@ -4,6 +4,7 @@
 // forests behind you or far away cost next to nothing.
 import * as THREE from 'three';
 import { fbm, mulberry32, smoothstep } from './noise.js';
+import { breathe } from './loading.js';
 import { fieldShare } from './fields.js';
 import { heightAt, isBuiltUp, ISLANDS, MOUNTAIN, randomSpotOn, WATER_LEVEL } from './world.js';
 import { leafMaterials } from './nature/leaf-material.js';
@@ -81,11 +82,12 @@ function treesFor(island) {
   return Math.min(MAX_TREES_ON_ONE_ISLAND, Math.round(TREES_ON_HOME_ISLAND * (island.radius / homeRadius) ** 2));
 }
 
-function plantTrees(rng, island) {
+async function plantTrees(rng, island) {
   const grid = createSpacingGrid();
   const trees = [];
   const wanted = treesFor(island);
   for (let tries = 0; tries < wanted * TRIES_PER_TREE && trees.length < wanted; tries++) {
+    if (tries % 1000 === 0) await breathe();
     const spot = randomSpot(rng, island);
     if (!canGrowAt(spot)) continue;
     const kind = pickKind(spot, rng);
@@ -152,10 +154,11 @@ function placeOnTree(tree, local) {
   };
 }
 
-export function createTrees() {
+export async function createTrees() {
   const rng = mulberry32(PLANT_SEED);
   const shapes = Object.keys(KINDS).flatMap((kind) => Array.from({ length: VARIANTS }, (_, variant) => createShape(kind, variant)));
-  const trees = ISLANDS.flatMap((island) => plantTrees(rng, island));
+  const trees = [];
+  for (const island of ISLANDS) trees.push(...await plantTrees(rng, island));
   for (const tree of trees) {
     const { crown, top } = shapes.find(({ kind, variant }) => kind === tree.kind && variant === tree.variant).near.userData;
     // where you can stand on the tree, and how to get there

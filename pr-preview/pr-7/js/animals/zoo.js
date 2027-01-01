@@ -27,7 +27,7 @@ function addFlyers(add, { start, beach }) {
   add('flyer', butterfly('#ff8a1e'), start(6, -2), { name: 'Vlinder Fien', voice: 'butterfly', hello: '*kriebel kriebel*', radius: 2.5, height: 1.5, pace: 0.7, flap: 16, size: 1.3 });
   // more butterflies, just for the view
   BUTTERFLY_COLORS.forEach((color, i) => {
-    add('flyer', butterfly(color), beach(-20 + i * 13, 11), { radius: 2 + i * 0.5, height: 1.2 + i * 0.2, pace: 0.8, flap: 15 });
+    add('flyer', butterfly(color), beach(-20 + i * 13, 11), { species: 'butterfly', radius: 2 + i * 0.5, height: 1.2 + i * 0.2, pace: 0.8, flap: 15 });
   });
 }
 

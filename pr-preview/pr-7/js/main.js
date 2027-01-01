@@ -21,7 +21,6 @@ import { createUnderwater } from './underwater.js';
 import { createHunting } from './hunting.js';
 import { createSound } from './sound.js';
 import { createStartScreen } from './start-screen.js';
-import { setupNameField } from './name.js';
 import { createNeeds } from './needs.js';
 import { createInteractions } from './interactions.js';
 import { createInventory } from './inventory.js';
@@ -54,11 +53,12 @@ import { createSpace } from './space.js';
 import { FLOOR_RADIUS } from './moon/launch-site.js';
 import { createStory } from './story.js';
 import { createBefriending } from './befriending.js';
-import { createSaveGame } from './savegame.js';
+import { breathe } from './loading.js';
+import { loading, overlay, saveGame } from './session.js';
+import { sculptAll } from './animals/models.js';
 import { createBoat } from './boat.js';
 import { createFishing } from './fishing.js';
 import { createGameSpeed, MAX_STEP } from './game-speed.js';
-import { createRestartButton } from './restart-button.js';
 import { createCity } from './city.js';
 import { createFarms } from './farms.js';
 import { createFruit } from './fruit.js';
@@ -78,6 +78,8 @@ import { createFireflies } from './nature/fireflies.js';
 
 const SPAWN_ANGLE = 2.3; // direction from the island centre
 const AUTOSAVE_SECONDS = 10;
+const LONGEST_PAINTING = 30; // seconds to wait for the graphics card
+const PAUSED_PICTURE_SECONDS = 1 / 12; // behind the start screen a few pictures per second are enough
 
 // start on the dry sand, looking along the beach: sea on one side and island on the other
 function spawnOnBeach(player) {
@@ -87,7 +89,6 @@ function spawnOnBeach(player) {
 
 // ---- the world -------------------------------------------------------------
 
-const saveGame = createSaveGame();
 // each place that is picked by chance gets its own dice, so it stays where it was
 const dice = (number) => mulberry32(saveGame.seed + number);
 
@@ -97,8 +98,11 @@ const shadows = createShadowSaver(renderer);
 
 const cycle = createDayCycle();
 const sky = createSky(scene, renderer, cycle, finish);
-const forest = createTrees();
-const island = createIsland();
+await loading.show(0.15, '🌴 Palmbomen planten...');
+const forest = await createTrees();
+await loading.show(0.22, '🏝️ Eilanden uit de zee duwen...');
+const island = await createIsland();
+await loading.show(0.4, '🌊 De zee vol laten lopen...');
 const water = createWater(scene, sky, island);
 scene.add(island.group, forest.group);
 
@@ -112,14 +116,20 @@ const places = createPlaces(player, forest.trees);
 createWreck(scene, places);
 createSignpost(scene, places.start(9, -6));
 const sound = createSound(player);
+await loading.show(0.45, '👴 Opa wakker maken...');
 const grandpa = createGrandpa(scene, places.start(0, 2.5), sound);
 const hud = createHud(document.body, () => sound.play('fanfare'));
 const needs = createNeeds(hud, sound, (reason) => sleep.faint(reason));
 const inventory = createInventory(hud);
+await loading.show(0.5, '🐵 De dieren roepen...');
+await sculptAll(breathe);
 const animals = createAnimals(scene, player, hud, sound, needs, forest.trees);
-const underwater = createUnderwater(scene, player.pos, sky, { hud, inventory, sound, needs });
+await loading.show(0.62, '🐠 Vissen in het water zetten...');
+const underwater = await createUnderwater(scene, player.pos, sky, { hud, inventory, sound, needs });
+await loading.show(0.7, '🥥 Kokosnoten ophangen...');
 const hunting = createHunting(scene, camera, player, animals, hud, sound, forest.trees, needs, () => sleep.faint('hungry'), () => treeTops.arrive());
 const treeTops = createTreeTops({ player, trees: forest.trees, hud, sound, needs });
+await breathe();
 const streams = createStreams(scene, player, hud, sound, needs);
 const sticks = createSticks(scene, forest.trees, player, inventory, hud, sound);
 const campfires = createCampfires(scene, player, inventory, hunting.tummy, hud, sound, needs);
@@ -128,18 +138,27 @@ const parrot = createParrot(animals, player, hud, sound);
 const petting = createPetting(animals, player, sound, needs, hud, parrot.talkTo);
 
 createSecretAnimals(animals, cycle);
+await breathe();
 const rainbow = createRainbow({ scene, player, cycle, animals, hud, sound, needs, tummy: hunting.tummy, inventory });
 const weather = createWeather(scene, camera, sky, cycle, sound, hud, rainbow.start);
 const bottle = createBottleMessage({ scene, player, hud, inventory, sound, needs });
 const chest = createTreasureChest({ scene, player, inventory, hud, sound, needs, tummy: hunting.tummy, spot: findTreasureSpot(player.pos, dice(1)) });
 const cave = createCave({ scene, player, solids, trees: forest.trees, hud, sound, needs, rng: dice(2) });
 const dolphinRide = createDolphinRide(player, animals, hud, sound, needs);
+await breathe();
 const mountain = createMountain({ scene, player, controls, hud, sound, needs, tummy: hunting.tummy });
-function reshapeGround(x, z, radius) {
+// `dug`: brown earth instead of grass
+function reshapeGround(x, z, radius, dug = true) {
   undergrowth.refresh(x, z);
-  island.reshapeHome(x, z, radius);
+  island.reshapeHome(x, z, radius, dug);
   sticks.settle(x, z, radius);
   bricks.settle(x, z, radius);
+}
+function chopTree(tree) {
+  forest.fell(tree);
+  if (!tree.crown) return;
+  hunting.forgetPalm(tree);
+  animals.loseHome(tree);
 }
 // places that were there before you: the treasures, the cave, the rocket and the hollow tree
 const specialPlaces = () => [chest.spot, squirrelChest.spot, ...(cave.site ? [cave.site] : []), rocket.site, hollowTreeSpot];
@@ -150,16 +169,21 @@ const moon = createSpace({ player, camera, renderer, controls, hud, sound, needs
 const rocket = createRocket({ scene, camera, player, solids, trees: forest.trees, inventory, hud, sound, needs, onArrive: () => { finish.noRays(); moon.arrive(); }, rng: dice(3) });
 const squirrelChest = createTreasureChest({ scene, player, inventory, hud, sound, needs, tummy: hunting.tummy, spot: findTreasureSpot(player.pos, dice(5)), loot: SQUIRREL_LOOT, hidden: true });
 const hollowTreeSpot = findHollowTreeSpot(player.pos, forest.trees, [chest.spot, squirrelChest.spot, rocket.site, ...(cave.site ? [cave.site] : [])], dice(4));
+await loading.show(0.76, '🍓 Aardbeien rood verven...');
 const fruit = createFruit({ scene, player, trees: forest.trees, solids, taken: specialPlaces(), tummy: hunting.tummy, hud, sound, needs });
+await loading.show(0.8, '🐮 Koeien melken...');
 const farms = createFarms({ scene, player, cycle, animals, inventory, pickFruit: fruit.pick, hud, sound, needs });
+await breathe();
 const diving = createDiving({ scene, player, places, hud, sound, needs });
 const bricks = createBricks({ scene, player, inventory, hud, sound });
-const house = createHouse({ scene, player, forest, keepClear: () => [...specialPlaces(), ...campfires.spots, ...building.spots, ...streams.paths.flat()], cycle, inventory, hud, sound, needs });
+const house = createHouse({ scene, player, trees: forest.trees, chopTree, reshapeGround, keepClear: () => [...specialPlaces(), ...fruit.spots, ...holes.spots, ...campfires.spots, ...building.spots, ...streams.paths.flat()], cycle, inventory, hud, sound, needs });
 const wardrobe = createWardrobe({ cycle, grandpa, wear: hunting.wear, hud, sound, needs });
+await breathe();
 const hollowTree = createHollowTree({
   scene, player, solids, spot: hollowTreeSpot, chest: squirrelChest, inventory, hud, sound, needs,
   game: { treeTops, fruit, diving, building, house, farms, space: moon },
 });
+await loading.show(0.85, '🏙️ De stad bouwen...');
 const city = createCity({ scene, player, cycle, hud, sound, needs, tummy: hunting.tummy });
 // no grass in the water, in the fire or through the floor of your hut
 const clearAround = (clear) => ({ x, z }) => ({ x, z, clear });
@@ -271,7 +295,6 @@ saveGame.restore({
   seaTreasure: underwater, bottle, moon, mountain, cave, arrival, guide, sleep, flight, streams,
   squirrelChest, hollowTree, fruit, farms, treeTops, diving, house, wardrobe, player,
 });
-if (saveGame.exists) createRestartButton(document.getElementById('restart'), saveGame);
 
 // not in a flying rocket: you would come back high up in the air
 function autosave() {
@@ -288,12 +311,10 @@ function saveNow() {
 // ---- controls and start screen ---------------------------------------------
 
 const gameSpeed = createGameSpeed(hud.showSpeed);
-const overlay = document.getElementById('overlay');
 let played = false; // only a game you played gets saved
 const startScreen = createStartScreen(overlay, canvas, (playing) => {
-  if (playing) { played = true; sound.resume(); touch?.show(); grandpa.greet(); story.start(); } else { sound.pause(); touch?.hide(); hud.showAlbum(animals.album); autosave(); }
+  if (playing) { played = true; sound.resume(); touch?.show(); grandpa.greet(); story.start(); } else { sound.pause(); touch?.hide(); hud.showAlbum([...animals.album, ...moon.album]); autosave(); }
 }, { saved: saveGame.exists });
-setupNameField(document.getElementById('name'), overlay.querySelector('.hello'), startScreen.play);
 
 // on the moon or in a flying rocket there is nothing to do with island things
 const onIsland = (act) => (...args) => {
@@ -339,6 +360,12 @@ function surprise() {
 
 player.update(0); // puts the camera on the beach, behind the start screen
 sky.update(0, camera);
+// the graphics card gets everything ready at its own speed, while you can still type your name
+await loading.show(0.9, '🎨 Alles mooi verven...');
+await Promise.race([renderer.compileAsync(scene, camera), new Promise((done) => { setTimeout(done, LONGEST_PAINTING * 1000); })]);
+await loading.show(1, '✨ Klaar!');
+draw(scene);
+loading.done();
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const frameSeconds = clock.getDelta();
@@ -357,6 +384,11 @@ renderer.setAnimationLoop(() => {
 function draw(view) {
   shadows.next();
   renderer.render(view, camera);
+}
+
+// the animals, and your friends in space
+function showFriends() {
+  hud.showFriends(animals.friendCount + moon.friendCount, animals.secretsFound);
 }
 
 // everything on the island moves on a bit; returns what to draw
@@ -410,6 +442,7 @@ function islandStep(dt) {
   builds.update(dt);
   buildMenu.update();
   plays.update(dt);
+  showFriends();
   hud.update(dt);
   sound.update(dt, camera);
   touch?.update({ canDive: player.swimming || player.flying, canBefriend: interactions.available, canBuild: builds.available, canPlay: plays.available, hasMap: hasAnyMap(), canSleep: sleep.canSleep(), canUmbrella: weather.raining });
@@ -439,8 +472,12 @@ const quality = createQualityGuard([
 ]);
 
 // time stands still while you pause, or are still on the start screen: only the sea moves
+let sincePicture = 0;
 function pausedFrame(dt) {
-  if (!moon.active) water.update(dt);
+  sincePicture += dt;
+  if (sincePicture < PAUSED_PICTURE_SECONDS) return;
+  if (!moon.active) water.update(sincePicture);
+  sincePicture = 0;
   draw(moon.active ? moon.scene : scene);
 }
 
@@ -450,6 +487,7 @@ function moonStep(dt) {
   if (!moon.active) return null; // you just went home
   sound.quiet();
   story.update(dt, { busy: true, onMoon: true });
+  showFriends();
   hud.update(dt);
   document.getElementById('build-menu').hidden = true;
   document.getElementById('map').hidden = true;

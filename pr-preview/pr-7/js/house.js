@@ -8,26 +8,35 @@ import { createHouseModel } from './house/model.js';
 import { BOOKCASE, CHIMNEY, PARTITION_X, RIDGE, SIZE, solidsFor } from './house/plan.js';
 import { withName } from './name.js';
 import { createSolids } from './solids.js';
-import { heightAt, ISLAND } from './world.js';
+import { heightAt, ISLAND, islandAt, levelGround } from './world.js';
 
 export const BRICKS_PER_STEP = 6;
 const STEPS = ['de vloer', 'de muren', 'het dak met dakpannen', 'het bed en de boekenkast'];
 const DONE = ['🧱 De vloer ligt! Nu de muren nog.', '🧱 De muren staan! Er moet nog een dak op.', '🏠 Wat een mooi dak! Nu de spullen erin.'];
-const AHEAD = 5.5; // metres in front of you
-const ROOM = 0.6; // metres that stay free around the walls
-const MAX_TREES = 4; // that you chop down for it
+// where the house may come, seen from you: the best place nearby is chosen
+const DISTANCES = [6.5, 8, 10, 13, 17, 22]; // metres
+const DIRECTIONS = 16;
+const YARD = 0.8; // metres of level ground around the walls
+const ROOM = 0.6; // metres that stay free of trees around the walls
+const ROOM_FOR_OTHERS = 3.5; // metres to a brook, a fire, the treasure and so on
+const BANK_WITH_TREES = 2.5; // metres around the walls where the ground changes most
+const TREE_STANDS = 0.35; // metres the ground under a tree may change; more, and the tree has to go
+const AROUND = 9; // metres around the middle where the ground can change
+const MAX_TREES = 10; // that you chop down for it
 const STICKS_PER_TREE = 2;
-const MAX_SLOPE = 2.3; // metres of difference under the floor
-const LOWEST = 1.2, HIGHEST = 22;
-const BUILD_REACH = 7;
+const MAX_SLOPE = 6; // metres of difference that you can still make level
+const LOWEST = 0.5, LOWEST_FLOOR = 1.3; // metres above the sea
+const WEIGHT = { tree: 1, slope: 1.5, distance: 0.6, turn: 0.5 }; // what makes a place less good
+const LOOK_AGAIN_AFTER = 1.5; // metres you walk
+const BUILD_REACH = 6; // metres from the walls
 const BOOK_REACH = 1.9;
 const READ_FUN = 25;
 const COMFORT = 1; // you sleep twice as well in a real bed
 const SMOKE_PER_SECOND = 1.6;
 const CLEAR = 5.6; // metres around the middle without grass
 
-// `forest`: { trees, fell(tree) }: leafy trees may be chopped down to make room
-export function createHouse({ scene, player, forest, keepClear, cycle, inventory, hud, sound, needs }) {
+// `chopTree(tree)` makes room; `reshapeGround(x, z, radius, dug)` shows that the ground changed
+export function createHouse({ scene, player, trees, chopTree, reshapeGround, keepClear, cycle, inventory, hud, sound, needs }) {
   let house = null; // { x, y, z, yaw, step, model, landform }
   let booksRead = 0;
   const smoke = createPuffs(scene);
@@ -44,35 +53,62 @@ export function createHouse({ scene, player, forest, keepClear, cycle, inventory
     return Math.abs(x) < SIZE.w / 2 + margin && Math.abs(z) < SIZE.d / 2 + margin;
   };
 
-  // in front of you, with its front door towards you
-  const placeAhead = () => ({ x: player.pos.x - Math.sin(player.yaw) * AHEAD, z: player.pos.z - Math.cos(player.yaw) * AHEAD, yaw: player.yaw });
-
   function groundUnder(place) {
     const heights = [];
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
       const { x, z } = toWorld(place, (i / 4) * SIZE.w, (j / 4) * SIZE.d);
       heights.push(heightAt(x, z));
     }
-    return { low: Math.min(...heights), high: Math.max(...heights) };
+    return { low: Math.min(...heights), high: Math.max(...heights), middle: heights.reduce((sum, height) => sum + height, 0) / heights.length };
+  }
+  const floorHeight = (place) => Math.max(LOWEST_FLOOR, groundUnder(place).middle);
+
+  // trees where the house comes, or where the ground changes too much
+  const inTheWay = (place, height, nearby) => nearby.filter((tree) => !tree.felled
+    && (covers(place, tree, ROOM + tree.radius) || (covers(place, tree, BANK_WITH_TREES) && Math.abs(height - tree.y) > TREE_STANDS)));
+
+  // how good a place is: 0 = perfect, Infinity = impossible
+  function badness(place, nearbyTrees, others) {
+    const { low, high } = groundUnder(place);
+    if (low < LOWEST || high - low > MAX_SLOPE || others.some((spot) => covers(place, spot, ROOM_FOR_OTHERS))) return Infinity;
+    const chopped = inTheWay(place, floorHeight(place), nearbyTrees).length;
+    if (chopped > MAX_TREES) return Infinity;
+    return chopped * WEIGHT.tree + (high - low) * WEIGHT.slope + place.distance * WEIGHT.distance + Math.abs(place.turn) * WEIGHT.turn;
   }
 
-  const inTheWay = (place) => forest.trees.filter((tree) => !tree.felled && covers(place, tree, ROOM + tree.radius));
+  // the best place around you, with its front door towards you; null = none
+  function findPlace() {
+    const { x, z } = player.pos;
+    const reach = Math.max(...DISTANCES) + AROUND;
+    const isNear = (spot) => Math.hypot(spot.x - x, spot.z - z) < reach;
+    const nearbyTrees = trees.filter(isNear), others = keepClear().filter(isNear);
+    let best = null, least = Infinity;
+    for (const distance of DISTANCES) for (let i = 0; i < DIRECTIONS; i++) {
+      const turn = ((i + 1) >> 1) * (i % 2 ? 1 : -1) * ((Math.PI * 2) / DIRECTIONS); // straight ahead first
+      const yaw = player.yaw + turn;
+      const place = { x: x - Math.sin(yaw) * distance, z: z - Math.cos(yaw) * distance, yaw, distance, turn };
+      const bad = badness(place, nearbyTrees, others);
+      if (bad < least) { best = place; least = bad; }
+    }
+    return best;
+  }
+
+  const atHome = () => islandAt(player.pos.x, player.pos.z) === ISLAND;
+  let found = null; // { x, z, place }: what you found, and where you stood then
 
   function canBuildHere() {
-    if (house || player.swimming || player.flying || inventory.bricks < BRICKS_PER_STEP) return false;
-    const place = placeAhead();
-    if (Math.hypot(place.x - ISLAND.x, place.z - ISLAND.z) > ISLAND.radius * 1.5) return false;
-    const { low, high } = groundUnder(place);
-    if (low < LOWEST || high > HIGHEST || high - low > MAX_SLOPE) return false;
-    const trees = inTheWay(place);
-    return trees.length <= MAX_TREES && trees.every((tree) => tree.kind === 'leafy') // (palms have coconuts, and monkeys)
-      && !keepClear().some((spot) => covers(place, spot, 1.5));
+    if (house || player.swimming || player.flying || inventory.bricks < BRICKS_PER_STEP || !atHome()) return false;
+    const { x, z } = player.pos;
+    if (!found || Math.hypot(found.x - x, found.z - z) > LOOK_AGAIN_AFTER) found = { x, z, place: findPlace() };
+    return found.place !== null;
   }
 
   function whyNot() {
     if (house) return 'Je hebt al een huisje! Loop ernaartoe.';
-    if (inventory.bricks < BRICKS_PER_STEP) return `Je hebt ${BRICKS_PER_STEP} bakstenen nodig. Zoek op het strand! 🧱`;
-    return 'Zoek een vlakke plek op je eiland, zonder palmbomen.';
+    if (inventory.bricks < BRICKS_PER_STEP) return `Je hebt ${BRICKS_PER_STEP} bakstenen nodig, en je hebt er ${inventory.bricks}. Zoek op het strand! 🧱`;
+    if (!atHome()) return 'Dit huisje bouw je op je eigen eiland.';
+    if (player.swimming || player.flying) return 'Ga eerst op het land staan.';
+    return 'Loop een klein stukje verder en probeer het nog eens.';
   }
 
   // the house as far as it is built now
@@ -85,13 +121,18 @@ export function createHouse({ scene, player, forest, keepClear, cycle, inventory
     house.landform = landform;
   }
 
-  function place({ x, z, yaw }, step) {
-    inTheWay({ x, z, yaw }).forEach(forest.fell);
-    house = { x, z, yaw, step, y: groundUnder({ x, z, yaw }).high + 0.02, model: createHouseModel(), landform: null };
-    house.model.group.position.set(x, house.y, z);
+  // returns how many trees had to go; `y`: how high the floor lies
+  function place({ x, z, yaw, y = floorHeight({ x, z, yaw }) }, step) {
+    const chopped = inTheWay({ x, z, yaw }, y, trees);
+    chopped.forEach(chopTree);
+    levelGround({ x, z, yaw, w: SIZE.w + 2 * YARD, d: SIZE.d + 2 * YARD, height: y });
+    reshapeGround(x, z, AROUND, false);
+    house = { x, z, yaw, step, y, model: createHouseModel(), landform: null };
+    house.model.group.position.set(x, y, z);
     house.model.group.rotation.y = yaw;
     scene.add(house.model.group);
     finishStep();
+    return chopped.length;
   }
 
   function celebrateStep() {
@@ -104,10 +145,11 @@ export function createHouse({ scene, player, forest, keepClear, cycle, inventory
   }
 
   function start() {
-    const spot = placeAhead();
-    const chopped = inTheWay(spot).length;
+    const spot = findPlace() ?? found.place;
     inventory.useBricks(BRICKS_PER_STEP);
-    place(spot, 1);
+    const chopped = place(spot, 1);
+    player.yaw = spot.yaw; // look, there it is
+    player.pitch = -0.1;
     celebrateStep();
     if (!chopped) return;
     inventory.addSticks(chopped * STICKS_PER_TREE);
@@ -146,7 +188,7 @@ export function createHouse({ scene, player, forest, keepClear, cycle, inventory
     get booksRead() { return booksRead; },
     get spot() { return house && { x: house.x, z: house.z }; },
     get clearSpots() { return house ? [{ x: house.x, z: house.z, clear: CLEAR }] : []; },
-    save: () => ({ booksRead, house: house && { x: house.x, z: house.z, yaw: house.yaw, step: house.step } }),
+    save: () => ({ booksRead, house: house && { x: house.x, z: house.z, yaw: house.yaw, y: house.y, step: house.step } }),
     load(data) {
       ({ booksRead } = data);
       if (data.house) place(data.house, data.house.step);
@@ -157,7 +199,7 @@ export function createHouse({ scene, player, forest, keepClear, cycle, inventory
       prompt() {
         if (!house || player.flying) return null;
         if (atBookcase()) return 'een boek lezen 📖';
-        if (complete() || !covers(house, player.pos, BUILD_REACH - SIZE.d / 2)) return null;
+        if (complete() || !covers(house, player.pos, BUILD_REACH)) return null;
         return `verder bouwen: ${STEPS[house.step]} (${BRICKS_PER_STEP} 🧱), stap ${house.step + 1} van ${STEPS.length}`;
       },
       act() { if (atBookcase()) read(); else buildOn(); },

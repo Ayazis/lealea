@@ -2,6 +2,7 @@
 // coral, and forests of kelp. (The small plants are in seabed-carpet.js.)
 import * as THREE from 'three';
 import { IS_TOUCH } from '../device.js';
+import { breathe } from '../loading.js';
 import { mulberry32 } from '../noise.js';
 import { clayMaterial } from '../shaping/clay.js';
 import { distanceToHeight, heightAt, ISLAND, ISLANDS, pointAt, polarOf } from '../world.js';
@@ -153,9 +154,13 @@ function plantAround(island, isFree) {
 }
 
 // nothing big stands on top of the `treasure` (a point)
-export function createSeabed(treasure) {
+export async function createSeabed(treasure) {
   const isFree = ({ x, z }) => Math.hypot(x - treasure.x, z - treasure.z) > ROOM_AROUND_TREASURE;
-  const planted = ISLANDS.map((island) => plantAround(island, isFree));
+  const planted = [];
+  for (const island of ISLANDS) {
+    planted.push(plantAround(island, isFree));
+    await breathe();
+  }
   const stretches = planted.flatMap(({ groups }) => groups);
   const group = new THREE.Group();
   group.add(...stretches.map((stretch) => stretch.group));

@@ -159,6 +159,9 @@ export function createSpace({ player, camera, renderer, controls, hud, sound, ne
     get visited() { return memories.moon.visited; },
     get met() { return memories.moon.talks > 0; }, // you met Zoep
     get planetsVisited() { return WORLDS.filter(({ id }) => id !== 'moon' && memories[id].visited).length; },
+    get friendCount() { return WORLDS.filter(({ id }) => memories[id].talks > 0).length; },
+    // for the friends album
+    get album() { return WORLDS.map(({ id, friend: { name, icon } }) => ({ name, emoji: icon, friend: memories[id].talks > 0 })); },
     // what there is to do here
     get goal() {
       if (flight) return `🚀 Op weg naar ${flight.to.name}...`;
